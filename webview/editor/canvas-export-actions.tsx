@@ -108,11 +108,11 @@ export function CanvasExportActions({document,sources,page,sourcePage,resources,
       const operation={mode,doc:document,source:sourcePage,snapshot,art};
       if(snapshot.prefab) {
         await cellPlan.locateDiskBindings(snapshot.prefab);
-        const comparison=inspectPrefab(document,art?.page??canonical,path,snapshot.prefab,snapshot.metadata,cellPlan.refs,mode,{batch:plan.batch,skins:snapshot.skins});
+        const comparison=inspectPrefab(document,art?.page??canonical,path,snapshot.prefab,snapshot.metadata,cellPlan.refs,mode,{batch:plan.batch,skins:snapshot.skins,overrides:plan.overrides});
         setSession({...operation,cells:cellPlan.previews,plan,comparison});
       } else {
         if(mode==="pull") throw new Error("找不到来源预制体："+path);
-        const next=art ? sourcePage : {...sourcePage,prefabSync:initialPrefabBase(document,sourcePage,path)};
+        const next=art ? sourcePage : {...canonical,prefabSync:initialPrefabBase(document,canonical,path,plan.overrides)};
         const create=()=>finish(operation,next,plan.batch,true,[]);
         const generate=async()=>{if(plan.missing.length)setMissing({plan,finish:create});else await create();};
         if(refresh || saved===path)setRecreate({path,source:art?"PSD":"原型",run:generate});else await generate();
@@ -147,7 +147,7 @@ export function CanvasExportActions({document,sources,page,sourcePage,resources,
       return value;
     });
     const missing=session.plan.missing.filter(i=>session.mode==="art" || session.mode==="push" || merge.added.includes(i.nodeId) ||
-      merge.appliedImages.has(prefabImageChangeKey(i.nodeId,i.slot)) || templateNodes.has(i.nodeId));
+      merge.appliedImages.has(prefabImageChangeKey(i.nodeId,i.slot)) || merge.appliedOverrides.has(i.nodeId) || templateNodes.has(i.nodeId));
     if(missing.length)setMissing({plan:{...session.plan,missing},finish:commit});else await commit();
   }
   const unavailable=disabled || busy;

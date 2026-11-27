@@ -10,6 +10,7 @@ import { variableNameError } from "./node-variable";
 import { isSliceResourcePath } from "./slice-resources";
 import { builtinPath, BUILTIN_SOURCE } from "./builtin-image";
 import { excludedPrefabNodeIds, prefabExportPage } from "./prefab-node-export";
+import { mapOverrideBindings, readPrefabOverrides, writePrefabOverrides, type PrefabOverrides } from "./prefab-overrides";
 
 type RecordNode = Record<string,unknown>;
 export type PrefabBase = NonNullable<GameFlowPage["prefabSync"]>;
@@ -31,18 +32,20 @@ function walk(node:RecordNode, visit:(node:RecordNode)=>void) {
   children(node).forEach(child=>walk(child,visit));
 }
 const free = (o:RecordNode) => ["left","right","top","bottom","centerX","centerY"].every(k=>o[k]==null) && o.widthMode!=="measured" && o.heightMode!=="measured";
-function prototypeNodes(page:GameFlowPage) {
+function prototypeNodes(page:GameFlowPage, overrides?: ReadonlyMap<string, PrefabOverrides>) {
   const raw=new Map(page.nodes.map(node=>[node.id,node]));
   const nodes=prototypeTree(page).map(n=>{
     const node=raw.get(n.id)!;
     const parent=raw.get(n.parent);
-    return {...n,properties:prototypeNodeProperties(node),...(free({...node.layout}) && !["hbox","vbox","grid","list"].includes(parent?.type??"")?node.frame:{})};
+    const properties=prototypeNodeProperties(node);
+    if (overrides && node.prefab) properties.instanceOverrides=overrides.get(node.id) ?? [];
+    return {...n,properties,...(free({...node.layout}) && !["hbox","vbox","grid","list"].includes(parent?.type??"")?node.frame:{})};
   });
   return [{id:page.id,name:page.name,type:"container" as const,parent:"",text:"",frame:{...page.frame},root:true,layer:page.id,properties:prototypePageProperties(page)},...nodes];
 }
 export const prefabChangeName = (change:{field:string;property?:string}) => change.field==="property" ? prefabPropertyNames[change.property??""]??change.property??"属性" : undefined;
-export function initialPrefabBase(document:GameFlowDocument,page:GameFlowPage,target:string):PrefabBase {
-  return {version:1,documentId:document.documentId,pageId:page.id,target,nodes:prototypeNodes(prefabExportPage(page)).map(n=>({...n,layer:n.id}))};
+export function initialPrefabBase(document:GameFlowDocument,page:GameFlowPage,target:string,overrides?: ReadonlyMap<string, PrefabOverrides>):PrefabBase {
+  return {version:1,documentId:document.documentId,pageId:page.id,target,nodes:prototypeNodes(prefabExportPage(page),overrides).map(n=>({...n,layer:n.id}))};
 }
 
 function baseSignature(base:PrefabBase | undefined) {
@@ -52,7 +55,7 @@ function baseSignature(base:PrefabBase | undefined) {
   });
 }
 
-type PrefabImages = {batch: PrefabExportBatch; skins?: Record<string,string>};
+type PrefabImages = {batch: PrefabExportBatch; skins?: Record<string,string>; overrides?: ReadonlyMap<string, PrefabOverrides>};
 export const prefabImageChangeKey = (id:string, field:string) => id+"/image/"+(field==="image" ? "skin" : field);
 
 export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target:string,root:RecordNode,metadata?:PrefabMetadataReview, cellReferences: ReadonlyMap<string,CanvasReference> = new Map(), mode:PrefabSyncMode="review", images?:PrefabImages) {
@@ -67,7 +70,7 @@ export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target
   const known=new Map(savedBase?.nodes.map(n=>[n.layer??n.id,n]));
   const excludedRecords = new Set<RecordNode>();
   const excludedNativeIds = new Set<string>();
-  const proto=prototypeNodes(exportPage), originals=new Map<string,RecordNode>(), allIds=new Set<string>();
+  const proto=prototypeNodes(exportPage,images?.overrides), originals=new Map<string,RecordNode>(), allIds=new Set<string>();
   const protoIds=new Map(proto.map(n=>[n.id,n]));
   const reserved=new Set([...protoIds.keys(),...(savedBase?.nodes.map(n=>n.id)??[])]);
   reserveDocumentElementIds(document,reserved);
@@ -129,6 +132,11 @@ export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target
     const visible = excludedNativeIds.size ? { ...original } : original;
     if (excludedNativeIds.size) clearExcludedPartRefs(visible, excludedNativeIds);
     node.properties=recordNodeProperties(node.type,visible,resolveRef);
+    if (images?.overrides && original._$prefab && protoIds.get(node.id)?.properties?.instanceOverrides) {
+      const previous=known.get(String(original._$id))?.properties?.instanceOverrides as PrefabOverrides | undefined;
+      const patches=readPrefabOverrides(original,images.overrides.get(node.id) ?? [],previous ?? []);
+      node.properties.instanceOverrides=mapOverrideBindings(patches,String(original._$id),node.id,url=>images.skins?.[url] ? resourceUrl(images.skins[url]) : url);
+    }
     if(flattenedComponentRoot && node.id===componentRoot?.id) node.properties.variableName=componentRoot.variableName??"";
     const cell = node.properties.cellPrefab;
     if (cell && typeof cell === "object" && "uuid" in cell && typeof cell.uuid === "string") {
@@ -140,6 +148,10 @@ export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target
   }
   const base = savedBase && { ...savedBase, nodes: savedBase.nodes.filter(node => !excluded.has(node.id) && !excludedNativeIds.has(node.layer ?? node.id)) };
   const comparison=compareTrees(proto,tree,base,true,mode!=="review");
+  for (const change of comparison.changes) if (change.property==="instanceOverrides") {
+    change.replacement="proto";
+    if (change.suggested==="psd") change.suggested="skip";
+  }
   if (mode === "review" && images) {
     const generated = new Map<string,RecordNode>();
     walk(images.batch.prefab, node => generated.set(String(node._$id), node));
@@ -195,7 +207,7 @@ export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target
     if(extras.length) engine.set(id,extras);
   }
   const excludedBaseNodes = savedBase?.nodes.filter(node => excluded.has(node.id)) ?? [];
-  return {root,comparison,originals,nativeIds,allIds,target,page,exportPage,excluded,excludedRecords,excludedNativeIds,excludedBaseNodes,document,engine,metadata,cellReferences,componentRoot:componentRoot ? {id:componentRoot.id,flattened:flattenedComponentRoot} : undefined};
+  return {root,comparison,originals,nativeIds,allIds,target,page,exportPage,overrides:images?.overrides,excluded,excludedRecords,excludedNativeIds,excludedBaseNodes,document,engine,metadata,cellReferences,componentRoot:componentRoot ? {id:componentRoot.id,flattened:flattenedComponentRoot} : undefined};
 }
 export type PrefabReview = ReturnType<typeof inspectPrefab>;
 
@@ -309,8 +321,16 @@ export function mergePrefab(review:PrefabReview,decisions:Record<string,Decision
   const logicalId=new Map([...originals].map(([id,source])=>[source,id]));
   const current=new Map(c.psd.map(n=>[n.id,n]));
   const appliedImages = new Set(c.changes.filter(change => change.prefabImage && decisions[change.key] === "proto").map(change => change.key));
-  const acceptedReplacements=new Set(c.changes.filter(change=>change.replacement && decisions[change.key]===change.replacement).map(change=>change.id));
+  const appliedOverrides = new Set(c.changes.filter(change => change.property === "instanceOverrides" && decisions[change.key] === "proto").map(change => change.id));
+  const acceptedReplacements=new Set(c.changes.filter(change=>change.field==="exist" && change.replacement && decisions[change.key]===change.replacement).map(change=>change.id));
   const externalId=(id:string)=>{const external=rawIds.get(id);if(!external)throw new Error("请同时同步控件引用的节点："+id);return external;};
+  function overrideImage(url:string) {
+    const path=imageByUrl.get(url);
+    if (!path) return url;
+    neededUrls.add(url);
+    const meta=review.metadata?.images[path];
+    return meta ? "res://"+meta.uuid : url;
+  }
   function build(n:SyncNode):RecordNode {
     const source=originals.get(n.id);
     const generated=exported.get(n.id);
@@ -318,17 +338,20 @@ export function mergePrefab(review:PrefabReview,decisions:Record<string,Decision
     if(source) {
       if (acceptedReplacements.has(n.id) && typeof generated?._$prefab === "string" && !trees.psd.some(child=>child.parent===n.id)) {
         const preserved=Object.fromEntries(Object.entries(source).filter(([key])=>!referenceManagedFields.has(key)));
-        node={...preserved,...generated};
+        node={...preserved,...generated,_$id:source._$id};
+        writePrefabOverrides(node,mapOverrideBindings(review.overrides?.get(n.id) ?? [],n.id,externalId(n.id),overrideImage));
         return node;
       }
-      if (source._$prefab && !generated?._$prefab) {node={...source,...generated};delete node._$prefab;}
+      if (generated && source._$prefab && !generated._$prefab) {node={...source,...generated};delete node._$prefab;}
       else node={...source};
       const before=current.get(n.id)!;
       if(before.name!==n.name && !node._$var) node.name=n.name;
       if(before.text!==n.text) node.text=n.text;
       for(const f of frameFields) if(n[f]!==undefined && before[f]!==n[f]) node[f]=n[f];
       for(const [path,value] of Object.entries(n.properties??{})) if(!sameSyncProperty(before.properties?.[path],value)) {
-        if (path === "cellPrefab") {
+        if (path === "instanceOverrides") {
+          writePrefabOverrides(node,mapOverrideBindings(value as PrefabOverrides,n.id,externalId(n.id),overrideImage),before.properties?.instanceOverrides as PrefabOverrides ?? []);
+        } else if (path === "cellPrefab") {
           const binding = exported.get(n.id)?.cellPrefab;
           if (binding) node.cellPrefab = binding;
           else delete node.cellPrefab;
@@ -361,10 +384,15 @@ export function mergePrefab(review:PrefabReview,decisions:Record<string,Decision
     } else {
       if(!generated) throw new Error("缺少待新增控件："+n.name);
       const {_$child,...fields}=generated;
+      if (generated._$prefab) {
+        node={...remapNew(fields) as RecordNode,...(_$child ? {_$child} : {})};
+        writePrefabOverrides(node,mapOverrideBindings(review.overrides?.get(n.id) ?? [],n.id,externalId(n.id),overrideImage));
+        return node;
+      }
       node=remapNew(fields) as RecordNode;
     }
     if (mode !== "pull" && review.excludedNativeIds.size) clearExcludedPartRefs(node, review.excludedNativeIds);
-    return rebuildChildren(node,n.id,source);
+    return node._$prefab ? node : rebuildChildren(node,n.id,source);
   }
   function rebuildChildren(node:RecordNode,parent:string,source?:RecordNode):RecordNode {
     const desired=trees.psd.filter(n=>!n.root&&n.parent===parent), desiredIds=new Set(desired.map(n=>n.id));
@@ -442,9 +470,15 @@ export function mergePrefab(review:PrefabReview,decisions:Record<string,Decision
       n.widget={...n.widget,optionNodeIds:source.options.map(link)};
   }
   // Capture the resolved geometry and traversal order of the page that will be saved.
-  const base=coordinatedBase(review.document.documentId,page.id,review.target,c,{proto:prototypeNodes(prefabExportPage(proto)),psd:trees.psd});
+  const base=coordinatedBase(review.document.documentId,page.id,review.target,c,{proto:prototypeNodes(prefabExportPage(proto),review.overrides),psd:trees.psd});
   const nodes: SyncNode[]=base.nodes.map(n=>({...n,layer:rawIds.get(n.id)??n.layer??n.id}));
-  if (mode === "pull") nodes.push(...review.excludedBaseNodes);
+  if (mode === "pull") {
+    for (const n of nodes) {
+      const previous=c.base?.nodes.find(old=>old.id===n.id)?.properties?.instanceOverrides;
+      if (previous) n.properties={...n.properties,instanceOverrides:previous};
+    }
+    nodes.push(...review.excludedBaseNodes);
+  }
   const prefabSync:PrefabBase={version:1,documentId:base.documentId,pageId:page.id,target:review.target,nodes};
   const activeCells = referencedCellUuids(prefab);
   const byUuid = new Map(batch.cells?.map(cell=>[cell.uuid,cell]));
@@ -464,5 +498,5 @@ export function mergePrefab(review:PrefabReview,decisions:Record<string,Decision
   });
   const output={...batch,prefab,images,...(cells ? {cells} : {})};
   const baseChanged=baseSignature(prefabSync)!==baseSignature(page.prefabSync);
-  return {page:{...proto,prefabSync},trees,batch:output,added:[...added],appliedImages,baseChanged,changed:JSON.stringify(prefab)!==JSON.stringify(review.root)};
+  return {page:{...proto,prefabSync},trees,batch:output,added:[...added],appliedImages,appliedOverrides,baseChanged,changed:JSON.stringify(prefab)!==JSON.stringify(review.root)};
 }

@@ -277,6 +277,81 @@ test("canvas prefab instances export as UUID references instead of expanded sour
   assert.deepEqual(repeated.comparison.changes,[]);
 });
 
+test("leaderboard prefab export preserves instance text and visibility in Laya override records",async()=>{
+  const document=parseGameFlowDocument(readFileSync("sample/排行榜-线框版.gameflow.json","utf8"));
+  document.exportDirectory="ui";
+  const screen=document.pages.find(page=>page.name==="探索度 · 本服")!;
+  const resources=memoryDirectory(), files=memoryDirectory(), target={directory:"ui",name:prefabFileName(screen)};
+  const planned=await planListPrefabExport(document,screen,{},()=>missing,t=>readPrefabSnapshot(files.io,t,hash),target);
+  await exportPrefabToDirectories(resources.io,files.io,planned.plan.batch,codec);
+  const read=(name:string)=>JSON.parse(new TextDecoder().decode(files.files.get("ui/"+name)));
+  const row=read("UIRankRow.lh"), main=read(target.name);
+  const me=main._$child.find((child:{name:string})=>child.name==="本人排行 · 固定");
+  const label=row._$child.find((child:{name:string})=>child.name==="playerLabel");
+  const override=(instance:typeof me,id:string)=>instance._$child.find((child:{_$override:string})=>child._$override===id);
+  assert.equal(label.text,"浮光");
+  assert.equal(me._$prefab,read("UIRankRow.lh.meta").uuid);
+  assert.deepEqual(override(me,label._$id),{_$override:label._$id,text:"我"});
+  assert.ok(me._$child.some((child:{visible?:boolean})=>child.visible===true));
+  const empty=read("UIRankListCell.lh")._$child[0];
+  assert.equal(empty._$prefab,me._$prefab);
+  assert.equal(override(empty,label._$id).text,"");
+
+  // A later export to the same file must patch just the owned fields, including on revert.
+  const owner=screen.nodes.find(n=>n.id===me._$id)!;
+  const path=prefabTarget(target);
+  screen.prefabSync=initialPrefabBase(document,screen,path,planned.plan.overrides);
+  override(me,label._$id).runtimeOnly="preserve";
+  const patch=owner.instanceEdits!.overrides.find(o=>o.target.path.at(-1)?.nodeId===label._$id)!;
+  patch.set.text="新的名字";
+  let disk=main;
+  for (const text of ["新的名字",undefined]) {
+    if (text===undefined) owner.instanceEdits!.overrides=owner.instanceEdits!.overrides.filter(item=>item!==patch);
+    const {plan,refs}=await planListPrefabExport(document,screen,{},()=>missing,t=>readPrefabSnapshot(files.io,t,hash),target);
+    const review=inspectPrefab(document,screen,path,disk,undefined,refs,"review",plan);
+    const change=review.comparison.changes.find(ch=>ch.id===owner.id && ch.property==="instanceOverrides")!;
+    assert.equal(change.suggested,"proto");
+    const skipped=mergePrefab(review,{[change.key]:"skip"},plan.batch);
+    assert.deepEqual(skipped.batch.prefab,disk);
+    const applied=mergePrefab(review,{[change.key]:"proto"},plan.batch);
+    disk=applied.batch.prefab;
+    const record=disk._$child.find((n:typeof me)=>n._$id===me._$id);
+    assert.deepEqual(override(record,label._$id),{_$override:label._$id,runtimeOnly:"preserve",...(text===undefined ? {} : {text})});
+    screen.prefabSync=applied.page.prefabSync;
+    assert(!inspectPrefab(document,screen,path,disk,undefined,refs,"review",plan).comparison.changes.some(ch=>ch.property==="instanceOverrides"));
+  }
+});
+
+test("instance image overrides follow the existing template's native node ID and importer UUID",async()=>{
+  const document=parseGameFlowDocument(readFileSync("sample/排行榜-线框版.gameflow.json","utf8"));
+  document.exportDirectory="ui";
+  const template=document.pages.find(page=>page.exportName==="UIRankRow")!;
+  const screen=document.pages[0], avatar=template.nodes.find(node=>node.variableName==="avatarImage")!;
+  const owner=screen.nodes.find(node=>node.name==="本人排行 · 固定")!;
+  owner.instanceEdits!.overrides.push({target:{path:[{kind:"node",documentId:document.documentId,pageId:template.id,nodeId:avatar.id}]},
+    set:{image:{builtin:"icon/star"}},unset:[]});
+  const resources=memoryDirectory(), files=memoryDirectory();
+  const templateFile=prefabFileName(template), templatePath="ui/"+templateFile;
+  const templatePlan=await planPrefabExport(document,template,missing);
+  const saved=initialPrefabBase(document,template,templatePath);
+  saved.nodes.find(node=>node.id===avatar.id)!.layer="laya-avatar";
+  template.prefabSync=saved;
+  const native=templatePlan.batch.prefab._$child as Record<string,unknown>[];
+  native.find(node=>node._$id===avatar.id)!._$id="laya-avatar";
+  await exportPrefabToDirectories(resources.io,files.io,templatePlan.batch,codec);
+  const uuid="abcde123-1234-4567-a901-abcdef123456", image=builtinPath("icon/star");
+  resources.files.set(image+".meta",Buffer.from(JSON.stringify({uuid})));
+  const target={directory:"ui",name:prefabFileName(screen)};
+  const planned=await planListPrefabExport(document,screen,{},()=>missing,t=>readPrefabSnapshot(files.io,t,hash),target);
+  await exportPrefabToDirectories(resources.io,files.io,planned.plan.batch,codec);
+  const main=JSON.parse(new TextDecoder().decode(files.files.get(prefabTarget(target))));
+  const me=main._$child.find((node:{_$id:string})=>node._$id===owner.id);
+  assert.deepEqual(me._$child.find((node:{_$override:string})=>node._$override==="laya-avatar"),{_$override:"laya-avatar",skin:"res://"+uuid});
+  const inspected=await readPrefabSnapshot(files.io,target,hash,resources.io,[{path:image,nineGrid:null}]);
+  const review=inspectPrefab(document,screen,prefabTarget(target),main,inspected.metadata,planned.refs,"review",{...planned.plan,skins:inspected.skins});
+  assert(!review.comparison.changes.some(change=>change.property==="instanceOverrides"));
+});
+
 test("component definitions promote their owned UIBox to the Prefab root",async()=>{
   const root={...makeNode("container","component-root",0,0),frame:{x:0,y:0,width:320,height:80},layout:{gap:9,paddingLeft:12,widthMode:"explicit" as const,heightMode:"explicit" as const}};
   const label={...makeNode("text","component-label",8,10),parentId:root.id,text:"一区"};

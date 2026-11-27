@@ -42,7 +42,15 @@ function validPropertyValue(value:unknown,depth=0):value is SyncPropertyValue {
 }
 function validProperties(value:unknown):value is SyncProperties {
   return !!value && typeof value==="object" && !Array.isArray(value) && Object.keys(value).length<=256 &&
-    Object.entries(value).every(([key,item])=>/^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/.test(key) && validPropertyValue(item));
+    Object.entries(value).every(([key,item])=>key==="instanceOverrides" ? validInstanceOverrideBase(item) :
+      /^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/.test(key) && validPropertyValue(item));
+}
+function validInstanceOverrideBase(value:unknown):boolean {
+  return Array.isArray(value) && value.length<=5000 && value.every(patch=>
+    patch && Array.isArray(patch.path) && patch.path.length<=24 && patch.path.every((id:unknown)=>typeof id==="string" && !!id) &&
+    patch.fields && typeof patch.fields==="object" && !Array.isArray(patch.fields) &&
+    Object.entries(patch.fields).every(([key,field])=>(key==="_$var" || /^[a-zA-Z][a-zA-Z0-9]*$/.test(key)) &&
+      !["constructor","prototype","scriptPath"].includes(key) && validPropertyValue(field)));
 }
 
 export function validSyncBase(value: unknown): value is SyncBase {

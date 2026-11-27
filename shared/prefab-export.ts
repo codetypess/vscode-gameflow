@@ -11,6 +11,8 @@ import { sameGrid } from "./psd-builtin";
 import { isLegacyDefault } from "./builtin-image";
 import { prefabExportNameIssue } from "./prefab-export-name";
 import { prefabExportPage } from "./prefab-node-export";
+import { collectPrefabOverrides, writePrefabOverrides, type PrefabOverrides, type OverrideResources } from "./prefab-overrides";
+import type { CanvasSources } from "./canvas-references";
 export { resourceUuid } from "./laya-meta";
 
 export interface PrefabImage { path: string; base64: string; description: SliceResourceDescription; expectedUuid?:string }
@@ -18,6 +20,7 @@ export function referencedCellUuids(root: Record<string,unknown>) {
   const uuids = new Set<string>();
   JSON.stringify(root,(key,value) => {
     if (key === "cellPrefab" && typeof value?._$uuid === "string") uuids.add(value._$uuid);
+    if (key === "_$prefab" && typeof value === "string") uuids.add(value);
     return value;
   });
   return uuids;
@@ -101,7 +104,7 @@ export async function readPrefabSnapshot(directory:ResourceDirectory,target:Pref
   return {prefab:prefab as Record<string,unknown>,uuid:meta.uuid,hash:await hash(data),skins,metadata};
 }
 export interface MissingImage { nodeId: string; nodeName: string; slot: ImageSlotField; path: string; error: string }
-export interface PrefabPlan { batch: PrefabExportBatch; missing: MissingImage[] }
+export interface PrefabPlan { batch: PrefabExportBatch; missing: MissingImage[]; overrides?: Map<string, PrefabOverrides> }
 export type ExportImageResolver = (ref: SliceResourceRef) => Promise<{ status: "ready"; image: PrefabImage } | { status: "error"; error: string }>;
 
 export const resourceUrl = (path: string) => "res://" + resourceUuid(path);
@@ -115,38 +118,43 @@ export function prefabFileName(page: Pick<GameFlowPage, "name" | "exportName">):
 }
 
 export async function planPrefabExport(document: GameFlowDocument, page: GameFlowPage, resolve: ExportImageResolver,
-  cellUuid?: (node: GameFlowNode) => string, prefabUuid?: (node: GameFlowNode) => string | undefined): Promise<PrefabPlan> {
+  cellUuid?: (node: GameFlowNode) => string, prefabUuid?: (node: GameFlowNode) => string | undefined,
+  context: {document:GameFlowDocument; sources:CanvasSources; containing:string} & Pick<OverrideResources,"cell"|"path"> = {document,sources:{},containing:""}): Promise<PrefabPlan> {
   const issue = prefabExportDirectoryError(document.exportDirectory) ?? prefabExportNameIssue(document, page);
   if (issue) throw new Error(issue);
   page = prefabExportPage(page);
   const images = new Map<string,PrefabImage>(), refs = new Map<string,string>(), missing: MissingImage[] = [];
-  for (const node of page.nodes) for (const [field,slot] of nodeSlots(node)) {
-    if (!slot) continue;
-    const path = slot.art?.path ?? (slot.builtin ? builtinPath(slot.builtin) : undefined);
-    if (!path) continue;
-    refs.set(node.id + ":" + field, path);
+  async function imageUrl(node:GameFlowNode, field:ImageSlotField, slot:ImageSlot|null|undefined, owner=node) {
+    const path = slot?.art?.path ?? (slot?.builtin ? builtinPath(slot.builtin) : undefined);
+    if (!slot || !path) return "";
+    const unavailable = (error:string) => {
+      missing.push({nodeId:owner.id,nodeName:node.name,slot:field,path,error});
+      return path;
+    };
     if (slot.art) {
       const result = await resolve(slot.art);
-      if (result.status === "error") missing.push({nodeId:node.id,nodeName:node.name,slot:field,path,error:result.error});
-      else {
-        refs.set(node.id + ":" + field,result.image.path);
-        images.set(result.image.path,result.image);
-      }
+      if (result.status === "error") return unavailable(result.error);
+      images.set(result.image.path,result.image);
+      return resourceUrl(result.image.path);
     } else {
       const builtin = builtinImage(slot.builtin!);
-      if (!builtin) { missing.push({nodeId:node.id,nodeName:node.name,slot:field,path,error:"内置图片不存在"}); continue; }
+      if (!builtin) return unavailable("内置图片不存在");
       images.set(path,{path,base64:builtin.dataUri.split(",")[1],description:{path,width:builtin.width,height:builtin.height,nineGrid:builtin.nineGrid,source:{documentId:"gameflow-builtin",psdName:"builtin.psd",sourceHash:"0".repeat(64)},layerId:builtin.id,layerName:builtin.name,shared:true}});
     }
+    return resourceUrl(path);
   }
+  for (const node of page.nodes) for (const [field,slot] of nodeSlots(node)) refs.set(node.id+":"+field,await imageUrl(node,field,slot));
+  const overrides = await collectPrefabOverrides(context.document, page, context.sources, context.containing, {
+    path:context.path,cell:context.cell ?? cellUuid,
+    image:(node,field,owner)=>imageUrl(node,field,nodeSlots(node).find(([key])=>key===field)?.[1],owner)
+  });
   // Missing references retain their portable path; successful images use importer UUIDs.
   const failed = new Set(missing.map(item=>item.path));
-  const skin = (node:GameFlowNode,field:ImageSlotField) => { const path=refs.get(node.id+":"+field); return path ? failed.has(path) ? path : resourceUrl(path) : ""; };
+  const skin = (node:GameFlowNode,field:ImageSlotField) => refs.get(node.id+":"+field) ?? "";
   const nodeRecord = (node:GameFlowNode): Record<string,unknown> => {
     const type=COMPONENTS[node.type].laya, widget=node.widget ?? {}, style=node.style ?? {};
     const reference = node.prefab ? prefabUuid?.(node) : undefined;
     if (node.prefab && !reference) throw new Error(node.name + " 的画布引用尚未解析。");
-    if (reference && (node.instanceEdits?.overrides.length || node.instanceEdits?.additions.length))
-      throw new Error(node.name + " 的画布引用包含局部编辑，暂不能按独立 Prefab 引用生成。");
     const referenceLayout=Object.fromEntries(Object.entries(node.layout??{}).filter(([key])=>CANVAS_INSTANCE_LAYOUT_KEYS.includes(key)));
     const record:Record<string,unknown> = reference
       ? {"_$id":node.id,"_$prefab":reference,name:node.variableName ?? node.name,...node.frame,...referenceLayout,...node.transform}
@@ -155,6 +163,8 @@ export async function planPrefabExport(document: GameFlowDocument, page: GameFlo
       if (node.variableName) record._$var = true;
       if (node.hidden) record.visible = false;
       if (style.opacity!==undefined) record.alpha = style.opacity;
+      const patches = overrides.get(node.id);
+      if (patches) writePrefabOverrides(record, patches);
       return record;
     }
     if (node.type === "list") {
@@ -204,7 +214,7 @@ export async function planPrefabExport(document: GameFlowDocument, page: GameFlo
   } else {
     prefab={"_$ver":1,"_$id":page.id,"_$type":root,name:page.exportName,scriptPath:scriptPath(root),width:page.frame.width,height:page.frame.height,...page.layout,"_$child":page.nodes.filter(node=>!node.parentId).map(nodeRecord)};
   }
-  return {batch:{name:prefabFileName(page),directory:document.exportDirectory,prefab,images:[...images.values()].filter(image=>!failed.has(image.path))},missing};
+  return {batch:{name:prefabFileName(page),directory:document.exportDirectory,prefab,images:[...images.values()].filter(image=>!failed.has(image.path))},missing,overrides};
 }
 
 export function isPrefabExportBatch(value: unknown): value is PrefabExportBatch {
@@ -260,6 +270,16 @@ function mergeGeneratedPrefab(existing:Record<string,unknown>, generated:Record<
   function merge(old:Node|undefined,next:Node|undefined):Node {
     if(old && next && old._$type!==next._$type) throw new Error("预制体控件类型已变化："+old._$id);
     const node={...old,...next};
+    if (old?._$prefab && next?._$prefab) {
+      // The legacy writer has no recorded common version. Match sparse patches by template path.
+      const patches:PrefabOverrides=children(next).filter(child=>child._$override).map(child=>{
+        const {_$override,...fields}=child;
+        return {path:Array.isArray(_$override)?_$override:[String(_$override)],fields:fields as PrefabOverrides[number]["fields"]};
+      });
+      node._$child=children(old);
+      writePrefabOverrides(node,patches);
+      return node;
+    }
     if(old?._$child!==undefined || next?._$child!==undefined) {
       const kept=old ? children(old).map(child=>merge(child,newNodes.get(String(child._$id)))) : [];
       const added=next ? children(next).filter(child=>!oldNodes.has(String(child._$id))).map(child=>merge(undefined,child)) : [];

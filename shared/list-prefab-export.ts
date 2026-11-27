@@ -1,6 +1,7 @@
 import type { CanvasReference, GameFlowDocument, GameFlowNode, GameFlowPage } from "./model";
 import type { CanvasSources } from "./canvas-references";
-import { resolveCanvasSource } from "./canvas-references";
+import { findCanvasTarget, resolveCanvasSource } from "./canvas-references";
+import type { CanvasTarget } from "./canvas-instance-data";
 import { cellKey, resolveCellPage, resolvePrefabPage } from "./list-cell";
 import { referencedCellUuids, planPrefabExport, prefabFileName, resourceUrl, type CellPrefabFile, type ExportImageResolver, type PrefabSnapshot, type PrefabTarget } from "./prefab-export";
 import { inspectPrefab, prefabPreviewPage, prefabTarget } from "./prefab-sync";
@@ -27,6 +28,7 @@ export async function planListPrefabExport(document: GameFlowDocument, page: Gam
   const files: CellPrefabFile[] = [], previews = new Map<string,GameFlowPage>();
   const creating = new Set<string>(), owners = new Map([[prefabTarget(target).toLowerCase(), page.id]]);
   const snapshots = new Map<string,Snapshot>();
+  const diskIds = new Map<string, ReadonlyMap<string,string>>();
   const images = new Map<string,Awaited<ReturnType<typeof planPrefabExport>>["batch"]["images"][number]>();
   const missing: Awaited<ReturnType<typeof planPrefabExport>>["missing"] = [];
   async function snapshot(target: PrefabTarget) {
@@ -50,9 +52,39 @@ export async function planListPrefabExport(document: GameFlowDocument, page: Gam
     cell: (node: GameFlowNode) => uuids.get(cellKey(normalized(node.cellPrefab as CanvasReference,containing)))!,
     prefab: (node: GameFlowNode) => node.prefab ? uuids.get(cellKey(normalized(node.prefab,containing))) : undefined
   });
+  function overrideContext(containing:string) {
+    return {document,sources,containing,
+      async cell(node:GameFlowNode) {
+        const ref=node.cellPrefab as CanvasReference; // Composition has already resolved the source path.
+        await dependency(ref,true);
+        return uuids.get(cellKey(ref));
+      },
+      async path(owner:GameFlowNode,target:CanvasTarget) {
+        const ids:string[]=[];
+        let ref=owner.prefab, parentSource=containing;
+        for (const part of target.path) {
+          if (!ref) throw new Error(owner.name+" 的嵌套覆盖路径已失效。");
+          const source=findCanvasTarget(document,sources,ref,parentSource);
+          const template=source.page;
+          if (!template || ref.documentId!==part.documentId || template.id!==part.pageId) throw new Error(owner.name+" 的覆盖目标画板已变化。");
+          const child=template.nodes.find(node=>node.id===part.nodeId);
+          if (!child) throw new Error(owner.name+" 的覆盖目标不存在："+part.nodeId);
+          const key=cellKey(normalized(ref,parentSource));
+          await dependency(ref,false,parentSource);
+          const mapping=diskIds.get(key);
+          const id=mapping ? mapping.get(child.id) : child.id;
+          if (!id) throw new Error(template.name+" 的磁盘预制体缺少「"+child.name+"」，请先同步该模板。");
+          ids.push(id);
+          parentSource=source.key; ref=child.prefab;
+        }
+        return ids;
+      }
+    };
+  }
   async function dependency(input: CanvasReference, cellsOnly: boolean, containing = "") {
     const ref = normalized(input,containing), key = cellKey(ref);
     if (creating.has(key)) throw new Error("Prefab 模板循环引用。");
+    if (!cellsOnly && uuids.has(key)) return;
     const source = cellsOnly ? resolveCellPage(document,sources,ref) : resolvePrefabPage(document,sources,ref);
     if (uuids.has(key)) return;
     const canonical = source.document.pages.find(page => page.id === source.page.id) ?? source.page;
@@ -65,6 +97,7 @@ export async function planListPrefabExport(document: GameFlowDocument, page: Gam
     const cell: CellPrefabFile = {...file,uuid:disk.uuid,hash:disk.hash,metaChanged:!disk.prefab || disk.metadata?.prefabMetaChanged};
     files.push(cell);
     if (disk.prefab) {
+      diskIds.set(key,inspectPrefab(source.document,canonical,prefabTarget(file),disk.prefab).nativeIds);
       rememberPreview(source.document,source.page,ref,file,disk);
       return;
     }
@@ -75,7 +108,7 @@ export async function planListPrefabExport(document: GameFlowDocument, page: Gam
     }
     const resolvers = uuidResolvers(source.source);
     const exportPage = bindImages(source.document, canonical);
-    const plan = await planPrefabExport(source.document,exportPage,resolve(exportPage),resolvers.cell,resolvers.prefab);
+    const plan = await planPrefabExport(source.document,exportPage,resolve(exportPage),resolvers.cell,resolvers.prefab,overrideContext(source.source));
     cell.prefab = plan.batch.prefab;
     for (const image of plan.batch.images) images.set(image.path,image);
     missing.push(...plan.missing);
@@ -95,7 +128,7 @@ export async function planListPrefabExport(document: GameFlowDocument, page: Gam
   }
   const resolvers = uuidResolvers("");
   const exportPage = bindImages(document, page);
-  const plan = await planPrefabExport(document,exportPage,resolve(exportPage),resolvers.cell,resolvers.prefab);
+  const plan = await planPrefabExport(document,exportPage,resolve(exportPage),resolvers.cell,resolvers.prefab,overrideContext(""));
   for (const image of plan.batch.images) images.set(image.path,image);
   plan.batch.images = [...images.values()]; plan.missing.push(...missing);
   if (files.length) plan.batch.cells = files;

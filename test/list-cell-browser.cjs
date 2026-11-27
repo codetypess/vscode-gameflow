@@ -95,7 +95,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const example=path.resolve(__dirname,"../examples/laya-gameflow");
     for(const lib of ["laya.core","laya.webgl_2D","laya.d3","laya.webgl_3D","laya.ui"])
       await game.addScriptTag({path:path.join(example,"engine/libs",lib+".js")});
-    const bundle=await require("esbuild").build({stdin:{contents:["ui-stack","ui-label","ui-list"].map(lib=>'import "./'+lib+'";').join("\n"),
+    const bundle=await require("esbuild").build({stdin:{contents:'import "./index";',
       resolveDir:path.join(example,"src/core/ui")},bundle:true,write:false,format:"iife",tsconfigRaw:{compilerOptions:{experimentalDecorators:true,useDefineForClassFields:false}}});
     await game.addScriptTag({content:bundle.outputFiles[0].text});
     const actual=await game.evaluate(async ({screen,cell,meta})=>{
@@ -116,6 +116,54 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       return result;
     },exported);
     assert.deepEqual(actual,{errors:[],bound:true,text:"引擎模板",referenceText:"引擎模板",x:80,width:80,far:true});
+    const ranking=require("../sample/排行榜-线框版.gameflow.json");
+    const rankCell=ranking.pages.find(item=>item.exportName==="UIRankListCell");
+    const rankRow=ranking.pages.find(item=>item.exportName==="UIRankRow");
+    const part=(page,node)=>({documentId:ranking.documentId,pageId:page.id,kind:"node",nodeId:node.id});
+    ranking.pages[0].nodes.push({id:"rankcopy",name:"嵌套引用",type:"container",frame:{x:0,y:0,width:710,height:96},
+      prefab:{source:"",documentId:ranking.documentId,pageId:rankCell.id},instanceEdits:{additions:[],overrides:[
+        {target:{path:[part(rankCell,rankCell.nodes[0]),part(rankRow,rankRow.nodes.find(n=>n.variableName==="playerLabel"))]},
+          set:{text:"嵌套玩家","style.opacity":0},unset:[]}
+      ]}});
+    await page.evaluate(doc=>localStorage.setItem("gameflow.prototype.v1",JSON.stringify({...doc,exportDirectory:"rank"})),ranking);
+    await page.reload();
+    await button("工作台设置").click();
+    await button("选择资源导出根目录").click();
+    await button("选择预制体导出根目录").click();
+    await button("完成").click();
+    await page.locator(".page-caption").filter({hasText:"探索度 · 本服"}).click({button:"right"});
+    await page.getByRole("menuitem",{name:"预制体同步",exact:true}).click();
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[0].prefabSync);
+    const rankFiles=await page.evaluate(async()=>{
+      const root=await (await (await navigator.storage.getDirectory()).getDirectoryHandle("prefabs")).getDirectoryHandle("rank");
+      const records=[];
+      for await (const name of root.keys()) {
+        if (!name.endsWith(".lh")) continue;
+        const read=async path=>JSON.parse(await (await (await root.getFileHandle(path)).getFile()).text());
+        records.push({name, uuid:(await read(name+".meta")).uuid, data:await read(name)});
+      }
+      return records;
+    });
+    const rankValues=await game.evaluate(files=>{
+      const templates=new Map();
+      for (const file of files) {
+        const prefab=new Laya.PrefabImpl(null,file.data);
+        Laya.loader.cacheRes("res://"+file.uuid,prefab,Laya.Loader.HIERARCHY);
+        templates.set(file.name,prefab);
+      }
+      const errors=[];
+      const screen=templates.get("UIRankExploreLocal.lh").create(null,errors);
+      const row=screen.getChildByName("本人排行 · 固定");
+      const cell=templates.get("UIRankListCell.lh").create(null,errors);
+      const source=templates.get("UIRankRow.lh").create(null,errors);
+      const nested=screen.getChildByName("嵌套引用").getChildAt(0).getChildByName("playerLabel");
+      const result={me:row.getChildByName("playerLabel").text, visible:row.getChildByName("本人底色").visible,
+        cell:cell.getChildAt(0).getChildByName("playerLabel").text, source:source.getChildByName("playerLabel").text,
+        nested:nested.text,alpha:nested.alpha,sourceVisible:source.getChildByName("本人底色").visible,errors:errors.map(String)};
+      for (const node of [screen,cell,source]) node.destroy(true);
+      return result;
+    },rankFiles);
+    assert.deepEqual(rankValues,{me:"我",visible:true,cell:"",source:"浮光",nested:"嵌套玩家",alpha:0,sourceVisible:false,errors:[]});
     await game.close();
     assert.deepEqual(errors,[]);
     console.log("Passed local and imported CellPrefab selection, viewport fill, horizontal layout, UUID reference export, independent disk preview and Laya runtime binding");
