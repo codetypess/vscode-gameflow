@@ -9,7 +9,7 @@ GameFlow 是面向游戏策划的 VS Code 扩展方向。Agent 从策划需求�
 
 ## Workspace Model
 
-编辑 `*.gameflow.json` 时，编辑器标题栏提供原型画布和 JSON 文本之间的双向切换。有修改时先保存，再在同一编辑组切换。[原型与 JSON 编辑切换](canvas-json-editor-switch.md)
+编辑 `*.gameflow.json` 时，标题栏图标在独立标签页打开同一文件的 JSON 源文或原型画布。已有对应标签页时直接返回，当前编辑器有修改时先保存。[原型与 JSON 编辑切换](canvas-json-editor-switch.md)
 
 在资源管理器右键选择「原型工作台 → 创建原型画布」，默认在所选文件夹或文件所在目录创建空白 `.gameflow.json`。命令面板也提供同名命令。画布以文件名作为标题，打开后可点击「添加页面」创建首个页面。「新建策划画布」提供背包示例。[创建原型画布](create-prototype-canvas.md)
 

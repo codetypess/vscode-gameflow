@@ -77,13 +77,13 @@
       },
       {
         "command": "gameflow.editAsJson",
-        "title": "切换到 JSON 编辑",
+        "title": "打开 JSON 编辑器",
         "category": "原型工作台",
         "icon": "$(json)"
       },
       {
         "command": "gameflow.editAsPrototype",
-        "title": "切换到原型编辑",
+        "title": "打开原型画布",
         "category": "原型工作台",
         "icon": "$(layout)"
       }

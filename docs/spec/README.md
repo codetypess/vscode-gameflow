@@ -34,7 +34,7 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 ## Active Work Items
 
-- [原型与 JSON 编辑切换](canvas-json-editor-switch.md) — 在同一标签页通过标题栏图标切换编辑器。
+- [原型与 JSON 编辑切换](canvas-json-editor-switch.md) — 通过标题栏图标在独立标签页打开 JSON 或返回已有画布。
 
 - [引用原型导航](prototype-reference-navigation.md) — 从渲染项或组件打开原型，跨文件定位并返回来源页。
 

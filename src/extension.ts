@@ -11,7 +11,7 @@ const { activateSelfUpdate } = require("../tools/internal-extensions/self-update
   activateSelfUpdate(context: vscode.ExtensionContext, namespace: string): SelfUpdateClient;
 };
 
-async function switchCanvasEditor(workbench: GameFlowEditorProvider, target: string, resource?: vscode.Uri, ...context: unknown[]) {
+async function switchCanvasEditor(workbench: GameFlowEditorProvider, target: string, resource?: vscode.Uri) {
   const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
   const input = tab?.input;
   const fromCanvas = input instanceof vscode.TabInputCustom && input.viewType === GAMEFLOW_EDITOR_VIEW_TYPE;
@@ -24,9 +24,23 @@ async function switchCanvasEditor(workbench: GameFlowEditorProvider, target: str
   // A clean tab can still have an edit queued in the webview.
   if (canvas) await workbench.flush(canvas);
   const hasEdits = () => canvas?.dirty || text?.isDirty;
-  if ((hasEdits() || tab.isDirty) && !await vscode.workspace.save(uri)) return;
+  if (vscode.window.tabGroups.activeTabGroup.activeTab !== tab) return;
+  if (hasEdits() || tab.isDirty) {
+    if (text) {
+      if (!await text.save()) return;
+    } else {
+      await vscode.commands.executeCommand("workbench.action.files.save");
+    }
+  }
   if (vscode.window.tabGroups.activeTabGroup.activeTab !== tab || hasEdits()) return;
-  await vscode.commands.executeCommand("reopenActiveEditorWith", target, ...context);
+  const targetGroup = vscode.window.tabGroups.all.find(group => group.tabs.some(({ input }) => {
+    if (fromCanvas && input instanceof vscode.TabInputText) return input.uri.toString() === uri.toString();
+    return !fromCanvas && input instanceof vscode.TabInputCustom
+      && input.viewType === GAMEFLOW_EDITOR_VIEW_TYPE && input.uri.toString() === uri.toString();
+  }));
+  await vscode.commands.executeCommand("vscode.openWith", uri, target, {
+    viewColumn: (targetGroup ?? tab.group).viewColumn, preview: false
+  });
 }
 
 export function activate(context: vscode.ExtensionContext) {
@@ -50,10 +64,10 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("gameflow.createPrototypeCanvas", (uri?: vscode.Uri) =>
       createGameFlowDocument("prototype", uri)
     ),
-    vscode.commands.registerCommand("gameflow.editAsJson", (uri?: vscode.Uri, ...context: unknown[]) =>
-      switchCanvasEditor(workbench, "default", uri, ...context)),
-    vscode.commands.registerCommand("gameflow.editAsPrototype", (uri?: vscode.Uri, ...context: unknown[]) =>
-      switchCanvasEditor(workbench, GAMEFLOW_EDITOR_VIEW_TYPE, uri, ...context))
+    vscode.commands.registerCommand("gameflow.editAsJson", (uri?: vscode.Uri) =>
+      switchCanvasEditor(workbench, "default", uri)),
+    vscode.commands.registerCommand("gameflow.editAsPrototype", (uri?: vscode.Uri) =>
+      switchCanvasEditor(workbench, GAMEFLOW_EDITOR_VIEW_TYPE, uri))
   );
   context.subscriptions.push(restoreRetainedEditors({
     [GAMEFLOW_EDITOR_VIEW_TYPE]: workbench.documents,
