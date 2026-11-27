@@ -12,12 +12,16 @@ export function exportDirectoryError(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 512 || !validDirectory.test(value)) return "请输入根目录下的相对目录，如 ui/login；不能包含绝对路径、.. 或无效文件夹名称。";
   return null;
 }
+export function prefabExportDirectoryError(directory: string | undefined): string | null {
+  if (!directory?.trim()) return "请先在工作台设置中填写当前文件的导出目录。";
+  return exportDirectoryError(directory);
+}
 export function exportDirectorySegments(value?: string): string[] {
   const issue = exportDirectoryError(value);
   if (issue) throw new Error(issue);
   return value ? value.split("/") : [];
 }
 export function exportDestination(root: string | undefined, directory?: string): string | undefined {
-  if (!root) return undefined;
-  return directory ? `${root.replace(/[\\/]+$/, "")}/${directory}` : root;
+  if (!root || !directory) return undefined;
+  return `${root.replace(/[\\/]+$/, "")}/${directory}`;
 }

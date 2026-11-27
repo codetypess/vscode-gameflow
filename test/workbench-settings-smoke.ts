@@ -56,10 +56,11 @@ export async function settingsChecks(api: { psd: PsdEditorProvider }, root: stri
     const label = { ...makeNode("text", "caption", 0, 0), parentId: button.id, text: "登录" };
     prototype.pages = [{ id: "login", name: "原型导出", exportName: "原型导出", kind: "screen", frame: { x: 0, y: 0, width: 320, height: 240 }, nodes: [button, label] }];
     prototype.interactions = [];
+    prototype.exportDirectory = "ui";
     const plan = await planPrefabExport(prototype, prototype.pages[0], async () => ({ status: "error", error: "unexpected art binding" }));
     assert.deepEqual(plan.missing, []);
     assert.equal(await exportPrefab(settings, plan.batch), 1);
-    const prefabFile = join(prefab.fsPath, plan.batch.name);
+    const prefabFile = join(prefab.fsPath, prototype.exportDirectory, plan.batch.name);
     const nativePrefab = JSON.parse(readFileSync(prefabFile, "utf8"));
     assert.match(JSON.parse(readFileSync(prefabFile+".meta","utf8")).uuid,/^[a-f0-9-]{36}$/);
     assert.equal(nativePrefab._$child[0]._$type, "UIButton");

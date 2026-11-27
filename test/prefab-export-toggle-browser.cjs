@@ -13,7 +13,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       const key = "gameflow.prototype.v1";
       if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
         schemaVersion: 5, elementIdScheme: "nanoid-8", documentId: "export-toggle-browser",
-        title: "导出测试", requirements: [], interactions: [],
+        title: "导出测试", exportDirectory: "ui", requirements: [], interactions: [],
         pages: [{ id: "page0001", name: "登录", exportName: "Login", kind: "screen", frame: { x: 0, y: 0, width: 320, height: 240 },
           nodes: [
             { id: "group001", name: "设计参考", type: "container", frame: { x: 10, y: 10, width: 200, height: 90 } },
@@ -34,7 +34,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     };
     const readPrefab = () => page.evaluate(async () => {
       const root = await navigator.storage.getDirectory();
-      const dir = await root.getDirectoryHandle("prefabs");
+      const dir = await (await root.getDirectoryHandle("prefabs")).getDirectoryHandle("ui");
       return JSON.parse(await (await (await dir.getFileHandle("Login.lh")).getFile()).text());
     });
     await page.locator(".page-caption").dblclick();

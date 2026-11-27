@@ -5,6 +5,7 @@ import { cellKey, resolveCellPage, resolvePrefabPage } from "./list-cell";
 import { referencedCellUuids, planPrefabExport, prefabFileName, resourceUrl, type CellPrefabFile, type ExportImageResolver, type PrefabSnapshot, type PrefabTarget } from "./prefab-export";
 import { inspectPrefab, prefabPreviewPage, prefabTarget } from "./prefab-sync";
 import { prefabExportNameIssue } from "./prefab-export-name";
+import { prefabExportDirectoryError } from "./export-directory";
 import { prefabExportPage } from "./prefab-node-export";
 import type { PrefabPlan } from "./prefab-export";
 
@@ -86,7 +87,7 @@ export async function planListPrefabExport(document: GameFlowDocument, page: Gam
     const plan: PrefabPlan = {batch:{...target, prefab:{}, images:[]}, missing:[]};
     return {plan,refs,previews,locateDiskBindings};
   }
-  const issue = prefabExportNameIssue(document, page, sources);
+  const issue = prefabExportDirectoryError(document.exportDirectory) ?? prefabExportNameIssue(document, page, sources);
   if (issue) throw new Error(issue);
   for (const node of prefabExportPage(page).nodes) {
     if (node.cellPrefab && "source" in node.cellPrefab) await dependency(node.cellPrefab,true);

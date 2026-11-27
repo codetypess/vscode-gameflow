@@ -16,6 +16,7 @@ import { saveWorkbenchOutput } from "./psd-file-io";
 import { PagePsdController, PagePsdWatcher, rebasePagePsds } from "./page-psd-controller";
 import { exportPrefab, inspectPrefabFile } from "./prefab-export-controller";
 import { prefabExportNameIssue } from "../shared/prefab-export-name";
+import { prefabExportDirectoryError } from "../shared/export-directory";
 
 export const GAMEFLOW_EDITOR_VIEW_TYPE = "gameflow.canvasEditor";
 const explain = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -226,11 +227,11 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
       exportedDirectories.add(directory);
       notifyExports();
     }), panel.onDidChangeViewState(notifyExports));
-    const checkPrefabExportNames = (pageId: unknown, fromPsd = false) => {
+    const checkPrefabExport = (pageId: unknown, fromPsd = false) => {
       const current = parseGameFlowDocument(doc.getText());
       const page = current.pages.find(item => item.id === pageId);
       if (!page) throw new Error("找不到要导出预制体的原型。");
-      const issue = prefabExportNameIssue(current, page, fromPsd ? undefined : references.loadedSources);
+      const issue = prefabExportDirectoryError(current.exportDirectory) ?? prefabExportNameIssue(current, page, fromPsd ? undefined : references.loadedSources);
       if (issue) throw new Error(issue);
     };
     const snapshot = async (kind: "init" | "documentChanged" = "documentChanged") => {
@@ -279,7 +280,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
           try {
             const check=()=>{if(doc.disposed || doc.version!==raw.baseVersion || raw.document.documentId!==parseGameFlowDocument(doc.getText()).documentId) throw new Error("原型已变化，请重新比较。");};
             check();
-            if (raw.guard.source !== "prefab") checkPrefabExportNames(raw.batch.prefab._$id, raw.guard.source === "psd");
+            if (raw.guard.source !== "prefab") checkPrefabExport(raw.batch.prefab._$id, raw.guard.source === "psd");
             const text=serializeGameFlowDocument(raw.document);
             const count=await exportPrefab(this.psd.settings,raw.batch,raw.guard,raw.root,async()=>{
               check();
@@ -289,7 +290,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
           } catch(error) {await panel.webview.postMessage({type:"prefabExportResult",requestId:raw.requestId,error:explain(error)} satisfies HostToWebviewMessage);}
         } else if (raw.type === "prefabExport") {
           try {
-            checkPrefabExportNames(raw.batch.prefab._$id);
+            checkPrefabExport(raw.batch.prefab._$id);
             await panel.webview.postMessage({ type: "prefabExportResult", requestId: raw.requestId, count: await exportPrefab(this.psd.settings, raw.batch) } satisfies HostToWebviewMessage);
           }
           catch (error) { await panel.webview.postMessage({ type: "prefabExportResult", requestId: raw.requestId, error: explain(error) } satisfies HostToWebviewMessage); }

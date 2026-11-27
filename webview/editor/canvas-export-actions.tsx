@@ -8,6 +8,7 @@ import type {GameFlowDocument,GameFlowPage} from "../../shared/model";
 import type {CanvasSources} from "../../shared/canvas-references";
 import {planListPrefabExport} from "../../shared/list-prefab-export";
 import {prefabExportNameIssue} from "../../shared/prefab-export-name";
+import {prefabExportDirectoryError} from "../../shared/export-directory";
 import {composeCanvasPage} from "../../shared/canvas-instances";
 import {nodeSlots,prefabFileName,type PrefabExportBatch,type PrefabPlan,type PrefabTarget} from "../../shared/prefab-export";
 import {initialPrefabBase,inspectPrefab,prefabImageChangeKey,prefabTarget,type PrefabReview,type PrefabSyncMode} from "../../shared/prefab-sync";
@@ -121,6 +122,12 @@ export function CanvasExportActions({document,sources,page,sourcePage,resources,
   function exportPrefab(mode:PrefabSyncMode) {
     if(!page || !sourcePage || disabled || busy) return;
     if (mode !== "pull") {
+      const directoryIssue = prefabExportDirectoryError(document.exportDirectory);
+      if (directoryIssue) {
+        settings.show("file");
+        onNotice(directoryIssue);
+        return;
+      }
       const canonical = document.pages.find(item => item.id === sourcePage.id) ?? sourcePage;
       const issue = prefabExportNameIssue(document, canonical, mode === "art" ? undefined : sources);
       if (issue) { onNotice(issue); return; }

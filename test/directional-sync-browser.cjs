@@ -14,12 +14,13 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
         {id:"text0001",name:"标题",type:"text",text:"原型初值",frame:{x:12,y:8,width:140,height:32}},
         {id:"icon0001",name:"图标",type:"image",image:{builtin:"image/default"},frame:{x:16,y:44,width:64,height:64}}
       ]};
-      const doc={schemaVersion:5,elementIdScheme:"nanoid-8",documentId:"directions",title:"同步",requirements:[],interactions:[],pages:[screen]};
+      const doc={schemaVersion:5,elementIdScheme:"nanoid-8",documentId:"directions",title:"同步",exportDirectory:"ui",requirements:[],interactions:[],pages:[screen]};
       localStorage.setItem("gameflow.prototype.v1",JSON.stringify(doc));
       let index=0;
       window.showDirectoryPicker=async()=>(await navigator.storage.getDirectory()).getDirectoryHandle(["resources","prefabs"][index++],{create:true});
       window.readPrototype=()=>JSON.parse(localStorage.getItem("gameflow.prototype.v1"));
-      window.prefabFolder=async()=>(await navigator.storage.getDirectory()).getDirectoryHandle("prefabs");
+      window.prefabRoot=async()=>(await navigator.storage.getDirectory()).getDirectoryHandle("prefabs");
+      window.prefabFolder=async()=>(await window.prefabRoot()).getDirectoryHandle("ui");
       window.readPrefab=async()=>JSON.parse(await (await (await (await window.prefabFolder()).getFileHandle("登录.lh")).getFile()).text());
     });
     await page.goto(process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5197");
@@ -76,11 +77,11 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await button("完成").click();
     await run(1);
     await page.getByRole("status").filter({hasText:"找不到来源预制体"}).waitFor();
-    assert.deepEqual(await page.evaluate(async()=>Array.fromAsync((await window.prefabFolder()).keys())),[]);
+    assert.deepEqual(await page.evaluate(async()=>Array.fromAsync((await window.prefabRoot()).keys())),[]);
     assert.equal(await captionIcons.count(),0);
     await run(0);
     await page.waitForFunction(()=>window.readPrototype().pages[0].prefabSync);
-    assert.deepEqual(await captionIcons.evaluateAll(icons=>icons.map(icon=>icon.title)),["已同步预制体 · 登录.lh"]);
+    assert.deepEqual(await captionIcons.evaluateAll(icons=>icons.map(icon=>icon.title)),["已同步预制体 · ui/登录.lh"]);
     await button("预制体同步").click();
     await page.getByRole("dialog",{name:"预制体同步",exact:true}).waitFor();
     await button("关闭同步窗").click();
@@ -119,7 +120,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await item("绑定 PSD").click();
     await (await choose).setFiles({name:"art.psd",mimeType:"image/vnd.adobe.photoshop",buffer:Buffer.from(art)});
     await page.waitForFunction(()=>window.readPrototype().pages[0].artPsd);
-    assert.deepEqual(await captionIcons.evaluateAll(icons=>icons.map(icon=>icon.title)),["已绑定 PSD · art.psd","已同步预制体 · 登录.lh"]);
+    assert.deepEqual(await captionIcons.evaluateAll(icons=>icons.map(icon=>icon.title)),["已绑定 PSD · art.psd","已同步预制体 · ui/登录.lh"]);
     await button("PSD 同步").click();
     await page.getByRole("dialog",{name:"PSD 同步",exact:true}).waitFor();
     await button("关闭同步窗").click();

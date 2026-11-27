@@ -41,7 +41,7 @@ async function checkRuntime(browser,root,prefab) {
     await p.addInitScript(()=>{
       const key="gameflow.prototype.v1";
       if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({
-        schemaVersion:5,elementIdScheme:"nanoid-8",documentId:"prefab-browser",title:"测试",requirements:[],interactions:[],
+        schemaVersion:5,elementIdScheme:"nanoid-8",documentId:"prefab-browser",title:"测试",exportDirectory:"ui",requirements:[],interactions:[],
         pages:[{id:"page0001",name:"登录",kind:"screen",frame:{x:0,y:0,width:320,height:240},
           nodes:[{id:"text0001",name:"按钮文案",type:"text",text:"登录",frame:{x:20,y:80,width:200,height:48},style:{fontSize:32}}]}]
       }));
@@ -92,7 +92,7 @@ async function checkRuntime(browser,root,prefab) {
       delete oldLabel.properties["widget.wordWrap"];
       doc.pages[0].nodes.push({id:"help0001",name:"帮助",type:"button",frame:{x:10,y:10,width:50,height:30},normalSkin:{builtin:"button/gray"}});
       localStorage.setItem(key,JSON.stringify(doc));
-      const dir=await (await navigator.storage.getDirectory()).getDirectoryHandle("prefabs");
+      const dir=await (await (await navigator.storage.getDirectory()).getDirectoryHandle("prefabs")).getDirectoryHandle("ui");
       const file=await dir.getFileHandle("登录.lh"),raw=JSON.parse(await (await file.getFile()).text());
       raw.width=360;raw.height=260;
       raw._$child[0].text="开始冒险";raw._$child[0].fontSize=33;raw._$child[0]._$comp=[{_$type:"DebounceClick",interval:500}];
@@ -200,7 +200,7 @@ async function checkRuntime(browser,root,prefab) {
     await button("预演应用").click();await button("确认应用").click();
     await dialog.waitFor({state:"hidden"});
     const data=await p.evaluate(async()=>{
-      const dir=await (await navigator.storage.getDirectory()).getDirectoryHandle("prefabs");
+      const dir=await (await (await navigator.storage.getDirectory()).getDirectoryHandle("prefabs")).getDirectoryHandle("ui");
       const file=await dir.getFileHandle("登录.lh");
       return {page:JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[0],prefab:JSON.parse(await (await file.getFile()).text())};
     });
@@ -214,7 +214,7 @@ async function checkRuntime(browser,root,prefab) {
     assert.equal(data.prefab._$child[0]._$comp[0].interval,500);
     const editedUuid="96f04853-16ab-4f90-b4e1-ee6a37780f93";
     await p.evaluate(async uuid=>{
-      const disk=await navigator.storage.getDirectory(),dir=await disk.getDirectoryHandle("prefabs");
+      const disk=await navigator.storage.getDirectory(),dir=await (await disk.getDirectoryHandle("prefabs")).getDirectoryHandle("ui");
       await dir.removeEntry("登录.lh.meta");
       const resources=await disk.getDirectoryHandle("resources");
       const folder=await (await resources.getDirectoryHandle("builtin")).getDirectoryHandle("button");
@@ -241,7 +241,7 @@ async function checkRuntime(browser,root,prefab) {
     await button("预演应用").click();await button("确认应用").click();
     await dialog.waitFor({state:"hidden"});
     const repaired=await p.evaluate(async()=>{
-      const disk=await navigator.storage.getDirectory(),dir=await disk.getDirectoryHandle("prefabs");
+      const disk=await navigator.storage.getDirectory(),dir=await (await disk.getDirectoryHandle("prefabs")).getDirectoryHandle("ui");
       const read=async(folder,name)=>JSON.parse(await (await (await folder.getFileHandle(name)).getFile()).text());
       const resources=await disk.getDirectoryHandle("resources");
       const folder=await (await resources.getDirectoryHandle("builtin")).getDirectoryHandle("button");

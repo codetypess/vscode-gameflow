@@ -20,12 +20,12 @@ const test=(name:string,run:()=>void|Promise<void>)=>tests.push({name,run});
 export const resourceModesTests=tests;
 let sequence=0;const id=()=>"slot"+(++sequence);
 const page=(nodes:GameFlowPage["nodes"]):GameFlowPage=>({id:"page",name:"登录",exportName:"登录",kind:"screen",frame:{x:0,y:0,width:400,height:600},nodes});
-const doc=(p:GameFlowPage)=>({...createDefaultGameFlowDocument("images-test"),pages:[p],interactions:[]});
+const doc=(p:GameFlowPage)=>({...createDefaultGameFlowDocument("images-test"),exportDirectory:"ui",pages:[p],interactions:[]});
 const hash=async(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
 const codec={decode:(value:string)=>Buffer.from(value,"base64"),hash};
 function memoryDirectory(fail?:string){const files=new Map<string,Uint8Array>();const io:ResourceDirectory={list:async folder=>[...files.keys()].filter(key=>folder?key.startsWith(folder+"/"):!key.includes("/")).map(key=>folder?key.slice(folder.length+1):key),mkdir:async()=>{},read:async key=>files.get(key)??null,write:async(key,bytes)=>{if(key===fail){fail=undefined;throw new Error("disk full");}files.set(key,bytes);},remove:async key=>{files.delete(key);}};return{files,io};}
 const missing=async()=>({status:"error" as const,error:"来源图层已删除"});
-import { initialPrefabBase, inspectPrefab, mergePrefab } from "../shared/prefab-sync";
+import { initialPrefabBase, inspectPrefab, mergePrefab, prefabTarget } from "../shared/prefab-sync";
 import { readPrefabSnapshot } from "../shared/prefab-export";
 import { listCellPositions, resolveCellPage } from "../shared/list-cell";
 import { planListPrefabExport } from "../shared/list-prefab-export";
@@ -87,6 +87,24 @@ test("prefab export rejects absent and blank export names before resolving image
     const screen = {...page([button]), exportName};
     await assert.rejects(planPrefabExport(doc(screen), screen, () => assert.fail("resolved images")), /原型「登录」未设置导出名称/);
   }
+});
+
+test("prefab export requires the current file directory even when the page has a saved target", async () => {
+  const screen = page([]);
+  const document = doc(screen);
+  const linked = {name:"Login.lh", directory:"previous"};
+  screen.prefabSync = initialPrefabBase(document, screen, "previous/Login.lh");
+  const noInspect = async () => assert.fail("inspected a target before validating the export directory");
+  for (const exportDirectory of [undefined, "", "   "]) {
+    const unconfigured = {...document, exportDirectory};
+    await assert.rejects(planListPrefabExport(unconfigured, screen, {}, () => missing, noInspect, linked), /当前文件.*导出目录/);
+    await assert.rejects(planPrefabExport(unconfigured, screen, missing), /当前文件.*导出目录/);
+    const pull = await planListPrefabExport(unconfigured, screen, {}, () => missing, noInspect, linked, "pull");
+    assert.equal(pull.plan.batch.directory, linked.directory);
+  }
+  const configured = {...document, exportDirectory:"ui/login"};
+  const {plan} = await planListPrefabExport(configured, screen, {}, () => missing, noInspect, {name:prefabFileName(screen), directory:configured.exportDirectory});
+  assert.equal(plan.batch.directory, "ui/login");
 });
 
 test("prefab export reports every unnamed prototype in the reference graph before reading targets", async () => {
@@ -179,7 +197,7 @@ test("CellPrefab export creates a separate external UIBox, respects disk UUID an
   const resources=memoryDirectory(),files=memoryDirectory(),file="ui/items/背包格.lh";
   const uuid="abcde123-1234-4567-a901-abcdef123456";
   files.files.set(file+".meta",Buffer.from(JSON.stringify({uuid})));
-  const target={name:prefabFileName(current)};
+  const target={name:prefabFileName(current),directory:document.exportDirectory};
   const planFor=()=>planListPrefabExport(document,current,sources,()=>missing,t=>readPrefabSnapshot(files.io,t,hash),target);
   const initial=await planFor(), batch=initial.plan.batch;
   const child=(batch.prefab._$child as Record<string,unknown>[])[0];
@@ -204,7 +222,7 @@ test("CellPrefab export creates a separate external UIBox, respects disk UUID an
   assert.deepEqual(pull.page.nodes[0].cellPrefab,ref);
   const push=mergePrefab(different,{[change.key]:"proto"},cleared.plan.batch);
   assert.equal((push.batch.prefab._$child as Record<string,unknown>[])[0].cellPrefab,undefined);
-  const absent=memoryDirectory(target.name);
+  const absent=memoryDirectory(prefabTarget(target));
   absent.files.set(file+".meta",Buffer.from(JSON.stringify({uuid})));
   await assert.rejects(exportPrefabToDirectories(resources.io,absent.io,batch,codec),/已恢复/);
   assert.equal(absent.files.has(file),false);
@@ -221,7 +239,7 @@ test("canvas prefab instances export as UUID references instead of expanded sour
   const resources=memoryDirectory(),files=memoryDirectory(),file="ui/items/InventoryCell.lh";
   const uuid="abcde123-1234-4567-a901-abcdef123456";
   files.files.set(file+".meta",Buffer.from(JSON.stringify({uuid})));
-  const target={name:prefabFileName(current)};
+  const target={name:prefabFileName(current),directory:document.exportDirectory};
   const planned=await planListPrefabExport(document,current,sources,()=>missing,t=>readPrefabSnapshot(files.io,t,hash),target);
   const records=planned.plan.batch.prefab._$child as Record<string,unknown>[];
   const instance=records.find(record=>record._$id==="instance")!;
@@ -411,9 +429,9 @@ test("prefab sync rejects stale and duplicate targets, preserves source on rollb
   const read=await readPrefabSnapshot(dirs.io,batch,hash);
   await assert.rejects(exportPrefabToDirectories(resources.io,dirs.io,batch,codec,guard),/变化/);
   const root=read.prefab!;
-  const previous=dirs.files.get(batch.name);
+  const previous=dirs.files.get(prefabTarget(batch));
   await assert.rejects(exportPrefabToDirectories(resources.io,dirs.io,{...batch,prefab:{...root,name:"Changed"}},codec,{...guard,hash:read.hash},async()=>{throw new Error("stale document");}),/stale document/);
-  assert.deepEqual(dirs.files.get(batch.name),previous);
+  assert.deepEqual(dirs.files.get(prefabTarget(batch)),previous);
   root._$comp=[{target:{_$ref:"label001"}}];
   const proto={...original,prefabSync:initialPrefabBase(document,original,batch.name),nodes:[]};
   const review=inspectPrefab(document,proto,batch.name,root);
@@ -487,7 +505,7 @@ test("no-PSD prefab export writes real builtin PNGs ledger importer metadata and
   assert.ok(isWebviewToHostMessage({type:"prefabExport",requestId:"request",batch:plan.batch}));
   const [native]=plan.batch.prefab._$child as Record<string,unknown>[];assert.equal(native._$type,"UIButton");assert.equal(native.scriptPath,"../src/game/app/core/ui/ui-button.ts");assert.equal(native.normalSkin,resourceUrl("builtin/button/gray.png"));assert.equal(native.text,undefined);assert.equal((native._$child as Record<string,unknown>[])[0].text,"登录");
   const resources=memoryDirectory(),prefabs=memoryDirectory();await exportPrefabToDirectories(resources.io,prefabs.io,plan.batch,codec);
-  const result=await readExportedSlice("builtin/button/gray.png",{read:resources.io.read,hash,encode:bytes=>Buffer.from(bytes).toString("base64")});assert.equal(result.error,undefined);assert.ok(prefabs.files.has("登录.lh"));assert.ok(resources.files.has("builtin/button/gray.png.meta"));
+  const result=await readExportedSlice("builtin/button/gray.png",{read:resources.io.read,hash,encode:bytes=>Buffer.from(bytes).toString("base64")});assert.equal(result.error,undefined);assert.ok(prefabs.files.has(prefabTarget(plan.batch)));assert.ok(resources.files.has("builtin/button/gray.png.meta"));
 });
 test("default placeholder uses one shared nine-grid resource and preserves configured art",async()=>{
   const large={...makeNode("image","large",0,0),frame:{x:0,y:0,width:20,height:20},layout:{left:0,right:0,top:0,bottom:0},image:{builtin:"image/default"}};
@@ -519,7 +537,7 @@ test("prefab review migrates a verified size-specific default and keeps custom e
   const root=structuredClone(batch.prefab), nodes=root._$child as Record<string,unknown>[];
   nodes[0].skin=oldUrl;
   nodes[1].skin="res://custom-engine-skin";
-  prefabs.files.set(batch.name,Buffer.from(JSON.stringify(root)));
+  prefabs.files.set(prefabTarget(batch),Buffer.from(JSON.stringify(root)));
   const review=async()=>{
     const snapshot=await readPrefabSnapshot(prefabs.io,batch,hash,resources.io,[image.description]);
     return mergePrefab(inspectPrefab(document,p,batch.name,snapshot.prefab!,snapshot.metadata),{},batch);
@@ -543,7 +561,7 @@ test("default progress skin uses the shared resource before value clipping",asyn
 test("missing configured art never falls back to builtin and continuing retains the broken reference",async()=>{
   const button=makeNode("button","button",0,0);button.normalSkin={builtin:"button/gray",art:{path:"unclassified/deleted.png"}};button.selectedSkin=null;
   const d=doc(page([button])),plan=await planPrefabExport(d,d.pages[0],missing);assert.equal(plan.missing.length,1);assert.equal(plan.missing[0].slot,"normalSkin");assert.equal(plan.batch.images.length,0);assert.equal((plan.batch.prefab._$child as Record<string,unknown>[])[0].normalSkin,"unclassified/deleted.png");
-  const resources=memoryDirectory(),prefabs=memoryDirectory();assert.equal(prefabs.files.size,0);await exportPrefabToDirectories(resources.io,prefabs.io,plan.batch,codec);assert.ok(prefabs.files.has("登录.lh"));assert.ok(!resources.files.has("unclassified/deleted.png"));
+  const resources=memoryDirectory(),prefabs=memoryDirectory();assert.equal(prefabs.files.size,0);await exportPrefabToDirectories(resources.io,prefabs.io,plan.batch,codec);assert.ok(prefabs.files.has(prefabTarget(plan.batch)));assert.ok(!resources.files.has("unclassified/deleted.png"));
 });
 test("empty normal and absent optional states do not report missing resources",async()=>{
   const button=makeNode("button","button",0,0);button.normalSkin=null;const d=doc(page([button])),plan=await planPrefabExport(d,d.pages[0],missing);assert.deepEqual(plan.missing,[]);assert.deepEqual(plan.batch.images,[]);
@@ -553,10 +571,10 @@ test("prefab export validates paths and restores images ledger and prefab after 
   for(const name of ["../escape.lh","C:/bad.lh","CON.lh"]){assert.equal(isPrefabExportBatch({...plan.batch,name}),false);}
   assert.equal(isPrefabExportBatch({...plan.batch,directory:"../escape"}),false);
   assert.equal(isPrefabExportBatch({...plan.batch,images:[{...plan.batch.images[0],path:"../escape.png"}]}),false);
-  const resources=memoryDirectory(),prefabs=memoryDirectory("登录.lh");prefabs.files.set("登录.lh",new TextEncoder().encode("original"));
-  const guard={hash:await hash(prefabs.files.get("登录.lh")!),writePrefab:true,added:["button"]};
-  await assert.rejects(exportPrefabToDirectories(resources.io,prefabs.io,plan.batch,codec,guard),/已恢复/);assert.equal(resources.files.size,0);assert.equal(new TextDecoder().decode(prefabs.files.get("登录.lh")),"original");
-  assert.equal(prefabs.files.has("登录.lh.meta"),false);
+  const resources=memoryDirectory(),prefabs=memoryDirectory(prefabTarget(plan.batch));prefabs.files.set(prefabTarget(plan.batch),new TextEncoder().encode("original"));
+  const guard={hash:await hash(prefabs.files.get(prefabTarget(plan.batch))!),writePrefab:true,added:["button"]};
+  await assert.rejects(exportPrefabToDirectories(resources.io,prefabs.io,plan.batch,codec,guard),/已恢复/);assert.equal(resources.files.size,0);assert.equal(new TextDecoder().decode(prefabs.files.get(prefabTarget(plan.batch))),"original");
+  assert.equal(prefabs.files.has(prefabTarget(plan.batch)+".meta"),false);
 });
 test("PSD mapping uses stable node and slot identities despite renamed groups",()=>{
   const button=makeNode("button","button",0,0),p=page([button]),d=doc(p);const asset:PsdAsset={name:"test.psd",documentId:"psd",sourceHash:"0".repeat(64),hasEmbeddedIdentity:true,width:400,height:600,preview:"",layers:[{key:0,nativeId:1,parentKey:null,name:"美术改过名称",group:true,left:0,top:0,width:100,height:40,hidden:false,identityOrigin:"embedded",metadata:{namespace:"com.codetypes.gameflow",version:1,documentId:"psd",layerId:"normal",prototype:{documentId:d.documentId,pageId:p.id,nodeId:button.id,slot:"normalSkin"}},config:{enabled:true,name:"normal",exportName:"login_normal",nineGrid:null}}]};
@@ -570,7 +588,7 @@ test("Prefab export keeps existing importer UUID and maps only image properties"
   resources.files.set(image.path+".meta",new TextEncoder().encode(JSON.stringify({uuid:existing,importer:{textureType:2,filterMode:1}})));
   plan.batch.prefab.description=resourceUrl(image.path);
   await exportPrefabToDirectories(resources.io,prefabs.io,plan.batch,codec);
-  const native=JSON.parse(new TextDecoder().decode(prefabs.files.get(plan.batch.name)));assert.equal(native._$child[0].normalSkin,"res://"+existing);assert.equal(native.description,resourceUrl(image.path));
+  const native=JSON.parse(new TextDecoder().decode(prefabs.files.get(prefabTarget(plan.batch))));assert.equal(native._$child[0].normalSkin,"res://"+existing);assert.equal(native.description,resourceUrl(image.path));
   const meta=JSON.parse(new TextDecoder().decode(resources.files.get(image.path+".meta")));assert.equal(meta.importer.filterMode,1);assert.deepEqual(meta.importer.sizeGrid,[14,14,14,14,0]);
 });
 test("prefab review applies resliced images to existing controls and each button state", async () => {
@@ -615,7 +633,7 @@ test("prefab review applies resliced images to existing controls and each button
   assert.deepEqual(merged.page.nodes, next.nodes);
   assert.equal(merged.batch.images.length, 1);
   await exportPrefabToDirectories(resources.io,prefabs.io,merged.batch,codec,{hash:disk.hash,writePrefab:merged.changed,added:merged.added});
-  const saved = JSON.parse(new TextDecoder().decode(prefabs.files.get(planned.name)));
+  const saved = JSON.parse(new TextDecoder().decode(prefabs.files.get(prefabTarget(planned))));
   function verify(node:Record<string,any>) {
     if (node._$type === "UIImage") assert.equal(node.skin,"res://"+uuid);
     if (node._$type === "UIButton") assert.deepEqual([node.normalSkin,node.selectedSkin,node.disabledSkin],["res://"+uuid,"res://"+uuid,""]);
@@ -680,15 +698,15 @@ test("one-step reexport merges identified prefab nodes and creates a missing pre
   children[0]._$comp=[{_$type:"DebounceClick",interval:500}];
   const added={_$id:"fx",_$type:"Particle2D",value:2};
   children.push(added);
-  prefabs.files.set(batch.name,Buffer.from(JSON.stringify(root)));
-  prefabs.files.set(batch.name+".meta",Buffer.from('{"editor":{"keep":true}}'));
+  prefabs.files.set(prefabTarget(batch),Buffer.from(JSON.stringify(root)));
+  prefabs.files.set(prefabTarget(batch)+".meta",Buffer.from('{"editor":{"keep":true}}'));
   (batch.prefab._$child as Record<string,unknown>[])[0].text="更新";
   await exportPrefabToDirectories(resources.io,prefabs.io,batch,codec);
-  const saved=JSON.parse(new TextDecoder().decode(prefabs.files.get(batch.name)));
+  const saved=JSON.parse(new TextDecoder().decode(prefabs.files.get(prefabTarget(batch))));
   assert.deepEqual(saved._$child[0]._$comp,children[0]._$comp);
   assert.equal(saved._$child[0].text,"更新");
   assert.deepEqual(saved._$child[1],added);
-  assert.deepEqual(JSON.parse(new TextDecoder().decode(prefabs.files.get(batch.name+".meta"))),{uuid:resourceUuid(batch.name),editor:{keep:true}});
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(prefabs.files.get(prefabTarget(batch)+".meta"))),{uuid:resourceUuid(prefabTarget(batch)),editor:{keep:true}});
 });
 test("progress exports its mode range and explicit image skin reference at all endpoint ratios",async()=>{
   const p=page(makeComponent("progress","progress",0,0,id)),root=p.nodes[0];root.frame={x:0,y:0,width:160,height:80};

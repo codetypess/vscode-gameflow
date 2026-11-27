@@ -17,7 +17,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       id,name,exportName:name,kind:"screen",rootType:"UIBox",frame:{x:400,y:0,width:80,height},
       nodes:[{id:"label001",type:"text",name:"标签",text,frame:{x:0,y:0,width:80,height}}]
     });
-    const doc = {schemaVersion:5,elementIdScheme:"nanoid-8",documentId:"list-demo",title:"列表",requirements:[],interactions:[],pages:[
+    const doc = {schemaVersion:5,elementIdScheme:"nanoid-8",documentId:"list-demo",title:"列表",exportDirectory:"ui",requirements:[],interactions:[],pages:[
       {id:"page0001",name:"背包",exportName:"背包",kind:"screen",frame:{x:0,y:0,width:320,height:240},nodes:[
         {id:"list0001",name:"物品列表",type:"list",layout:{scrollType:2,wrapCount:1},frame:{x:20,y:20,width:160,height:91}}]},
       box("item0001","本地模板",30,"本地物品")
@@ -69,7 +69,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await page.getByRole("menuitem",{name:"预制体同步",exact:true}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[0].prefabSync);
     await page.evaluate(async()=>{
-      const root=await (await navigator.storage.getDirectory()).getDirectoryHandle("prefabs");
+      const root=await (await (await navigator.storage.getDirectory()).getDirectoryHandle("prefabs")).getDirectoryHandle("ui");
       const file=await root.getFileHandle("外部模板.lh");
       const record=JSON.parse(await (await file.getFile()).text());
       record._$child[0].text="引擎模板";
@@ -84,7 +84,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.match(await boards.nth(0).innerText(),/跨文件物品/);
     assert.match(await boards.nth(1).innerText(),/引擎模板/);
     const exported = await page.evaluate(async()=>{
-      const root=await (await navigator.storage.getDirectory()).getDirectoryHandle("prefabs");
+      const root=await (await (await navigator.storage.getDirectory()).getDirectoryHandle("prefabs")).getDirectoryHandle("ui");
       const read=async name=>JSON.parse(await (await (await root.getFileHandle(name)).getFile()).text());
       return {screen:await read("背包.lh"),cell:await read("外部模板.lh"),meta:await read("外部模板.lh.meta")};
     });

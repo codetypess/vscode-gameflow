@@ -3,7 +3,7 @@ import { COMPONENTS, pageRootType } from "./ui-components";
 import { builtinImage, builtinPath, type ImageSlot, type ImageSlotField } from "./image-slots";
 import { isSliceResourcePath, type SliceResourceDescription, type SliceResourceRef } from "./slice-resources";
 import { parseResourceManifest, RESOURCE_MANIFEST, type ResourceManifest } from "./psd-export";
-import { exportDirectoryError } from "./export-directory";
+import { exportDirectoryError, prefabExportDirectoryError } from "./export-directory";
 import { validatePng, type ExportCodec, type ResourceDirectory } from "./psd-export-directory";
 import { mergeLayaMeta, resourceUuid } from "./laya-meta";
 import type { NineGrid } from "./psd-meta";
@@ -116,7 +116,7 @@ export function prefabFileName(page: Pick<GameFlowPage, "name" | "exportName">):
 
 export async function planPrefabExport(document: GameFlowDocument, page: GameFlowPage, resolve: ExportImageResolver,
   cellUuid?: (node: GameFlowNode) => string, prefabUuid?: (node: GameFlowNode) => string | undefined): Promise<PrefabPlan> {
-  const issue = prefabExportNameIssue(document, page);
+  const issue = prefabExportDirectoryError(document.exportDirectory) ?? prefabExportNameIssue(document, page);
   if (issue) throw new Error(issue);
   page = prefabExportPage(page);
   const images = new Map<string,PrefabImage>(), refs = new Map<string,string>(), missing: MissingImage[] = [];

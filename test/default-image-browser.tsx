@@ -79,7 +79,7 @@ async function run() {
     {id:"duplicate",type:"image",name:"复用横图",frame:{x:0,y:1450,width:600,height:100},image:{builtin:"image/default"},hidden:true},
     {id:"small",type:"image",name:"小图",frame:{x:0,y:0,width:16.25,height:11.75},image:{builtin:"image/default"},hidden:true}
   ]};
-  const doc={...createDefaultGameFlowDocument("default-image-test"),pages:[page]};
+  const doc={...createDefaultGameFlowDocument("default-image-test"),exportDirectory:"ui",pages:[page]};
   const bytes=await generatePrototypePsd(doc,page),opened=await openPsd(new File([bytes],"default.psd"));
   const slices=await renderSliceExportBatch(opened.asset);
   equal(slices.items.length,1,"不同尺寸的 PSD 图层共用一张切图");

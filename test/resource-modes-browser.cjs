@@ -101,7 +101,13 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
       await page.getByRole("menuitem",{name:"预制体同步",exact:true}).click();
     };
     await openPrefab();
-    await page.waitForFunction(()=>window.testRoots?.[1]?.entries.size>0);
+    await exportDirectory.waitFor();
+    assert(await exportDirectory.evaluate(input => input === document.activeElement));
+    assert.deepEqual(await page.evaluate(() => window.testRoots.map(root => [...root.entries.keys()])), [[], []]);
+    await exportDirectory.fill("login");
+    await page.getByRole("button",{name:"完成",exact:true}).click();
+    await openPrefab();
+    await page.waitForFunction(()=>window.testRoots[1].entries.get("login")?.entries.has("Inventory.lh"));
     await page.getByRole("button",{name:"预制体资源",exact:true}).click();
     await page.locator('[data-art-state="unbound"]').first().waitFor();
     await page.getByRole("button",{name:"原型资源",exact:true}).click();
@@ -244,7 +250,7 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
       const [resources,prefabs]=window.testRoots;
       const json=file=>JSON.parse(new TextDecoder().decode(file.bytes));
       const uuid=state=>json(resources.entries.get("unclassified").entries.get("login_recut_"+state+".png.meta")).uuid;
-      const root=json(prefabs.entries.get("Inventory.lh"));
+      const root=json(prefabs.entries.get("login").entries.get("Inventory.lh"));
       const nodes=[root];
       while(nodes.length) {
         const node=nodes.pop();

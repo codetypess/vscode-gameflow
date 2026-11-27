@@ -51,7 +51,7 @@ Agent 输出区分明确需求、推断和待确认项。策划可编辑生成�
 
 ## PSD Workspaces
 
-- 工作台设置中的路径为“资源导出根目录”和“预制体导出根目录”，各成员保存在本机 workspaceState。每份 `.gameflow.json` 在“当前文件”区编辑可选 `exportDirectory`，用于当前页面预制体导出；随文件、历史及恢复保留，留空不补值，相对路径禁止绝对路径和 `..`。PSD 图片统一遵循资源根目录下的分类/独立图集规则，不叠加此字段；设置面板说明两者用途。详见 [文件导出目录](file-export-directory.md) 与 [PSD 独立目录](psd-independent-directory.md)。
+- 工作台设置中的路径为“资源导出根目录”和“预制体导出根目录”，各成员保存在本机 workspaceState。每份 `.gameflow.json` 在“当前文件”区编辑 `exportDirectory`，随文件、历史及恢复保留。允许留空保存，导出或同步写出预制体前必须填写有效相对目录。缺少时打开设置并聚焦该输入框。相对路径禁止绝对路径和 `..`。PSD 图片按资源根目录下的分类或独立图集规则输出。详见 [文件导出目录](file-export-directory.md) 与 [PSD 独立目录](psd-independent-directory.md)。
 
 - [星海远征竖版样例](../../examples/star-sea-login/README.md) 提供 750×1334 UIStack 原型与分层 PSD：UIButton 自身持有 normalSkin，PSD 中使用 @normal，文案为独立 UILabel，UIImage 对应 PSD 图片导出组，UILabel 为独立文字层。配套图片、九宫格、显式原型/PSD 映射及重建脚本随样例交付；浏览器 `?sample=star-sea-login` 使用独立存储查看，原型文件可由现有自定义编辑器打开。样例与通用原型 PSD / Prefab 导出及图片槽位规则保持一致。
 

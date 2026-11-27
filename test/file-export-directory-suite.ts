@@ -13,7 +13,7 @@ export const fileExportDirectoryTests = [
     assert.deepEqual(exportDirectorySegments(), []);
     assert.equal(exportDestination("D:\\assets\\", "ui/login"), "D:\\assets/ui/login");
     assert.equal(exportDestination("/assets/", "ui/login"), "/assets/ui/login");
-    assert.equal(exportDestination("D:\\assets"), "D:\\assets");
+    assert.equal(exportDestination("D:\\assets"), undefined);
     assert.equal(exportDestination(undefined, "ui/login"), undefined);
   } },
   { name: "file export directory rejects absolute paths traversal and nonportable segments at every boundary", run() {
