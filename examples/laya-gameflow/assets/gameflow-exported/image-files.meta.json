@@ -3,7 +3,7 @@
   "version": 2,
   "resources": [
     {
-      "path": "builtin/block/fill_gray.png",
+      "path": "builtin/block/_builtin_fill_gray.png",
       "width": 32,
       "height": 32,
       "nineGrid": {
@@ -21,12 +21,12 @@
       "layerId": "block/fill-gray",
       "layerName": "浅灰色块",
       "shared": true,
-      "name": "fill_gray",
-      "file": "builtin/block/fill_gray.png",
+      "name": "_builtin_fill_gray",
+      "file": "builtin/block/_builtin_fill_gray.png",
       "sha256": "5885ac209664b9c7677923143549af9a3754babe50d95ab51b2e5b45cdc7db6e"
     },
     {
-      "path": "builtin/block/outline_gray.png",
+      "path": "builtin/block/_builtin_outline_gray.png",
       "width": 32,
       "height": 32,
       "nineGrid": {
@@ -44,12 +44,12 @@
       "layerId": "block/outline-gray",
       "layerName": "浅灰描边色块",
       "shared": true,
-      "name": "outline_gray",
-      "file": "builtin/block/outline_gray.png",
+      "name": "_builtin_outline_gray",
+      "file": "builtin/block/_builtin_outline_gray.png",
       "sha256": "44f5433c6dc321561586fc5e39e36c29a5010317d226791a3ed5be86120dbe4e"
     },
     {
-      "path": "builtin/button/yellow.png",
+      "path": "builtin/button/_builtin_yellow.png",
       "width": 64,
       "height": 64,
       "nineGrid": {
@@ -67,12 +67,12 @@
       "layerId": "button/yellow",
       "layerName": "黄色按钮",
       "shared": true,
-      "name": "yellow",
-      "file": "builtin/button/yellow.png",
+      "name": "_builtin_yellow",
+      "file": "builtin/button/_builtin_yellow.png",
       "sha256": "0b4dd9e571ac018ccd81023b759b2793181bc9639f50c3de86222b9fdbd71c3f"
     },
     {
-      "path": "builtin/circle/fill_green.png",
+      "path": "builtin/circle/_builtin_fill_green.png",
       "width": 64,
       "height": 64,
       "nineGrid": null,
@@ -84,12 +84,12 @@
       "layerId": "circle/fill-green",
       "layerName": "绿色圆形",
       "shared": true,
-      "name": "fill_green",
-      "file": "builtin/circle/fill_green.png",
+      "name": "_builtin_fill_green",
+      "file": "builtin/circle/_builtin_fill_green.png",
       "sha256": "52614b77cd426c45b2a024262531967d447e3bd2f40ea60a0b68967ae8a1669a"
     },
     {
-      "path": "builtin/icon/star.png",
+      "path": "builtin/icon/_builtin_star.png",
       "width": 48,
       "height": 48,
       "nineGrid": null,
@@ -101,12 +101,12 @@
       "layerId": "icon/star",
       "layerName": "收藏",
       "shared": true,
-      "name": "star",
-      "file": "builtin/icon/star.png",
+      "name": "_builtin_star",
+      "file": "builtin/icon/_builtin_star.png",
       "sha256": "e57a892e7ad60083416d6351a21bde0fa126a5c2433cc3bee6da5c2535c370a4"
     },
     {
-      "path": "builtin/image/default.png",
+      "path": "builtin/image/_builtin_default.png",
       "width": 64,
       "height": 64,
       "nineGrid": {
@@ -124,8 +124,8 @@
       "layerId": "image/default",
       "layerName": "默认图片",
       "shared": true,
-      "name": "default",
-      "file": "builtin/image/default.png",
+      "name": "_builtin_default",
+      "file": "builtin/image/_builtin_default.png",
       "sha256": "1a4672011bdd9e5773f0d73f2893ae8292f5d026ffaedb1b506d1d35dedaa2ad"
     }
   ]

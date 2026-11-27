@@ -267,13 +267,13 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await page.locator('[data-page-id="pagea001"] canvas[data-resource-path="unclassified/login_qran_normal.png"]').waitFor();
     assert.equal(await page.locator('[data-art-state="error"]').count(), 1);
     await page.getByRole("button", { name: "原型资源", exact: true }).click();
-    assert.equal(await page.locator(".page-art-state").count(), 0); await page.locator('canvas[data-resource-path="builtin/button/red.png"]').waitFor();
+    assert.equal(await page.locator(".page-art-state").count(), 0); await page.locator('canvas[data-resource-path="builtin/button/_builtin_red.png"]').waitFor();
     // Generation saves and binds the targeted page, independent of selection.
     await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
     const download = page.waitForEvent("download"); await openBoardMenu("pageb001");
     await boardAction("生成 PSD").click(); await download;
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[1].artPsd.source !== "pageb001.psd");
-    await page.locator('[data-page-id="pageb001"] canvas[data-resource-path="builtin/button/red.png"]').waitFor();
+    await page.locator('[data-page-id="pageb001"] canvas[data-resource-path="builtin/button/_builtin_red.png"]').waitFor();
     await openMore();
     await page.screenshot({ path: path.join(output, "bottom-more-menu.png") });
     await page.keyboard.press("Escape");

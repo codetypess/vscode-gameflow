@@ -8,7 +8,7 @@ import { validatePng, type ExportCodec, type ResourceDirectory } from "./psd-exp
 import { mergeLayaMeta, resourceUuid } from "./laya-meta";
 import type { NineGrid } from "./psd-meta";
 import { sameGrid } from "./psd-builtin";
-import { isLegacyDefault } from "./builtin-image";
+import { builtinResource } from "./builtin-image";
 import { prefabExportNameIssue } from "./prefab-export-name";
 import { prefabExportPage } from "./prefab-node-export";
 import { collectPrefabOverrides, writePrefabOverrides, type PrefabOverrides, type OverrideResources } from "./prefab-overrides";
@@ -32,7 +32,7 @@ export interface ImageMetaTarget {path:string; nineGrid:NineGrid|null; sha256?:s
 export interface PrefabMetadataReview {
   prefabMetaChanged: boolean;
   images: Record<string, {uuid:string; changed:boolean}>;
-  legacyDefaultSkins?: string[];
+  legacyBuiltinSkins?: Record<string, string>;
 }
 export interface PrefabSnapshot {uuid?:string;prefab:Record<string,unknown>|null;hash:string|null;root:string;version:number;skins?:Record<string,string>;metadata?:PrefabMetadataReview}
 export interface PrefabWriteGuard {hash:string|null; writePrefab:boolean; added:string[]; source?:"prefab"|"psd"}
@@ -92,9 +92,11 @@ export async function readPrefabSnapshot(directory:ResourceDirectory,target:Pref
           if(needed.delete(url)) {
             skins[url]=path;
             const entry=records.get(path)!;
-            if(metadata.images[builtinPath("image/default")] && isLegacyDefault(path,entry)) {
+            const builtin=builtinResource(path,entry);
+            const target=builtin && builtinPath(builtin.id);
+            if(target && metadata.images[target]) {
               const png=await resources.read(path);
-              if(png && await hash(png)===entry.sha256) (metadata.legacyDefaultSkins??=[]).push(url);
+              if(png && await hash(png)===entry.sha256) (metadata.legacyBuiltinSkins??={})[url]=target;
             }
           }
         }));

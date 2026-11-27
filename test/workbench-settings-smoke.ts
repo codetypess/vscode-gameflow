@@ -67,8 +67,8 @@ export async function settingsChecks(api: { psd: PsdEditorProvider }, root: stri
     assert.ok(nativePrefab._$child[0].normalSkin.startsWith("res://"));
     assert.equal(nativePrefab._$child[0].text, undefined);
     assert.equal(nativePrefab._$child[0]._$child[0].text, "登录");
-    assert.ok(existsSync(join(second.fsPath, "builtin/button/gray.png.meta")));
-    const builtin = (await readWorkbenchSlices(settings, ["builtin/button/gray.png"]))[0];
+    assert.ok(existsSync(join(second.fsPath, "builtin/button/_builtin_gray.png.meta")));
+    const builtin = (await readWorkbenchSlices(settings, ["builtin/button/_builtin_gray.png"]))[0];
     assert.equal(builtin.error, undefined);
     assert.equal(builtin.description?.source.documentId, "gameflow-builtin");
     const target = await vscode.workspace.openTextDocument(vscode.Uri.file(prefabFile));
@@ -89,7 +89,7 @@ export async function settingsChecks(api: { psd: PsdEditorProvider }, root: stri
     edited._$child.push({_$type:"UILabel",_$id:"native-notice",name:"公告",text:"活动",width:80,height:24});
     await vscode.workspace.fs.writeFile(target.uri,Buffer.from(JSON.stringify(edited)));
     const snap=await inspectPrefabFile(settings,plan.batch);
-    assert.equal(snap.skins?.[edited._$child[0].normalSkin],"builtin/button/gray.png");
+    assert.equal(snap.skins?.[edited._$child[0].normalSkin],"builtin/button/_builtin_gray.png");
     const updatedPage={...prototype.pages[0],prefabSync:initialPrefabBase(prototype,prototype.pages[0],plan.batch.name)};
     updatedPage.nodes=[...updatedPage.nodes,{...makeNode("text","newhelp1",0,0),name:"帮助"}];
     const {batch:nextBatch}=await planPrefabExport(prototype,updatedPage,async()=>({status:"error",error:"unexpected"}));

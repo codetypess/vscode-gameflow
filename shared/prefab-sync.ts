@@ -167,7 +167,7 @@ export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target
         const path = image?.path ?? planned;
         const meta = metadata?.images[path];
         if ((meta && current === "res://"+meta.uuid) || current === path ||
-            (path === builtinPath("image/default") && metadata?.legacyDefaultSkins?.includes(current))) continue;
+            metadata?.legacyBuiltinSkins?.[current] === path) continue;
         const currentPath = images.skins?.[current] ?? (isSliceResourcePath(current) ? current : "");
         const external = !!current && !currentPath;
         const boundArt = control[slot]?.art || (image && image.description.source.documentId !== BUILTIN_SOURCE.documentId);
@@ -376,8 +376,8 @@ export function mergePrefab(review:PrefabReview,decisions:Record<string,Decision
         }
         if(!meta) continue;
         const url="res://"+meta.uuid;
-        const legacyDefault=path===builtinPath("image/default") && review.metadata?.legacyDefaultSkins?.includes(String(node[key]));
-        if(node[key]!==url && node[key]!==planned && node[key]!==path && !legacyDefault) continue;
+        const legacyBuiltin=review.metadata?.legacyBuiltinSkins?.[String(node[key])]===path;
+        if(node[key]!==url && node[key]!==planned && node[key]!==path && !legacyBuiltin) continue;
         if(meta.changed || node[key]!==url) neededUrls.add(planned);
         node[key]=url;
       }

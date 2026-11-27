@@ -516,7 +516,34 @@ test("prefab sync rejects stale and duplicate targets, preserves source on rollb
 test("image library contains real consistent PNGs and exactly five picker categories",()=>{
   assert.equal(BUILTIN_IMAGES.filter(image=>image.category==="图标").length,28);
   assert.equal(new Set(BUILTIN_IMAGES.map(image=>image.category)).size,5);
-  for(const image of BUILTIN_IMAGES){const bytes=Buffer.from(image.dataUri.split(",")[1],"base64");assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),image.width);assert.equal(bytes.readUInt32BE(20),image.height);assert.deepEqual(bytes,readFileSync("assets/builtin/"+image.id+".png"));}
+  for (const image of BUILTIN_IMAGES) {
+    const [category, name] = image.id.split("/");
+    const bytes = Buffer.from(image.dataUri.split(",")[1], "base64");
+    assert.equal(bytes.readUInt32BE(0), 0x89504e47);
+    assert.equal(bytes.readUInt32BE(16), image.width);
+    assert.equal(bytes.readUInt32BE(20), image.height);
+    assert.deepEqual(bytes, readFileSync(`assets/builtin/${category}/_builtin_${name}.png`));
+    assert.equal(builtinPath(image.id), `builtin/${category}/_builtin_${name.replace(/-/g, "_")}.png`);
+  }
+});
+test("exported built-ins resolve across the filename change only with matching provenance", async () => {
+  const p = page([makeNode("button", "button", 0, 0)]);
+  const { batch } = await planPrefabExport(doc(p), p, missing);
+  const resources = memoryDirectory();
+  await exportPrefabToDirectories(resources.io, memoryDirectory().io, batch, codec);
+  const io = { read: resources.io.read, hash, encode: (bytes: Uint8Array) => Buffer.from(bytes).toString("base64") };
+  const previous = "builtin/button/gray.png", current = "builtin/button/_builtin_gray.png";
+  assert.equal((await readExportedSlice(previous, io)).description?.path, current);
+
+  const ledger = JSON.parse(new TextDecoder().decode(resources.files.get("image-files.meta.json")));
+  Object.assign(ledger.resources[0], { name: "gray", file: previous, path: previous });
+  resources.files.set("image-files.meta.json", Buffer.from(JSON.stringify(ledger)));
+  resources.files.set(previous, resources.files.get(current)!);
+  resources.files.delete(current);
+  assert.equal((await readExportedSlice(current, io)).description?.path, previous);
+  ledger.resources[0].source.documentId = "custom-art";
+  resources.files.set("image-files.meta.json", Buffer.from(JSON.stringify(ledger)));
+  assert.ok((await readExportedSlice(current, io)).error);
 });
 test("filled and outlined blocks export their default six-pixel nine-grid",async()=>{
   const blocks=BUILTIN_IMAGES.filter(image=>image.id.startsWith("block/"));assert.equal(blocks.length,12);
@@ -530,7 +557,7 @@ test("prototype ignores art bindings while art and prefab request their separate
   const slot={builtin:"button/green",art:{path:"unclassified/normal.png"}};
   assert.equal(imageSlotRequest(slot,"prototype").kind,"builtin");
   assert.deepEqual(imageSlotRequest(slot,"art"),{kind:"resource",ref:slot.art});
-  assert.deepEqual(imageSlotRequest({builtin:"button/green"},"prefab"),{kind:"resource",ref:{path:"builtin/button/green.png"}});
+  assert.deepEqual(imageSlotRequest({builtin:"button/green"},"prefab"),{kind:"resource",ref:{path:"builtin/button/_builtin_green.png"}});
   assert.equal(imageSlotRequest(null,"prototype").kind,"empty");
   assert.equal(imageSlotRequest({builtin:"unknown/image"},"art").kind,"error");
 });
@@ -578,9 +605,9 @@ test("no-PSD prefab export writes real builtin PNGs ledger importer metadata and
   const button=makeNode("button","button",0,0),label={...makeNode("text","caption",0,0),parentId:button.id,text:"登录"};const d=doc(page([button,label]));
   const plan=await planPrefabExport(d,d.pages[0],missing);assert.deepEqual(plan.missing,[]);assert.equal(plan.batch.name,"登录.lh");assert.ok(isPrefabExportBatch(plan.batch));
   assert.ok(isWebviewToHostMessage({type:"prefabExport",requestId:"request",batch:plan.batch}));
-  const [native]=plan.batch.prefab._$child as Record<string,unknown>[];assert.equal(native._$type,"UIButton");assert.equal(native.scriptPath,"../src/game/app/core/ui/ui-button.ts");assert.equal(native.normalSkin,resourceUrl("builtin/button/gray.png"));assert.equal(native.text,undefined);assert.equal((native._$child as Record<string,unknown>[])[0].text,"登录");
+  const [native]=plan.batch.prefab._$child as Record<string,unknown>[];assert.equal(native._$type,"UIButton");assert.equal(native.scriptPath,"../src/game/app/core/ui/ui-button.ts");assert.equal(native.normalSkin,resourceUrl("builtin/button/_builtin_gray.png"));assert.equal(native.text,undefined);assert.equal((native._$child as Record<string,unknown>[])[0].text,"登录");
   const resources=memoryDirectory(),prefabs=memoryDirectory();await exportPrefabToDirectories(resources.io,prefabs.io,plan.batch,codec);
-  const result=await readExportedSlice("builtin/button/gray.png",{read:resources.io.read,hash,encode:bytes=>Buffer.from(bytes).toString("base64")});assert.equal(result.error,undefined);assert.ok(prefabs.files.has(prefabTarget(plan.batch)));assert.ok(resources.files.has("builtin/button/gray.png.meta"));
+  const result=await readExportedSlice("builtin/button/_builtin_gray.png",{read:resources.io.read,hash,encode:bytes=>Buffer.from(bytes).toString("base64")});assert.equal(result.error,undefined);assert.ok(prefabs.files.has(prefabTarget(plan.batch)));assert.ok(resources.files.has("builtin/button/_builtin_gray.png.meta"));
 });
 test("default placeholder uses one shared nine-grid resource and preserves configured art",async()=>{
   const large={...makeNode("image","large",0,0),frame:{x:0,y:0,width:20,height:20},layout:{left:0,right:0,top:0,bottom:0},image:{builtin:"image/default"}};
@@ -589,11 +616,11 @@ test("default placeholder uses one shared nine-grid resource and preserves confi
   const p=page([large,wide,{...wide,id:"repeat"},art]),d=doc(p);
   const plan=await planPrefabExport(d,p,missing);
   assert.equal(plan.batch.images.length,1);assert.equal(plan.missing.length,1);assert.equal(plan.missing[0].path,"unclassified/art.png");
-  const image=plan.batch.images[0];assert.equal(image.path,"builtin/image/default.png");assert.deepEqual(image.description.nineGrid,{top:36,right:0,bottom:0,left:40,repeat:false});
+  const image=plan.batch.images[0];assert.equal(image.path,"builtin/image/_builtin_default.png");assert.deepEqual(image.description.nineGrid,{top:36,right:0,bottom:0,left:40,repeat:false});
   const nodes=plan.batch.prefab._$child as Record<string,unknown>[];
   assert.equal(nodes[0].skin,resourceUrl(image.path));assert.equal(nodes[1].skin,nodes[2].skin);assert.equal(nodes[3].skin,"unclassified/art.png");
   assert.deepEqual(imageSlotRequest(large.image,"prefab"),{kind:"resource",ref:{path:image.path}});
-  assert.equal(builtinPath("button/gray"),"builtin/button/gray.png");
+  assert.equal(builtinPath("button/gray"),"builtin/button/_builtin_gray.png");
   const resources=memoryDirectory(),prefabs=memoryDirectory();
   await exportPrefabToDirectories(resources.io,prefabs.io,plan.batch,codec);
   const meta=JSON.parse(new TextDecoder().decode(resources.files.get(image.path+".meta")));
@@ -631,7 +658,7 @@ test("default progress skin uses the shared resource before value clipping",asyn
   const skin=p.nodes.find(n=>n.id===root.widget!.skinNodeId)!;skin.image={builtin:"image/default"};
   const plan=await planPrefabExport(doc(p),p,missing);
   assert.equal(resolvePageLayout(p).nodes.get(skin.id)!.local.width,50);
-  assert.deepEqual(plan.batch.images.filter(image=>image.path.startsWith("builtin/image/default")).map(image=>image.path),["builtin/image/default.png"]);
+  assert.deepEqual(plan.batch.images.filter(image=>image.path.startsWith("builtin/image/_builtin_default")).map(image=>image.path),["builtin/image/_builtin_default.png"]);
 });
 test("missing configured art never falls back to builtin and continuing retains the broken reference",async()=>{
   const button=makeNode("button","button",0,0);button.normalSkin={builtin:"button/gray",art:{path:"unclassified/deleted.png"}};button.selectedSkin=null;

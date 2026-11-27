@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { nodeArtRefs, IMAGE_SLOT_FIELDS, builtinPath, builtinImage, nodeImageSlot, imageSlotRequest, type ResourceMode } from "../../shared/image-slots";
 import type { GameFlowPage } from "../../shared/model";
 import type { HostToWebviewMessage } from "../../shared/protocol";
-import { legacyDefaultPath } from "../../shared/builtin-image";
+import { alternateBuiltinPath, legacyDefaultPath } from "../../shared/builtin-image";
 import { exportLayerName, psdLayerPath } from "../../shared/psd-export";
 import { builtinSlice, builtinSliceDescription } from "../../shared/psd-builtin";
 import { enabledSliceLayers, type PsdAsset } from "../../shared/psd-meta";
@@ -106,7 +106,11 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
         }
       }
       const entries = mode === "prefab" ? diskEntries : scoped;
-      const resolve = (ref: SliceResourceRef) => mode === "prefab" ? resolveSliceResource(ref, diskEntries) : resolveSliceResource(ref, scoped, sources);
+      const memoryRef = (ref: SliceResourceRef) => {
+        const alternate = alternateBuiltinPath(ref.path);
+        return alternate && scoped.has(alternate) && !scoped.has(ref.path) ? { ...ref, path: alternate } : ref;
+      };
+      const resolve = (ref: SliceResourceRef) => mode === "prefab" ? resolveSliceResource(ref, diskEntries) : resolveSliceResource(memoryRef(ref), scoped, sources);
       const sizes = new Map<string, { width: number; height: number }>();
       for (const node of page.nodes) for (const field of IMAGE_SLOT_FIELDS) { const slot = node[field]; if (slot?.builtin) { const image = builtinImage(slot.builtin); if (image) sizes.set(builtinPath(image.id), image); } }
       for (const [path, entry] of entries) if (entry.status === "ready") sizes.set(path, entry.description.logicalSize ?? entry.description);
@@ -118,7 +122,8 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
       const resolveForExport = (ref: SliceResourceRef) => {
         if (ref.source && legacyDefaultPath(ref.path) && sources.get(sourceKey(ref.source)) === builtinPath("image/default"))
           return resolveSliceResource({ ...ref, path: builtinPath("image/default") }, scoped, sources);
-        return scoped.has(ref.path) || ref.source && sources.has(sourceKey(ref.source)) ? resolveSliceResource(ref, scoped, sources) : resolveSliceResource(ref, diskEntries);
+        const memory = memoryRef(ref);
+        return scoped.has(memory.path) || ref.source && sources.has(sourceKey(ref.source)) ? resolveSliceResource(memory, scoped, sources) : resolveSliceResource(ref, diskEntries);
       };
       return { mode, entries, memoryEntries: scoped, diskEntries, sizes, resolve, resolveForExport, refresh: () => setRevision(n => n + 1) };
     };

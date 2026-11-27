@@ -6,7 +6,7 @@ import type { ResourceDirectory } from "../../shared/psd-export-directory";
 import { browserDirectory, type BrowserDirectory } from "../browser-directories";
 import { isBrowserPreview, postHostMessage } from "../vscode-api";
 import type { Resources } from "./resource-context";
-import { builtinImage, builtinPath, BUILTIN_SOURCE, isLegacyDefault } from "../../shared/builtin-image";
+import { builtinResource } from "../../shared/builtin-image";
 import { builtinSliceDescription } from "../../shared/psd-builtin";
 export const bytesBase64 = (bytes:Uint8Array) => { let result=""; for(let i=0;i<bytes.length;i+=8192)result+=String.fromCharCode(...bytes.subarray(i,i+8192)); return btoa(result); };
 export const browserHash = async (bytes:Uint8Array) => [...new Uint8Array(await crypto.subtle.digest("SHA-256",new Uint8Array(bytes)))].map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -27,8 +27,8 @@ export function exportImageResolver(resources:Resources):ExportImageResolver {
     const resource=resources.resolveForExport?.(ref) ?? resources.resolve(ref);
     if(resource.status!=="ready")return {status:"error",error:resource.status==="error"?resource.error:"资源正在装载，请稍后重试"};
     const description=resource.description;
-    const builtin=description.source.documentId===BUILTIN_SOURCE.documentId && builtinImage(description.layerId);
-    if(builtin && (description.path===builtinPath(builtin.id) || isLegacyDefault(description.path,description))) {
+    const builtin=builtinResource(description.path,description);
+    if(builtin) {
       const canonical=builtinSliceDescription(builtin);
       return {status:"ready",image:{path:canonical.path,description:canonical,base64:builtin.dataUri.split(",")[1]}};
     }

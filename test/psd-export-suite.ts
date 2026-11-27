@@ -68,7 +68,7 @@ export const psdExportTests: { name: string; run: () => void | Promise<void> }[]
     const another = { ...product, source: { ...product.source, documentId: "another-window" } };
     directory.writes = [];
     await exportSlicesToDirectory(directory, another, codec);
-    const path = "builtin/icon/close.png";
+    const path = "builtin/icon/_builtin_close.png";
     assert.ok(!directory.writes.includes(path));
     assert.equal(directory.manifest().resources[0].source.documentId, "gameflow-builtin");
     delete second.verifiedBuiltin;

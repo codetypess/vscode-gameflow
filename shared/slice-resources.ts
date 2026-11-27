@@ -1,4 +1,5 @@
 import { exportDirectoryError } from "./export-directory";
+import { alternateBuiltinPath, builtinResource } from "./builtin-image";
 import { exportNameError, parseResourceManifest, RESOURCE_MANIFEST, LEGACY_RESOURCE_MANIFEST, type ExportSource, type SliceProductGeometry } from "./psd-export";
 
 export interface SliceResourceRef {
@@ -55,26 +56,36 @@ export async function readExportedSlice(path: string, io: {
   let exists = false;
   try {
     if (!isSliceResourcePath(path)) throw new Error("资源必须是根目录内的相对 PNG 路径。");
-    const bytes = await io.read(path); exists = bytes !== null;
+    let file = path;
+    let bytes = await io.read(file);
+    if (bytes === null) {
+      const alternate = alternateBuiltinPath(path);
+      if (alternate) {
+        file = alternate;
+        bytes = await io.read(file);
+      }
+    }
+    exists = bytes !== null;
     if (!bytes) throw new Error("资源文件不存在。");
-    const directory = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
+    const directory = file.slice(0, file.lastIndexOf("/") + 1);
     const parse = (bytes: Uint8Array) => {
       if (bytes.length > 8 * 1024 * 1024) throw new Error("资源来源清单超过 8 MB。");
       return parseResourceManifest(JSON.parse(new TextDecoder().decode(bytes)));
     };
     const rootManifest = await io.read(RESOURCE_MANIFEST);
-    let item = rootManifest ? parse(rootManifest).resources.find(r => r.file === path) : undefined;
+    let item = rootManifest ? parse(rootManifest).resources.find(r => r.file === file) : undefined;
     if (!item) {
       const legacy = await io.read(directory + LEGACY_RESOURCE_MANIFEST);
-      if (legacy) item = parse(legacy).resources.find(r => directory + r.file === path);
+      if (legacy) item = parse(legacy).resources.find(r => directory + r.file === file);
       else if (!rootManifest) throw new Error("资源缺少来源清单，请重新导出。");
     }
     if (!item) throw new Error("资源未登记在来源清单中，请重新导出。");
+    if (file !== path && !builtinResource(file, item)) throw new Error("资源文件不存在。");
     if (await io.hash(bytes) !== item.sha256) throw new Error("图片与来源清单的 hash 不一致，请重新导出。");
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     if (bytes.length < 24 || view.getUint32(0) !== 0x89504e47 || view.getUint32(4) !== 0x0d0a1a0a || view.getUint32(12) !== 0x49484452 ||
         view.getUint32(16) !== item.width || view.getUint32(20) !== item.height) throw new Error("PNG 尺寸与资源描述不一致或图片已损坏。");
-    return { path, exists, description: { path, width: item.width, height: item.height, nineGrid: item.nineGrid,
+    return { path, exists, description: { path: file, width: item.width, height: item.height, nineGrid: item.nineGrid,
       ...(item.logicalSize && { logicalSize: item.logicalSize }),
       source: item.source, layerId: item.layerId, layerName: item.layerName, shared: item.shared }, base64: io.encode(bytes) };
   } catch (error) { return { path, exists, error: error instanceof Error ? error.message : String(error) }; }

@@ -78,7 +78,7 @@
           "image": {
             "builtin": "block/fill-gray",
             "art": {
-              "path": "builtin/block/fill_gray.png",
+              "path": "builtin/block/_builtin_fill_gray.png",
               "source": {
                 "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
                 "layerId": "eg4yrblm"
@@ -117,7 +117,7 @@
           "image": {
             "builtin": "image/default",
             "art": {
-              "path": "builtin/image/default.png",
+              "path": "builtin/image/_builtin_default.png",
               "source": {
                 "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
                 "layerId": "rzzs5kot"
@@ -177,7 +177,7 @@
           "image": {
             "builtin": "icon/star",
             "art": {
-              "path": "builtin/icon/star.png",
+              "path": "builtin/icon/_builtin_star.png",
               "source": {
                 "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
                 "layerId": "qd466q4x"
@@ -307,7 +307,7 @@
           "image": {
             "builtin": "block/outline-gray",
             "art": {
-              "path": "builtin/block/outline_gray.png",
+              "path": "builtin/block/_builtin_outline_gray.png",
               "source": {
                 "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
                 "layerId": "1xdur618"
@@ -344,7 +344,7 @@
           "image": {
             "builtin": "circle/fill-green",
             "art": {
-              "path": "builtin/circle/fill_green.png",
+              "path": "builtin/circle/_builtin_fill_green.png",
               "source": {
                 "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
                 "layerId": "7wsmwjh1"
@@ -414,7 +414,7 @@
           "normalSkin": {
             "builtin": "button/yellow",
             "art": {
-              "path": "builtin/button/yellow.png",
+              "path": "builtin/button/_builtin_yellow.png",
               "source": {
                 "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
                 "layerId": "ph9letqb"

@@ -6,7 +6,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
 // The workbench isolates each Canvas patch. Laya samples all patches from one texture.
 async function run() {
   const example = path.resolve(__dirname, "../examples/laya-gameflow");
-  const file = path.join(example, "assets/gameflow-exported/builtin/image/default.png");
+  const file = path.join(example, "assets/gameflow-exported/builtin/image/_builtin_default.png");
   const { sizeGrid } = JSON.parse(fs.readFileSync(file + ".meta", "utf8")).importer;
   const browser = await chromium.launch({ channel: "msedge", headless: true });
   try {

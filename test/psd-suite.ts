@@ -272,7 +272,7 @@ export const psdTests: { name: string; run: () => void | Promise<void> }[] = [
   } },
   { name: "PNG snapshot saves the chosen file, preserves existing data on cancel or failure and allows retry", async run() {
     referenceHost.reset();
-    const bytes = readFileSync("assets/builtin/button/gray.png");
+    const bytes = readFileSync("assets/builtin/button/_builtin_gray.png");
     const name = pageImageFileName("登录/快照.png", "png");
     assert.equal(name, "登录_快照.png");
     const request = { type: "psdOutput" as const, kind: "png" as const, name, base64: bytes.toString("base64"), requestId: "snapshot" };

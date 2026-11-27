@@ -10,7 +10,7 @@ The built-in default image currently has a special renderer that separates its b
 
 ## 2. Goals
 
-- Use one ordinary `builtin/image/default.png` resource for every layout size.
+- Use one ordinary `builtin/image/_builtin_default.png` resource for every layout size.
 - Mark the resource with a valid nine-grid configuration and carry that configuration through the built-in catalog, PSD metadata, Prefab resource manifest and Laya importer metadata.
 - Render the default image through the same nine-grid path as other built-in images.
 - Use the original gray-blue landscape icon with the rounded frame, sun and mountain peaks.
@@ -31,7 +31,7 @@ The built-in default image currently has a special renderer that separates its b
 
 ## 6. Design
 
-- `builtinPath` resolves each built-in by ID. The default resolves to `builtin/image/default.png`.
+- `builtinPath` resolves each built-in by ID. The default resolves to `builtin/image/_builtin_default.png`.
 - Prototype nodes and PSD generation call the ordinary `paintSlice` renderer.
 - Prefab planning adds built-in PNG data directly to the image batch. The resolver remains for artist resources only.
 - Built-in PSD recognition and export use the catalog dimensions and PNG for `image/default`, even when a generated prototype layer was rasterized at page geometry.
@@ -48,7 +48,7 @@ The built-in default image currently has a special renderer that separates its b
 
 ## 8. Testing Plan
 
-- Assert `imageSlotRequest` always returns `builtin/image/default.png`, regardless of requested dimensions.
+- Assert `imageSlotRequest` always returns `builtin/image/_builtin_default.png`, regardless of requested dimensions.
 - Assert Prefab planning deduplicates repeated default images into one image batch entry and carries the catalog nine-grid.
 - Assert generated PSD and Prefab exports use the catalog PNG and nine-grid metadata.
 - Assert disk resource loading and importer metadata use the shared default path.
@@ -59,7 +59,7 @@ Compare the whole rendered bitmap with the original landscape glyph at its top-l
 ## 9. Acceptance Criteria
 
 - No generated or planned path contains a `default_<width>x<height>.png` suffix.
-- A page with multiple default images of different sizes exports one `builtin/image/default.png` resource.
+- A page with multiple default images of different sizes exports one `builtin/image/_builtin_default.png` resource.
 - The default resource has `{ top: 36, right: 0, bottom: 0, left: 40, repeat: false }` in the catalog, manifest and importer metadata.
 - A real Laya WebGL draw of the exported PNG at 750×1334 shows a solid background immediately outside the native icon. Verify with `node test/default-image-laya.cjs`.
 - Prototype, PSD and Prefab rendering use the ordinary nine-grid renderer and do not invoke the former separated background/icon renderer.

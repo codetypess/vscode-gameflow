@@ -19,7 +19,8 @@ def line(d,points,fill='#596777',width=3):
 def ellipse(d,xy,fill=None,outline=None,width=3): d.ellipse(tuple(v*S for v in xy),fill=fill,outline=outline,width=width*S)
 def save(id,name,category,im,grid=None,scale=S):
  if scale!=1: im=im.resize((im.width//scale,im.height//scale),Image.Resampling.LANCZOS)
- file=OUT/(id+'.png');file.parent.mkdir(parents=True,exist_ok=True);im.save(file)
+ asset=Path(id)
+ file=OUT/asset.parent/('_builtin_'+asset.name+'.png');file.parent.mkdir(parents=True,exist_ok=True);im.save(file)
  entries.append(dict(id=id,name=name,category=category,width=im.width,height=im.height,nineGrid=grid,dataUri='data:image/png;base64,'+base64.b64encode(file.read_bytes()).decode()))
 def grid(n):return dict(top=n,right=n,bottom=n,left=n,repeat=False)
 for color,(fill,stroke) in colors.items():

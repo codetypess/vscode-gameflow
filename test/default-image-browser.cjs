@@ -22,7 +22,7 @@ const {chromium}=require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE||"playwright");
       const product=(await renderSliceExportBatch(asset)).items.find(item=>item.builtin?.id==="image/default");
       return {path:psdLayerPath(asset,layer),width:product?.width,grid:product?.nineGrid};
     },repository);
-    assert.deepEqual(sample,{path:"builtin/image/default.png",width:64,grid:{left:40,right:0,top:36,bottom:0,repeat:false}});
+    assert.deepEqual(sample,{path:"builtin/image/_builtin_default.png",width:64,grid:{left:40,right:0,top:36,bottom:0,repeat:false}});
     console.log("PASS 星海登录绑定 PSD 的默认图层复用共享九宫格");
     const output=fs.mkdtempSync(path.join(os.tmpdir(),"gameflow-default-image-"));
     await page.locator("#default-image-gallery").screenshot({path:path.join(output,"default-image.png")});console.log(output);

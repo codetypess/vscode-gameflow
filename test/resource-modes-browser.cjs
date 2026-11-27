@@ -306,7 +306,7 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
     await page.getByRole("button",{name:"总览",exact:true}).click();
     const statePage=page.locator(".page-group").filter({hasText:"游戏控件 · 状态预览"});
     await statePage.locator(".page-caption").dblclick();
-    const ring=page.locator('.page-editing canvas[data-resource-path="builtin/progress/ring_fill.png"]');await ring.waitFor();
+    const ring=page.locator('.page-editing canvas[data-resource-path="builtin/progress/_builtin_ring_fill.png"]');await ring.waitFor();
     const ringBounds=await ring.boundingBox(),stageBounds=await page.locator(".page-editing .page-surface").boundingBox();
     assert.ok(ringBounds&&stageBounds,"circular progress and canvas page must have visible bounds");
     assert.ok(ringBounds.x>=stageBounds.x&&ringBounds.y>=stageBounds.y&&ringBounds.x+ringBounds.width<=stageBounds.x+stageBounds.width+1&&ringBounds.y+ringBounds.height<=stageBounds.y+stageBounds.height+1,"circular progress stays inside the page");
