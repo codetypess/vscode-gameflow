@@ -337,7 +337,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
     });
     panel.onDidDispose(() => { this.navigation.close(doc.uri, panel); exports.dispose(); boundPsds.dispose(); updates.dispose(); settings.dispose(); subscription.dispose(); watcher.dispose(); changed.dispose(); references.dispose(); doc.refreshers.delete(snapshot); doc.panels.delete(panel); });
   }
-  private async flush(doc: WorkbenchDocument) {
+  async flush(doc: WorkbenchDocument) {
     if (doc.panels.size) {
       const requestId = crypto.randomUUID(); let timeout: ReturnType<typeof setTimeout> | undefined;
       try {

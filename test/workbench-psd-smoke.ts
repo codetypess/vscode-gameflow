@@ -24,6 +24,24 @@ export async function workbenchChecks(api: { workbench: GameFlowEditorProvider; 
   await until(() => !!api.workbench.documents.get(uri.toString())?.panels.size, "workbench initialization");
   let doc = api.workbench.documents.get(uri.toString())!;
   const tabsBefore = vscode.window.tabGroups.all.flatMap(group => group.tabs).length;
+  const column = tab()!.group.viewColumn;
+  const fromCanvas = serializeGameFlowDocument({ ...parseGameFlowDocument(canvasText), title: "从画布修改" });
+  await api.workbench.apply(doc, [{ document: doc, version: doc.version, text: fromCanvas }]);
+  await vscode.commands.executeCommand("gameflow.editAsJson", uri);
+  await until(() => vscode.window.activeTextEditor?.document.uri.toString() === uri.toString(), "switch to JSON");
+  const json = vscode.window.activeTextEditor!;
+  assert.equal(json.viewColumn, column);
+  assert.equal(json.document.getText(), fromCanvas);
+  assert.equal(vscode.window.tabGroups.all.flatMap(group => group.tabs).length, tabsBefore);
+  const range = new vscode.Range(json.document.positionAt(0), json.document.positionAt(fromCanvas.length));
+  assert.ok(await json.edit(edit => edit.replace(range, canvasText)));
+  await vscode.commands.executeCommand("gameflow.editAsPrototype", uri);
+  await until(() => !!tab()?.isActive && !!api.workbench.documents.get(uri.toString())?.panels.size, "switch to prototype");
+  doc = api.workbench.documents.get(uri.toString())!;
+  assert.equal(doc.getText(), canvasText);
+  assert.equal(tab()!.group.viewColumn, column);
+  assert.equal(vscode.window.tabGroups.all.flatMap(group => group.tabs).length, tabsBefore);
+  checks.push("editor title commands switch dirty canvas and JSON in place and preserve both edits");
   const panel = [...doc.panels][0], sent: { type: string }[] = [];
   const originalPost = panel.webview.postMessage;
   panel.webview.postMessage = message => { sent.push(message); return originalPost.call(panel.webview, message); };
@@ -114,6 +132,15 @@ export async function workbenchChecks(api: { workbench: GameFlowEditorProvider; 
     assert.equal(readFileSync(file, "utf8"), newer);
     checks.push("another external edit while the overwrite prompt is open requires a new decision");
 
+    // VS Code may propagate the cancellation from the custom editor save.
+    await Promise.resolve(vscode.commands.executeCommand("gameflow.editAsJson", uri))
+      .catch(error => assert.equal(error.name, "Canceled"));
+    assert.equal(prompt.mock.callCount(), 4);
+    assert.ok(tab()?.isActive && tab()?.isDirty);
+    assert.equal(doc.getText(), edited);
+    assert.equal(readFileSync(file, "utf8"), newer);
+    checks.push("cancelled save during JSON switch keeps the dirty prototype open");
+
     answer = () => "覆盖保存";
     await vscode.commands.executeCommand("workbench.action.files.save");
     await until(() => !tab()?.isDirty && readFileSync(file, "utf8") === edited, "confirmed overwrite");
@@ -123,7 +150,7 @@ export async function workbenchChecks(api: { workbench: GameFlowEditorProvider; 
     await api.workbench.apply(doc, [{ document: doc, version: doc.version, text: subsequent }]);
     await vscode.commands.executeCommand("workbench.action.files.save");
     await until(() => !tab()?.isDirty && readFileSync(file, "utf8") === subsequent, "ordinary save after overwrite");
-    assert.equal(prompt.mock.callCount(), 4);
+    assert.equal(prompt.mock.callCount(), 5);
     checks.push("confirmed native overwrite clears dirty and subsequent edits save without prompting");
 
     const matching = serializeGameFlowDocument({ ...parseGameFlowDocument(subsequent), title: "再次保存" });
@@ -132,7 +159,7 @@ export async function workbenchChecks(api: { workbench: GameFlowEditorProvider; 
     await vscode.commands.executeCommand("workbench.action.files.save");
     await until(() => !tab()?.isDirty && !doc.dirty, "matching external save");
     assert.equal(readFileSync(file, "utf8"), matching);
-    assert.equal(prompt.mock.callCount(), 4);
+    assert.equal(prompt.mock.callCount(), 5);
     checks.push("matching disk and canvas edits finish saving without an overwrite prompt");
   } finally { prompt.mock.restore(); }
   const next = makePsdDraft(psd.model.asset); next.layers[0].config.exportName = "recover_embedded";

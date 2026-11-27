@@ -74,6 +74,18 @@
         "title": "创建原型画布",
         "category": "原型工作台",
         "icon": "$(new-file)"
+      },
+      {
+        "command": "gameflow.editAsJson",
+        "title": "切换到 JSON 编辑",
+        "category": "原型工作台",
+        "icon": "$(json)"
+      },
+      {
+        "command": "gameflow.editAsPrototype",
+        "title": "切换到原型编辑",
+        "category": "原型工作台",
+        "icon": "$(layout)"
       }
     ],
     "submenus": [
@@ -83,6 +95,22 @@
       }
     ],
     "menus": {
+      "editor/title": [
+        {
+          "command": "gameflow.editAsJson",
+          "when": "activeCustomEditorId == gameflow.canvasEditor && !activeCustomEditorTextDiff && !multipleEditorsSelectedInGroup",
+          "group": "navigation@-1"
+        },
+        {
+          "command": "gameflow.editAsPrototype",
+          "when": "activeEditor == workbench.editors.files.textFileEditor && resourceFilename =~ /\\.gameflow\\.json$/i && !multipleEditorsSelectedInGroup",
+          "group": "navigation@-1"
+        }
+      ],
+      "commandPalette": [
+        { "command": "gameflow.editAsJson", "when": "false" },
+        { "command": "gameflow.editAsPrototype", "when": "false" }
+      ],
       "explorer/context": [
         {
           "submenu": "gameflow.prototypeWorkbench",
