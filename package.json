@@ -71,11 +71,30 @@
       },
       {
         "command": "gameflow.createPrototypeCanvas",
-        "title": "新建原型画布",
+        "title": "创建原型画布",
         "category": "原型工作台",
         "icon": "$(new-file)"
       }
     ],
+    "submenus": [
+      {
+        "id": "gameflow.prototypeWorkbench",
+        "label": "原型工作台"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "submenu": "gameflow.prototypeWorkbench",
+          "group": "navigation@44"
+        }
+      ],
+      "gameflow.prototypeWorkbench": [
+        {
+          "command": "gameflow.createPrototypeCanvas"
+        }
+      ]
+    },
     "customEditors": [
       {
         "viewType": "gameflow.psdEditor",

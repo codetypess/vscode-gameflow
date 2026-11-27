@@ -1,4 +1,5 @@
 export const FilePermission = { Readonly: 1 };
+export const FileType = { File: 1, Directory: 2 };
 export class FileSystemError extends Error {
   constructor(public code: string, message: string) { super(message); }
 }
@@ -53,12 +54,15 @@ export const referenceHost = {
   readOverride: undefined as undefined | ((uri: Uri) => Promise<Uint8Array>),
   beforeRename: undefined as undefined | ((target: Uri) => void),
   saveSelections: [] as (Uri | undefined)[],
+  directories: new Set<string>(),
+  saveDefaultUri: undefined as Uri | undefined,
   warnings: [] as string[],
   warningResponse: undefined as string | undefined,
   fireText(document: TestTextDocument) { change.fire({ document }); },
   reset() {
     this.files.clear(); this.watchers = []; this.picked = undefined; this.reads = []; this.commands = []; this.readOverride = undefined; this.readOnly.clear(); this.rejectApply = false; this.edits=[];
     this.saveSelections = []; this.warnings = []; this.warningResponse = undefined; this.beforeRename = undefined;
+    this.directories.clear(); this.saveDefaultUri = undefined;
     workspace.textDocuments = []; change.listeners.clear();
   }
 };
@@ -71,7 +75,12 @@ export const workspace = {
     if (!options.overwrite && referenceHost.files.has(to.path)) throw new FileSystemError("FileExists", to.path + " already exists at destination.");
     referenceHost.files.set(to.path, bytes);
     referenceHost.files.delete(from.path);
-  }, async delete(uri: Uri) { referenceHost.files.delete(uri.path); }, isWritableFileSystem: (_scheme: string) => true, async stat(uri: Uri) { return {permissions:referenceHost.readOnly.has(uri.path)?1:0}; }, async readFile(uri: Uri) {
+  }, async delete(uri: Uri) { referenceHost.files.delete(uri.path); }, isWritableFileSystem: (_scheme: string) => true, async stat(uri: Uri) {
+    return {
+      type: referenceHost.directories.has(uri.path) ? FileType.Directory : FileType.File,
+      permissions: referenceHost.readOnly.has(uri.path) ? FilePermission.Readonly : 0
+    };
+  }, async readFile(uri: Uri) {
     referenceHost.reads.push(uri.path);
     if (referenceHost.readOverride) return referenceHost.readOverride(uri);
     const text = referenceHost.files.get(uri.path);
@@ -95,7 +104,10 @@ export const workspace = {
   }
 };
 export const window = {
-  async showSaveDialog() { return referenceHost.saveSelections.length ? referenceHost.saveSelections.shift() : referenceHost.picked; },
+  async showSaveDialog(options?: { defaultUri?: Uri }) {
+    referenceHost.saveDefaultUri = options?.defaultUri;
+    return referenceHost.saveSelections.length ? referenceHost.saveSelections.shift() : referenceHost.picked;
+  },
   async showOpenDialog() { return referenceHost.picked ? [referenceHost.picked] : undefined; },
   async showWarningMessage(message: string) { referenceHost.warnings.push(message); return referenceHost.warningResponse; }
 };

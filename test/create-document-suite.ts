@@ -1,9 +1,34 @@
 import assert from "node:assert/strict";
+import type * as vscode from "vscode";
+import { contributes } from "../package.json";
 import { GAMEFLOW_SCHEMA_VERSION, parseGameFlowDocument } from "../shared/model";
 import { createGameFlowDocument } from "../src/create-document";
 import { referenceHost, Uri } from "./vscode-reference-host";
 
 export const createDocumentTests = [{
+  name: "the Explorer prototype workbench submenu offers the empty canvas command",
+  run() {
+    const submenu = "gameflow.prototypeWorkbench";
+    assert.equal(contributes.submenus.find(item => item.id === submenu)?.label, "原型工作台");
+    assert.ok(contributes.menus["explorer/context"].some(item => item.submenu === submenu));
+    const command = contributes.commands.find(item => item.command === "gameflow.createPrototypeCanvas");
+    assert.ok(command);
+    assert.equal(command.title, "创建原型画布");
+    assert.ok(contributes.menus[submenu].some(item => item.command === command.command));
+  }
+}, {
+  name: "Explorer canvas creation suggests the clicked folder or the clicked file's directory",
+  async run() {
+    referenceHost.reset();
+    const folder = "/other-workspace/UI/商店";
+    referenceHost.directories.add(folder);
+    for (const path of [folder, folder + "/入口.md"]) {
+      const clicked = new Uri(path) as unknown as vscode.Uri;
+      await createGameFlowDocument("prototype", clicked);
+      assert.equal(referenceHost.saveDefaultUri?.path, folder + "/新建原型画布.gameflow.json");
+    }
+  }
+}, {
   name: "prototype canvases open as independent empty documents with the chosen filename",
   async run() {
     referenceHost.reset();

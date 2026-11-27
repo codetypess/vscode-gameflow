@@ -29,8 +29,8 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("gameflow.createCanvas", () =>
       createGameFlowDocument("planning")
     ),
-    vscode.commands.registerCommand("gameflow.createPrototypeCanvas", () =>
-      createGameFlowDocument("prototype")
+    vscode.commands.registerCommand("gameflow.createPrototypeCanvas", (uri?: vscode.Uri) =>
+      createGameFlowDocument("prototype", uri)
     )
   );
   context.subscriptions.push(restoreRetainedEditors({

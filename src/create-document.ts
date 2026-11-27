@@ -18,15 +18,19 @@ function ensureGameFlowSuffix(uri: vscode.Uri): vscode.Uri {
   return uri.with({ path: `${uri.path}${GAMEFLOW_SUFFIX}` });
 }
 
-export async function createGameFlowDocument(kind: "planning" | "prototype"): Promise<void> {
-  const workspaceUri = vscode.workspace.workspaceFolders?.[0]?.uri;
+export async function createGameFlowDocument(kind: "planning" | "prototype", explorerUri?: vscode.Uri): Promise<void> {
+  let directory = vscode.workspace.workspaceFolders?.[0]?.uri;
+  if (explorerUri) {
+    const { type } = await vscode.workspace.fs.stat(explorerUri);
+    directory = (type & vscode.FileType.Directory) ? explorerUri : vscode.Uri.joinPath(explorerUri, "..");
+  }
   const defaultName = kind === "prototype" ? "新建原型画布" : "new-canvas";
-  const defaultUri = workspaceUri
-    ? vscode.Uri.joinPath(workspaceUri, `${defaultName}${GAMEFLOW_SUFFIX}`)
+  const defaultUri = directory
+    ? vscode.Uri.joinPath(directory, `${defaultName}${GAMEFLOW_SUFFIX}`)
     : undefined;
   const selectedUri = await vscode.window.showSaveDialog({
     defaultUri,
-    title: kind === "prototype" ? "新建原型画布" : "新建 GameFlow 策划画布",
+    title: kind === "prototype" ? "创建原型画布" : "新建 GameFlow 策划画布",
     saveLabel: "创建画布",
     filters: { "GameFlow 文档": ["gameflow.json"] }
   });
