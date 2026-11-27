@@ -22,7 +22,7 @@ import { ReferenceBar } from "./reference-bar";
 import type { CanvasOverrideManager } from "./override-panel";
 import { useSliceResources } from "../runtime/resource-context";
 
-export function Inspector({ makeId, page, variablePage = page, node, selectedNodes = [], editingPage, onNode, onPage, onColorPreview, onClose, onEnter, onImport, onCreateParts, panelRef, panelStyle, resizeHandles, referenceError, referenceName, overrideManager, onOpenSource, referenceMeta, overrideActions }: {
+export function Inspector({ makeId, page, variablePage = page, node, selectedNodes = [], editingPage, onNode, onPage, onColorPreview, onClose, onEnter, onImport, onCreateParts, panelRef, panelStyle, resizeHandles, referenceError, referenceName, overrideManager, onOpenSource, onOpenCell, referenceMeta, overrideActions }: {
   makeId?: () => string;
   variablePage?: GameFlowPage;
   page: GameFlowPage; node: GameFlowNode | null; editingPage: boolean;
@@ -33,7 +33,7 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
   onColorPreview: (preview: ColorPreview | null) => void;
   onClose: () => void; onEnter: () => void; onImport: () => void;
   onCreateParts: () => void;
-  referenceError?: string; onOpenSource: () => void;
+  referenceError?: string; onOpenSource: () => void; onOpenCell: () => void;
   referenceName?: string; overrideManager?: CanvasOverrideManager;
   referenceMeta?: CanvasNodeInfo; overrideActions?: OverrideActions;
 }) {
@@ -89,7 +89,7 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
         <SliderPropertyRow label="不透明度" value={appearance.opacity} disabled={locked} onCommit={opacity => setStyle({ opacity })} />
         {!geometry.nodes.get(node.id)!.inverse ? <p className="property-hint">变换使控件压扁，画布拖动暂不可用；调整缩放或倾斜可恢复。</p> : null}
         {locked ? <div className="locked-message"><LockKeyhole size={13} />控件已锁定，请在图层树中解锁</div> : null}
-        <LayoutProperties page={page} node={node} locked={locked} structureProtected={!!referenceMeta?.inherited || !!referenceMeta?.reference} onNode={onNode} onPage={onPage} />
+        <LayoutProperties page={page} node={node} locked={locked} structureProtected={!!referenceMeta?.inherited || !!referenceMeta?.reference} onNode={onNode} onPage={onPage} onOpenCell={onOpenCell} />
         {!node.prefab ? <><ControlPartsProperties page={page} node={node} locked={locked} onNode={onNode} onPage={onPage} onCreateParts={onCreateParts} />
         <WidgetProperties node={node} locked={locked} onNode={onNode} /></> : null}
         {(["text", "input"].includes(node.type)) ? <>

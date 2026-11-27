@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import type * as vscode from "vscode";
 import { readFileSync } from "node:fs";
 import { CanvasReferenceController } from "../src/canvas-reference-controller";
+import { PrototypeEditorNavigation } from "../src/prototype-editor-navigation";
+import type { WorkbenchDocument } from "../src/workbench-document";
+import type { PrototypeReveal } from "../shared/prototype-navigation";
 import { canvasFingerprint, composeCanvasPage, editCanvasPage } from "../shared/canvas-instances";
 import { parseGameFlowDocument } from "../shared/model";
 import type { HostToWebviewMessage } from "../shared/protocol";
@@ -9,6 +12,44 @@ import { referenceHost, TestTextDocument, Uri, workspace } from "./vscode-refere
 
 export const canvasReferenceHostTests: { name: string; run: () => Promise<void> }[] = [];
 const test = (name: string, run: () => Promise<void>) => canvasReferenceHostTests.push({ name, run });
+
+test("prototype navigation waits for the target editor, follows nested visits and restores the original selection and camera", async () => {
+  const f = fixture();
+  try {
+    const key = "shared-components.gameflow.json";
+    const model = parseGameFlowDocument(f.source);
+    model.pages.push({ id: "item0002", name: "下一页", kind: "screen", rootType: "UIBox", frame: model.pages[0].frame, nodes: [] });
+    const external = new TestTextDocument(Uri.joinPath(f.document.uri, "..", key), JSON.stringify(model));
+    referenceHost.files.set(external.uri.path, external.getText());
+    await f.controller.refresh();
+    const sources = f.controller.loadedSources;
+    const localDoc = f.document as unknown as WorkbenchDocument, otherDoc = external as unknown as WorkbenchDocument;
+    const navigation = new PrototypeEditorNavigation(new Map([localDoc, otherDoc].map(d => [d.uri.toString(), d])), "gameflow.canvasEditor");
+    const messages: PrototypeReveal[] = [];
+    const panel = () => ({ active: false, reveal() {}, webview: { postMessage: async (msg: PrototypeReveal) => { messages.push(msg); return true; } } } as unknown as vscode.WebviewPanel);
+    navigation.ready(localDoc.uri, panel());
+    const local = parseGameFlowDocument(localDoc.getText()), other = sources[key].document!;
+    const origin = { documentId: local.documentId, pageId: local.pages[0].id, nodeId: local.pages[0].nodes[0].id, camera: { x: 24, y: 73, zoom: 0.81 } };
+    const target = { documentId: other.documentId, pageId: other.pages[0].id };
+    const request = { type: "openPrototype" as const, source: key, origin, target, continuing: false };
+    await assert.rejects(navigation.navigate(localDoc, sources, { ...request, source: "../unknown.gameflow.json" }), /不可用/);
+    await assert.rejects(navigation.navigate(localDoc, sources, { ...request, target: { ...target, documentId: "replaced" } }), /身份/);
+    assert.equal(referenceHost.commands.length, 0);
+    const opening = navigation.navigate(localDoc, sources, request);
+    assert.equal(referenceHost.commands.at(-1)?.uri.toString(), otherDoc.uri.toString());
+    assert.equal(messages.length, 0);
+    navigation.ready(otherDoc.uri, panel());
+    await opening;
+    assert.deepEqual(messages.at(-1), { type: "revealPrototype", location: target, canReturn: true });
+    const second = { ...target, pageId: other.pages[1].id };
+    await navigation.navigate(otherDoc, {}, { ...request, origin: target, source: "", target: second, continuing: true });
+    await navigation.navigate(otherDoc, {}, { type: "returnToPrototype", pageId: second.pageId });
+    assert.deepEqual(messages.at(-1), { type: "revealPrototype", location: target, canReturn: true });
+    await navigation.navigate(otherDoc, {}, { type: "returnToPrototype", pageId: target.pageId });
+    assert.deepEqual(messages.at(-1), { type: "revealPrototype", location: origin, canReturn: false });
+    assert.equal(referenceHost.commands.length, 1);
+  } finally { f.controller.dispose(); }
+});
 function fixture() {
   referenceHost.reset();
   const document = new TestTextDocument(new Uri("/workspace/modules/demo.gameflow.json"), readFileSync("sample/canvas-reference-demo.gameflow.json", "utf8"));

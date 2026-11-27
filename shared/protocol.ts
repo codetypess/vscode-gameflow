@@ -5,6 +5,7 @@ import {
 import { validComponentPsdFields, validPsdBase64, validPsdFilename, type PagePsdRequest, type PagePsdResult } from "./page-psd-protocol";
 import { isPagePsdBinding } from "./model";
 import { isCanvasReferenceSource } from "./model";
+import type { PrototypeLocation, PrototypeReveal } from "./prototype-navigation";
 import type { CanvasSources } from "./canvas-references";
 import type { CanvasApplyRequest } from "./canvas-instances";
 import { validCanvasTarget, validCanvasSelections, isCanvasProperty } from "./canvas-instance-data";
@@ -39,6 +40,8 @@ export type WebviewToHostMessage =
   | { type: "save" }
   | { type: "applyCanvasOverrides"; requestId: string; baseVersion: number; request: CanvasApplyRequest; expectedSources: Record<string, string> }
   | { type: "chooseCanvasSource" }
+  | { type: "openPrototype"; source: string; origin: PrototypeLocation; target: PrototypeLocation; continuing: boolean }
+  | { type: "returnToPrototype"; pageId: string }
   | { type: "openCanvasSource"; source: string }
   | { type: "psdOutput"; requestId: string; name: string; kind: OutputKind; base64: string }
   | {
@@ -48,6 +51,8 @@ export type WebviewToHostMessage =
     };
 
 export type HostToWebviewMessage =
+  | PrototypeReveal
+  | { type: "prototypeNavigationError"; reason: string }
   | ExtensionUpdateMessage
   | { type: "psdImportSourceResult"; requestId: string; base64?: string; name?: string }
   | { type: "psdRenderSliceResult" | "psdRenderVisibilityResult"; requestId: string; image?: string; error?: string }
@@ -86,6 +91,13 @@ export type HostToWebviewMessage =
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isPrototypeLocation(value: unknown): value is PrototypeLocation {
+  if (!isRecord(value) || typeof value.documentId !== "string" || !value.documentId || typeof value.pageId !== "string" || !value.pageId ||
+      (value.nodeId !== undefined && typeof value.nodeId !== "string")) return false;
+  const c = value.camera;
+  return c === undefined || (isRecord(c) && Number.isFinite(c.x) && Number.isFinite(c.y) && typeof c.zoom === "number" && c.zoom >= 0.1 && c.zoom <= 3);
 }
 
 export function isWebviewToHostMessage(
@@ -128,6 +140,8 @@ export function isWebviewToHostMessage(
     return typeof value.requestId === "string" && value.requestId.length <= 80 && Number.isInteger(value.baseVersion) && isRecord(request) && typeof request.pageId === "string" && typeof request.ownerId === "string" && (request.target === undefined || validCanvasTarget(request.target)) && (request.fields === undefined || Array.isArray(request.fields) && request.fields.length <= 200 && request.fields.every(field => typeof field === "string" && isCanvasProperty(field))) && isRecord(value.expectedSources) && Object.keys(value.expectedSources).length <= 64 && Object.entries(value.expectedSources).every(([source, stamp]) => isCanvasReferenceSource(source) && typeof stamp === "string" && stamp.length <= 100);
   }
   if (value.type === "chooseCanvasSource") return true;
+  if (value.type === "openPrototype") return isCanvasReferenceSource(value.source) && isPrototypeLocation(value.origin) && isPrototypeLocation(value.target) && typeof value.continuing === "boolean";
+  if (value.type === "returnToPrototype") return typeof value.pageId === "string" && !!value.pageId;
   if (value.type === "openCanvasSource") return isCanvasReferenceSource(value.source) && value.source !== "";
   if (value.type === "psdOutput") {
     if (typeof value.name !== "string" || !value.name || value.name.length > 160 ||

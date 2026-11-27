@@ -11,6 +11,7 @@ export class Uri {
   get fsPath() { return this.path; }
   with(change: { path: string }) { return new Uri(change.path); }
   static joinPath(uri: Uri, ...parts: string[]) { return new Uri(posix.join(uri.path, ...parts)); }
+  static parse(value: string) { return new Uri(new URL(value).pathname); }
   toString() { return `file://${this.path}`; }
 }
 export class Disposable {

@@ -7,7 +7,8 @@ import { sliderOwner } from "../shared/ui-parts";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { ArrowLeft, Box, Check, ChevronDown, ChevronRight, Focus, FileImage, FileInput, GitMerge, Layers3, LayoutDashboard, LayoutPanelTop, Link2, Minus, MousePointerClick, Plus, Redo2, Save, Scissors, SquareDashed, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import type { Frame, GameFlowNode, GameFlowPage, PageRootType } from "../shared/model";
+import type { CanvasReference, Frame, GameFlowNode, GameFlowPage, PageRootType } from "../shared/model";
+import type { PrototypeReveal } from "../shared/prototype-navigation";
 import { allocateElementId, reserveDocumentElementIds } from "../shared/element-id";
 import { createControlParts, descendants, duplicatePage, inheritedFlag, insertNode, NODE_LABELS, removeNode, removePage, type Handle, type InsertType, type LayerDrop } from "../shared/editor-ops";
 import { convertNodeType, editNodeFrame, nodeDragFrame, nodeResizeFrame } from "../shared/ui-edit";
@@ -111,6 +112,9 @@ export function App() {
   const overviewCamera = useRef<Camera>({ x: 80, y: 80, zoom: 0.6 });
   const [camera, setCamera] = useState<Camera>(overviewCamera.current);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [canReturn, setCanReturn] = useState(false);
+  const [requestedReveal, setRequestedReveal] = useState<PrototypeReveal | null>(null);
+  const [sourcesReady, setSourcesReady] = useState(false);
   const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
   const [selection, setSelection] = useState<NodeSelection>(singleSelection(null));
   const setSelectedNodeId = (id: string | null) => setSelection(singleSelection(id));
@@ -268,6 +272,7 @@ export function App() {
     setCamera({ x: left + (bounds.width - left - right - (maxX - minX) * zoom) / 2 - minX * zoom, y: 56 + (bounds.height - 160 - (maxY - minY) * zoom) / 2 - minY * zoom, zoom });
   };
   const enter = (target: GameFlowPage) => {
+    setCanReturn(false);
     setCanvasMenu(null);
     if (!editingId) overviewCamera.current = camera;
     setEditingId(target.id); setSelectedPageId(target.id); setSelectedNodeId(null); setScopeIds([]);
@@ -296,15 +301,37 @@ export function App() {
   useEffect(() => {
     const listener = (event: MessageEvent<HostToWebviewMessage>) => {
       const message = event.data;
+      if (message?.type === "revealPrototype") setRequestedReveal(message);
+      if (message?.type === "prototypeNavigationError") setNotice(message.reason);
       if (message?.type === "commandCompleted" && message.action === "applyCanvas") setNotice(isBrowserPreview ? "已应用到源组件。" : "已应用到源组件，源文件待保存。");
       if (message?.type !== "canvasSources") return;
       setSources(message.sources);
+      setSourcesReady(true);
       if (message.pickedSource !== undefined) setPickerSource(message.pickedSource);
       if (message.error) setNotice(message.error);
     };
     window.addEventListener("message", listener);
     return () => window.removeEventListener("message", listener);
   }, []);
+  useEffect(() => {
+    if (!requestedReveal || !canvasDocument) return;
+    if (mode !== "prototype") {
+      if (!extensionUpdate.isBlocked()) { switchMode("prototype"); return; }
+      setNotice("请先完成插件更新，再打开引用原型。");
+    } else {
+      const { location, canReturn } = requestedReveal;
+      const target = findCanvasTarget(canvasDocument, {}, { ...location, source: "" });
+      if (target.page) {
+        // Projected node IDs are available after the file's dependencies have arrived.
+        if (location.nodeId?.includes("/@") && !sourcesReady) return;
+        enter(target.page);
+        if (location.camera) setCamera(location.camera);
+        if (location.nodeId) { setSelectedNodeId(location.nodeId); setCanvasSelection(count => count + 1); }
+        setCanReturn(canReturn);
+      } else setNotice(target.error ?? "找不到引用原型。");
+    }
+    setRequestedReveal(null);
+  }, [requestedReveal, canvasDocument, mode, sourcesReady]);
   useEffect(() => {
     const element = viewport.current;
     if (!element) return;
@@ -419,16 +446,27 @@ export function App() {
     });
     setSelectedNodeId(id); setScopeIds([]);
   };
+  const openPrototype = (ref: CanvasReference, originNodeId: string, selectRoot = false) => {
+    const document = read();
+    if (!document || !editingId) return;
+    const target = findCanvasTarget(document, sources, ref);
+    if (!target.page) { setNotice(target.error ?? "找不到引用原型。"); return; }
+    postHostMessage({
+      type: "openPrototype", source: target.key, continuing: canReturn,
+      origin: { documentId: document.documentId, pageId: editingId, nodeId: originNodeId, camera },
+      target: { documentId: ref.documentId, pageId: ref.pageId, nodeId: selectRoot ? target.page.componentRootId : undefined }
+    });
+  };
   const openSource = (id: string) => {
     const document = read(), meta = composition?.info.get(id);
     if (!document || !meta?.ownerId) return;
     const owner = findOwnedCanvasNode(document, meta.ownerId);
     if (!owner?.prefab) return;
-    const target = meta.sourcePageId ? { key: meta.source, page: (meta.source ? sources[meta.source]?.document : document)?.pages.find(p => p.id === meta.sourcePageId), error: undefined } : findCanvasTarget(document, sources, owner.prefab);
-    if (target.key) { postHostMessage({ type: "openCanvasSource", source: target.key }); return; }
-    if (!target.page) { setNotice(target.error ?? "源画布不存在。"); return; }
-    enter(target.page);
-    if (target.page.componentRootId) { setSelectedNodeId(target.page.componentRootId); setCanvasSelection(value => value + 1); }
+    const sourceDocument = meta.source ? sources[meta.source]?.document : document;
+    const reference = meta.sourcePageId && sourceDocument
+      ? { source: meta.source, documentId: sourceDocument.documentId, pageId: meta.sourcePageId }
+      : owner.prefab;
+    openPrototype(reference, id, true);
   };
   const insertReference = (source: string, pageId: string) => {
     const document = read(), current = readPage(editingId);
@@ -870,6 +908,9 @@ export function App() {
             <button type="button" title={`返回页面层：${page.name}`} aria-current={!scopeId ? "location" : undefined} onClick={() => navigateScope(null)}><LayoutPanelTop size={14} /><span>{page.name}</span></button>
             {scopePath.map((node, index) => <span className="canvas-scope-step" key={node.id}><ChevronRight size={12} aria-hidden="true" /><button type="button" title={`编辑 ${node.name} 的子节点 · ${COMPONENTS[node.type].laya}`} aria-current={index === scopePath.length - 1 ? "location" : undefined} onClick={() => navigateScope(node.id)}><NodeIcon type={node.type} /><span>{node.name}</span></button></span>)}
           </nav> : null}
+          {editingId && canReturn && <div className="canvas-scope-nav prototype-return floating-panel">
+            <button type="button" onClick={() => postHostMessage({ type: "returnToPrototype", pageId: editingId })}><ArrowLeft size={14} aria-hidden="true" /><span>返回之前的原型</span></button>
+          </div>}
         </div>
         {!selectionBlocked && selectedNodeIds.length > 1 && renderPage ? selectedNodeIds.map(id => {
           const node = renderPage!.nodes.find(item => item.id === id)!, g = selectionLayout!.nodes.get(id)!;
@@ -884,7 +925,9 @@ export function App() {
         {selectedGeometry?.inverse && selectionAnchor ? <span className="selection-anchor" aria-hidden="true" style={{ left: visibleCamera.x+selectionAnchor.x*visibleCamera.zoom, top: visibleCamera.y+selectionAnchor.y*visibleCamera.zoom }} /> : null}
         {editingId && page ? <LayerTree composition={composition ?? undefined} onRepair={repairOrphan} onCopyOrphan={copyOrphan} key={page.id} panelRef={panels.leftRef} resizeHandles={panelWidths.handles(panels.positions, "left")} panelStyle={panels.leftStyle} page={page} scopeId={scopeId} selectedIds={selectedNodeIds} selectedId={selectedNode?.id ?? null} reveal={canvasSelection} onSelect={selectNode} onPatch={patchNode} onBack={back} onAdd={addLayer} onDelete={deleteLayer} onMove={moveLayer}
           hasClipboard={!!clipboard} onCopy={copyLayer} onPaste={pasteLayer} onDuplicate={duplicateLayer} onConvert={convertLayer} onSaveToCanvas={saveToCanvas} onOpenSource={openSource} onUnbind={unbindPrefab} /> : null}
-        {page && inspectorOpen ? <Inspector makeId={newIds()} variablePage={{...page,nodes:page.nodes.filter(node=>composition?.info.get(node.id)?.scope===selectedMeta?.scope)}} referenceMeta={selectedMeta} referenceName={referenceName} overrideManager={overrideManager} overrideActions={overrideActions} onOpenSource={() => { if (selectedNode) openSource(selectedNode.id); }} referenceError={selectedMeta?.ownerId ? composition?.errors.get(selectedMeta.ownerId) : undefined} onColorPreview={setColorPreview} selectedNodes={selectionBlocked ? [] : page.nodes.filter(node => selectedNodeIds.includes(node.id))} onCreateParts={() => { if (editingId && selectedNodeId) { const makeId = newIds(); updatePage(editingId, item => createControlParts(item, selectedNodeId, makeId)); } }} panelRef={panels.rightRef} resizeHandles={panelWidths.handles(panels.positions, "right")} panelStyle={panels.rightStyle} page={page} node={selectionBlocked ? null : selectedNode} editingPage={!!editingId} onNode={patchNode} onPage={(transform) => updatePage(page.id, transform)} onClose={() => setInspectorOpen(false)} onEnter={() => enter(page)} onImport={requestImport} /> : null}
+        {page && inspectorOpen ? <Inspector makeId={newIds()} variablePage={{...page,nodes:page.nodes.filter(node=>composition?.info.get(node.id)?.scope===selectedMeta?.scope)}} referenceMeta={selectedMeta} referenceName={referenceName} overrideManager={overrideManager} overrideActions={overrideActions} onOpenCell={() => {
+          if (selectedNode?.cellPrefab && "source" in selectedNode.cellPrefab) openPrototype(selectedNode.cellPrefab, selectedNode.id);
+        }} onOpenSource={() => { if (selectedNode) openSource(selectedNode.id); }} referenceError={selectedMeta?.ownerId ? composition?.errors.get(selectedMeta.ownerId) : undefined} onColorPreview={setColorPreview} selectedNodes={selectionBlocked ? [] : page.nodes.filter(node => selectedNodeIds.includes(node.id))} onCreateParts={() => { if (editingId && selectedNodeId) { const makeId = newIds(); updatePage(editingId, item => createControlParts(item, selectedNodeId, makeId)); } }} panelRef={panels.rightRef} resizeHandles={panelWidths.handles(panels.positions, "right")} panelStyle={panels.rightStyle} page={page} node={selectionBlocked ? null : selectedNode} editingPage={!!editingId} onNode={patchNode} onPage={(transform) => updatePage(page.id, transform)} onClose={() => setInspectorOpen(false)} onEnter={() => enter(page)} onImport={requestImport} /> : null}
         {canvasDocument.pages.length === 0 ? <div className="empty-canvas"><LayoutPanelTop size={32} /><strong>从第一个页面开始</strong><p>用底部 + 添加游戏界面</p><Button onClick={() => addPage()}><Plus size={15} />添加页面</Button></div> : null}
         <div className="canvas-toolbar floating-panel" onPointerDown={(event) => event.stopPropagation()}>
           <IconTool label="直选模式" active={directSelection} onClick={() => setDirectSelection(!directSelection)}><MousePointerClick size={19} /></IconTool>

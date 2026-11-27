@@ -8,6 +8,7 @@ import sharedSample from "../sample/shared-components.gameflow.json";
 import starSeaSample from "../sample/star-sea-login.gameflow.json";
 import { loadCanvasSources, type CanvasSources } from "../shared/canvas-references";
 import { planCanvasApply } from "../shared/canvas-instances";
+import { PrototypeNavigation } from "../shared/prototype-navigation";
 import type { PsdEditorRequest } from "../shared/psd-editor-protocol";
 import { browserSettings } from "./browser-directories";
 import { connectPhotoCraft } from "./psd/photocraft";
@@ -39,6 +40,11 @@ function createBrowserPreviewApi(): VsCodeApi {
   const send = (message: HostToWebviewMessage) => window.setTimeout(() => {
     window.dispatchEvent(new MessageEvent("message", { data: message }));
   }, 0);
+  const navigation = new PrototypeNavigation(async (file, message) => {
+    if (file) throw new Error("浏览器使用导入快照，请在 VS Code 中打开跨文件原型。");
+    if (message.location.documentId !== document.documentId || !document.pages.some(page => page.id === message.location.pageId)) throw new Error("引用的原型已不存在。");
+    send(message);
+  });
   const refreshSources = async (pickedSource?: string) => {
     const epoch = ++sourceEpoch;
     const next = await loadCanvasSources(document, async source => {
@@ -85,6 +91,11 @@ function createBrowserPreviewApi(): VsCodeApi {
         void refreshSources();
       } else if (raw.type === "chooseCanvasSource") {
         chooseSource();
+      } else if (raw.type === "openPrototype" || raw.type === "returnToPrototype") {
+        const action = raw.type === "openPrototype"
+          ? navigation.open({ file: "", location: raw.origin }, { file: raw.source, location: raw.target }, raw.continuing)
+          : navigation.back("", raw.pageId);
+        void action.catch(error => send({ type: "prototypeNavigationError", reason: error.message }));
       } else if (raw.type === "openCanvasSource") {
         send({ type: "canvasSources", sources, error: "浏览器预览使用文件快照；请在 VS Code 打开源文件编辑，再重新导入快照。" });
       } else if (raw.type === "applyCanvasOverrides") {

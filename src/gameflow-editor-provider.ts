@@ -10,6 +10,7 @@ import { CanvasReferenceController, type CanvasDocumentAccess, type CanvasText }
 import { PsdEditorProvider, type PsdDocument } from "./psd-editor-provider";
 import { bytesHash } from "./psd-document-model";
 import { WorkbenchDocument } from "./workbench-document";
+import { PrototypeEditorNavigation } from "./prototype-editor-navigation";
 import { readWorkbenchSlices } from "./slice-resource-controller";
 import { saveWorkbenchOutput } from "./psd-file-io";
 
@@ -70,6 +71,7 @@ async function writeCanvas(uri: vscode.Uri, text: string, create: boolean) {
 /** One native working copy owns the prototype and its PSD configuration sessions. */
 export class GameFlowEditorProvider implements vscode.CustomEditorProvider<WorkbenchDocument> {
   readonly documents = new Map<string, WorkbenchDocument>();
+  private readonly navigation = new PrototypeEditorNavigation(this.documents, GAMEFLOW_EDITOR_VIEW_TYPE);
   private readonly pagePsds: PagePsdController;
   private readonly changes = new vscode.EventEmitter<vscode.CustomDocumentEditEvent<WorkbenchDocument>>();
   private readonly uriChanges = new vscode.EventEmitter<vscode.Uri>();
@@ -249,6 +251,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
       try {
         if (raw.type === "ready") {
           await snapshot("init");
+          this.navigation.ready(doc.uri, panel);
           if (doc.canvasDirty && !doc.announced) {
             doc.announced = true; const recovered = doc.getText();
             const restore = async (text: string) => { doc.replace(text); await doc.refresh(); this.checkpoint(doc); };
@@ -300,6 +303,13 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
         else if (raw.type === "openPsdEditor") { if (!doc.currentPsd) await this.openPsd(doc); }
         else if (raw.type === "chooseCanvasSource") await references.choose();
         else if (raw.type === "openCanvasSource") await references.open(raw.source);
+        else if (raw.type === "openPrototype" || raw.type === "returnToPrototype") {
+          try { await this.navigation.navigate(doc, references.loadedSources, raw); }
+          catch (error) {
+            await panel.webview.postMessage({ type: "prototypeNavigationError", reason: explain(error) } satisfies HostToWebviewMessage);
+            if (!panel.visible) void vscode.window.showErrorMessage(explain(error));
+          }
+        }
         else if (raw.type === "applyCanvasOverrides") {
           await references.apply(raw.request, raw.expectedSources, raw.baseVersion); await snapshot();
           await panel.webview.postMessage({ type: "commandCompleted", action: "applyCanvas", requestId: raw.requestId } satisfies HostToWebviewMessage);
@@ -325,7 +335,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
         if (!doc.canvasDirty) { doc.replace(text); doc.baseline = text; doc.diskHash = hash; this.uriChanges.fire(doc.uri); await doc.refresh(); }
       } catch { /* Save reports conflicts without replacing the in-memory draft. */ }
     });
-    panel.onDidDispose(() => { exports.dispose(); boundPsds.dispose(); updates.dispose(); settings.dispose(); subscription.dispose(); watcher.dispose(); changed.dispose(); references.dispose(); doc.refreshers.delete(snapshot); doc.panels.delete(panel); });
+    panel.onDidDispose(() => { this.navigation.close(doc.uri, panel); exports.dispose(); boundPsds.dispose(); updates.dispose(); settings.dispose(); subscription.dispose(); watcher.dispose(); changed.dispose(); references.dispose(); doc.refreshers.delete(snapshot); doc.panels.delete(panel); });
   }
   private async flush(doc: WorkbenchDocument) {
     if (doc.panels.size) {

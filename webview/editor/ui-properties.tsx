@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { Box, SquareMousePointer } from "lucide-react";
+import { Box, ExternalLink, SquareMousePointer } from "lucide-react";
 import { ListCells } from "./list-cell-context";
 import { listScrollType } from "../../shared/list-cell";
 import { useSliceResources } from "../runtime/resource-context";
@@ -34,7 +34,8 @@ export function PageLayoutProperties({ page, onPage }: {
   </details>;
 }
 
-export function LayoutProperties({ page, node, locked, onNode, onPage, structureProtected }: {
+export function LayoutProperties({ page, node, locked, onNode, onPage, structureProtected, onOpenCell }: {
+  onOpenCell: () => void;
   page: GameFlowPage; node: GameFlowNode; locked: boolean; structureProtected?: boolean;
   onNode: (id: string, patch: Partial<GameFlowNode>) => void; onPage: (transform: (page: GameFlowPage) => GameFlowPage) => void;
 }) {
@@ -72,18 +73,25 @@ export function LayoutProperties({ page, node, locked, onNode, onPage, structure
     {canHaveChildren(node) || node.type === "list" ? <details className="property-details" open><summary>容器布局</summary>
       {["container", "hbox", "vbox", "grid"].includes(node.type) ? <Select label="排布方式" value={node.type} disabled={locked || structureProtected || page.componentRootId === node.id || page.nodes.some((n) => n.parentId === node.id && n.locked)} options={[["container", "自由布局"], ["hbox", "横向排列"], ["vbox", "纵向排列"], ["grid", "网格排列"]]} onChange={(value) => onPage((p) => changeContainerType(p, node.id, value as NodeType, resources.sizes))} /> : null}
       {node.type === "list" && <div {...cellOverride} className="property-field"><span>渲染项</span>
-        <button type="button" className="cell-prefab-field" disabled={locked} aria-haspopup="dialog"
-          aria-label={`选择渲染项，${cellName}`} title={`${cellName} · 选择渲染项，Delete / Backspace 清空`}
-          onClick={() => cells.choose?.(node.id, node.cellPrefab)}
+        <div className="cell-prefab-field" role="group" tabIndex={locked ? -1 : 0} aria-label={`渲染项，${cellName}`}
           onKeyDown={event => {
-            if (event.key !== "Delete" && event.key !== "Backspace") return;
-            event.preventDefault(); event.stopPropagation();
-            if (node.cellPrefab) onNode(node.id, {cellPrefab:undefined});
+            if (event.key === "Delete" || event.key === "Backspace") {
+              event.preventDefault(); event.stopPropagation();
+              if (!locked && node.cellPrefab) onNode(node.id, { cellPrefab: undefined });
+            } else if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+              event.preventDefault(); event.stopPropagation();
+              if (!locked) cells.choose?.(node.id, node.cellPrefab);
+            }
           }}>
           <Box aria-hidden="true" size={15} />
-          <span className="cell-prefab-name" data-empty={!node.cellPrefab}>{cellName}</span>
-          <SquareMousePointer aria-hidden="true" size={13} />
-        </button>
+          <span className="cell-prefab-name" title={cellName} data-empty={!node.cellPrefab}>{cellName}</span>
+          {node.cellPrefab && "source" in node.cellPrefab && <button type="button" title={`打开引用原型：${cellName}`} aria-label={`打开引用原型：${cellName}`} onClick={onOpenCell}>
+            <ExternalLink aria-hidden="true" size={14} />
+          </button>}
+          <button type="button" disabled={locked} aria-haspopup="dialog" aria-label={`选择渲染项，${cellName}`} title="选择渲染项" onClick={() => cells.choose?.(node.id, node.cellPrefab)}>
+            <SquareMousePointer aria-hidden="true" size={13} />
+          </button>
+        </div>
       </div>}
       <PaddingControl layout={layout} disabled={locked} onChange={set} />
       {flow === "hbox" || flow === "vbox" ? <Field label="间距" type="number" integer value={layout.gap ?? 0} disabled={locked || (flow === "hbox" ? layout.align === "justify" : layout.valign === "justify")} onCommit={(v) => set({ gap: Number(v) })} /> : null}

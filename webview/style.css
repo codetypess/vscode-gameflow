@@ -118,6 +118,7 @@ button svg { flex-shrink: 0; }
 .canvas-scope-nav button span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .canvas-scope-nav button:hover { background: var(--accent); color: var(--foreground); }
 .canvas-scope-nav button[aria-current] { background: var(--accent); color: var(--foreground); font-weight: 600; }
+.prototype-return { flex-shrink: 0; }
 .canvas-dots { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, var(--canvas-grid) 0.7px, transparent 0.9px); }
 .canvas-world { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; }
 .page-group { position: absolute; box-shadow: 0 3px 16px #0003; outline: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); cursor: default; }
@@ -450,10 +451,14 @@ label.dialog-body > input { margin-top: 0; }
 .node-reference-field button:focus-visible { background: var(--vscode-list-inactiveSelectionBackground, #ffffff0d); }
 .node-reference-pick:hover { background: var(--vscode-toolbar-hoverBackground, #ffffff14); }
 .node-reference-field button:disabled { opacity: .5; cursor: default; }
-.cell-prefab-field { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; height: 21px; padding: 0 4px; border: 1px solid var(--vscode-input-border, var(--border)); border-radius: 4px; background: var(--vscode-input-background, #292929); color: var(--vscode-input-foreground, #ccc); text-align: left; }
-.cell-prefab-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cell-prefab-name[data-empty=true], .cell-prefab-field > svg { color: var(--muted-foreground); }
-.cell-prefab-field:disabled { opacity: .5; }
+.cell-prefab-field { display: flex; align-items: center; flex: 1; min-width: 0; padding-left: 4px; border: 1px solid var(--vscode-input-border, var(--border)); border-radius: 4px; background: var(--vscode-input-background, #292929); color: var(--vscode-input-foreground, #ccc); }
+.cell-prefab-field:focus-visible { outline: 1px solid var(--ring); outline-offset: -1px; }
+.cell-prefab-field > svg { flex-shrink: 0; color: var(--muted-foreground); }
+.cell-prefab-name { flex: 1; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell-prefab-name[data-empty=true] { color: var(--muted-foreground); }
+.cell-prefab-field button { display: flex; align-items: center; justify-content: center; flex: 0 0 22px; min-height: 21px; padding: 0; border: 0; background: transparent; color: var(--muted-foreground); }
+.cell-prefab-field button:enabled:hover, .cell-prefab-field button:focus-visible { background: var(--accent); color: var(--foreground); }
+.cell-prefab-field button:disabled { opacity: .5; }
 .node-picker { width: min(600px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow: hidden; }
 .node-picker-content { display: flex; flex-direction: column; height: min(680px, calc(100dvh - 28px)); min-height: 0; }
 .node-picker-context { display: flex; flex-direction: column; gap: 5px; padding: 12px 14px 8px; }

@@ -48,6 +48,7 @@ The repository workspace disables the JavaScript debugger's experimental network
 
 - Raw messages use discriminated unions shared by host and Webview.
 - Webview first sends `ready`; host answers with `init` or `documentError`.
+- Prototype reference navigation resolves registered sources by file, document ID and page ID. The host waits for the destination editor's initialization before revealing the page and keeps return locations in session memory. [Prototype reference navigation](prototype-reference-navigation.md)
 - Accepted edits update the authoritative host document, and the host then broadcasts a fresh `documentChanged` snapshot. `workbenchFlush`/`workbenchFlushed` waits for pending prototype candidates before native save/backup; PSD uses its separate flush acknowledgement.
 - Webview keeps one candidate edit in flight and replaces a queued candidate with the latest state. Save/undo/redo are serialized after the edit acknowledgement and complete with an explicit fixed action message; duplicate document snapshots are not command acknowledgements.
 - The protocol contains no arbitrary command execution. Reference navigation accepts only validated relative `.gameflow.json` source keys already present in the host dependency registry; file selection is host-owned.
