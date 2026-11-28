@@ -5,6 +5,8 @@
 !LICENSE
 !schemas/**
 !dist/extension.js
+!dist/gameflow.js
+!.agents/skills/gameflow-artifacts/**
 !dist/webview/**
 !dist/photocraft/win32-x64/photocraft-cli.exe
 !dist/photocraft/win32-x64/LICENSE-*

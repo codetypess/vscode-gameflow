@@ -6,8 +6,8 @@ const isWatch = process.argv.includes("--watch");
 const isDev = isWatch || process.argv.includes("--dev");
 
 const options = {
-  entryPoints: ["src/extension.ts"],
-  outfile: "dist/extension.js",
+  entryPoints: { extension: "src/extension.ts", gameflow: "src/cli/main.ts" },
+  outdir: "dist",
   bundle: true,
   format: "cjs",
   platform: "node",

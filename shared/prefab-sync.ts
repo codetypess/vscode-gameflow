@@ -58,7 +58,7 @@ function baseSignature(base:PrefabBase | undefined) {
 type PrefabImages = {batch: PrefabExportBatch; skins?: Record<string,string>; overrides?: ReadonlyMap<string, PrefabOverrides>};
 export const prefabImageChangeKey = (id:string, field:string) => id+"/image/"+(field==="image" ? "skin" : field);
 
-export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target:string,root:RecordNode,metadata?:PrefabMetadataReview, cellReferences: ReadonlyMap<string,CanvasReference> = new Map(), mode:PrefabSyncMode="review", images?:PrefabImages) {
+export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target:string,root:RecordNode,metadata?:PrefabMetadataReview, cellReferences: ReadonlyMap<string,CanvasReference> = new Map(), mode:PrefabSyncMode="review", images?:PrefabImages, newId = allocateElementId) {
   if (root._$id!==page.id || root._$type!==pageRootType(page)) throw new Error("目标文件的页面身份或根类型不匹配，请检查导出名称和目标文件。");
   const componentRoot=page.componentRootId ? page.nodes.find(node=>node.id===page.componentRootId && node.type==="container" && !node.parentId && !node.prefab) : undefined;
   const legacyComponentRecord=componentRoot ? children(root).find(child=>child._$id===componentRoot.id) : undefined;
@@ -98,7 +98,7 @@ export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target
       }
       if (typeof external!=="string" || !external) throw new Error("控件缺少稳定 ID："+child.name);
       let id=previous?.id ?? existing?.id;
-      if (!id) id=/^[a-z0-9]{8}$/.test(external) && !reserved.has(external)?external:allocateElementId(reserved);
+      if (!id) id=/^[a-z0-9]{8}$/.test(external) && !reserved.has(external)?external:newId(reserved);
       if (originals.has(id)) throw new Error("多个预制体控件对应原型节点："+id);
       reserved.add(id); nativeIds.set(id,external); originals.set(id,child);
       const nodeType=existing?.type ?? previous?.type ?? type;

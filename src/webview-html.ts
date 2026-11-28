@@ -43,6 +43,7 @@ export function configureGameFlowWebview(
   html = html
     .replace(/(["'])\.\/assets\//g, `$1${assetsUri.toString()}/`)
     .replace(/<script\b/g, `<script nonce="${nonce}"`)
+    .replace(/<link rel="modulepreload"/g, `<link nonce="${nonce}" rel="modulepreload"`)
     .replace(/<title>.*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
     .replace(
       "<head>",

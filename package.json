@@ -156,6 +156,8 @@
     ]
   },
   "scripts": {
+    "gameflow": "node dist/gameflow.js",
+    "test:artifacts": "node --test test/artifact-cli.cjs",
     "vscode:prepublish": "npm run build && node scripts/prepare-photocraft.cjs",
     "check": "tsc --noEmit && tsc --project tsconfig.webview.json --noEmit",
     "test": "node test/run-tests.cjs",

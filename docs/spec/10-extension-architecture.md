@@ -5,6 +5,8 @@ Status: Baseline for the initial extension scaffold
 
 ## Runtime Layers
 
+终端 Agent 通过插件内的 `dist/gameflow.js` 操作已保存的 GameFlow 文档。Node 持有文件读写与提交，像素操作在本机无头 Chromium 中复用工作台渲染器。CLI 与编辑器共用 PSD 比较、预制体及资源导出协议。[产物命令](artifact-cli.md)
+
 1. VS Code extension host owns document IO, validation, commands, save/undo integration and Webview lifecycle.
 2. React Webview owns presentation and local interaction state. It has no arbitrary filesystem access or extension secrets. VS Code PSD slicing uses a host-selected source URI and host-owned PSD document attached to the current workbench; browser slicing and merge-source Files use the browser File API. Writes in VS Code remain host-owned.
 3. `shared/` owns document contracts, validation, ID allocation and host/Webview messages. Secure Nano ID supplies identity generation; pinned `pinyin-pro` 3.29.5 supplies PSD export-name syllable initials.

@@ -41,13 +41,13 @@ export async function readComponentPsd(target: ComponentPsdTarget, purpose: "gen
   return { source, check };
 }
 
-export async function loadComponentPsds(targets: ReadonlyMap<string, ComponentPsdTarget>) {
+export async function loadComponentPsds(targets: ReadonlyMap<string, ComponentPsdTarget>, read = readComponentPsd) {
   const results = new Map<string, NonNullable<Awaited<ReturnType<typeof readComponentPsd>>>>();
   const errors = new Map<string, string>();
   const reads = new Map<string, ReturnType<typeof readComponentPsd>>();
   for (const [nodeId, target] of targets) {
     const key = targetKey(target);
-    if (!reads.has(key)) reads.set(key, readComponentPsd(target));
+    if (!reads.has(key)) reads.set(key, read(target));
     try {
       const row = await reads.get(key);
       if (row) results.set(nodeId, row);
@@ -58,7 +58,7 @@ export async function loadComponentPsds(targets: ReadonlyMap<string, ComponentPs
   return { results, errors };
 }
 
-export async function prepareComponentPsdGeneration(document: GameFlowDocument, sources: CanvasSources, composition: CanvasComposition) {
+export async function prepareComponentPsdGeneration(document: GameFlowDocument, sources: CanvasSources, composition: CanvasComposition, read = readComponentPsd) {
   const outputs: ComponentPsdOutput[] = [];
   const checks: ComponentPsdCheck[] = [];
   const generated = new Map<string, ComponentPsd>();
@@ -72,7 +72,7 @@ export async function prepareComponentPsdGeneration(document: GameFlowDocument, 
       if (ancestors.has(key)) throw new Error("检测到循环画布引用。");
       let source = generated.get(key);
       if (!source) {
-        const existing = await readComponentPsd(target, "generate");
+        const existing = await read(target, "generate");
         if (existing) {
           source = existing.source;
           checks.push(existing.check);

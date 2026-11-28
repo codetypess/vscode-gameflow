@@ -33,6 +33,17 @@
 
 Agent 生成的 `*.gameflow.json` 可直接用原型工作台打开并继续编辑。[公会物资征集示例](.agents/skills/gameflow-prototype-design/references/guild-supplies.gameflow.json)包含可复用的列表项画板、互斥筛选、征集进度条和数量滑块。
 
+## 用 AI 生成和同步产物
+
+仓库内可以直接对 AI 说「给大厅画板生成并绑定 PSD，再导出预制体」。产物技能列出了菜单操作、对应命令和参数。命令行读取已经保存的画布。[GameFlow 产物技能清单](.agents/skills/gameflow-artifacts/SKILL.md)
+
+源码构建后运行 `node dist/gameflow.js --help` 查看命令。在其他策划项目中，安装带 CLI 的 VSIX 后，可从项目目录执行以下 PowerShell 命令安装技能。
+
+```powershell
+$pluginDir = code --locate-extension codetypess.vscode-gameflow
+node (Join-Path $pluginDir 'dist/gameflow.js') skill-install --project .
+```
+
 ## PSD 预览和切图
 
 PSD 画布使用 ag-psd 读取文件保存的整页合成图。在 VS Code 的「PSD 切图」中勾选一个组，会将组内可见图层合成一张切图。需要组外内容时，在「切图属性 → 合成来源 → 加入图层」中选择。例如，`sample/6.psd` 的「组 1651」是按钮底图，「前往领取」可以单独加入。

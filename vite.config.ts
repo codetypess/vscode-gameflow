@@ -10,8 +10,9 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
     rollupOptions: {
+      input: { index: "webview/index.html", artifacts: "webview/artifacts.html" },
       output: {
-        entryFileNames: "assets/index.js",
+        entryFileNames: "assets/[name].js",
         assetFileNames: "assets/[name][extname]"
       }
     }
