@@ -327,7 +327,7 @@ module.exports = { fixture };
 test("GameFlow package excludes debug traces, credentials and unrelated dist artifacts", async () => {
   const root = path.resolve(__dirname, "../..");
   const files = await require("@vscode/vsce").listFiles({ cwd: root, dependencies: false });
-  const allowed = /^(package\.json|README\.md|LICENSE|schemas\/[^/]+\.json|dist\/extension\.js|dist\/webview\/.*)$/;
+  const allowed = /^(package\.json|README\.md|LICENSE|schemas\/[^/]+\.json|dist\/extension\.js|dist\/webview\/.*|dist\/photocraft\/win32-x64\/(?:photocraft-cli\.exe|LICENSE-(?:APACHE|MIT)|NOTICE|ATTRIBUTION\.md|OFL-[\w-]+\.txt))$/;
   assert.ok(files.length >= 6);
   for (const file of files) assert.match(file.replaceAll("\\", "/"), allowed, `Unintended package entry: ${file}`);
   assert.ok(files.some((file) => file.replaceAll("\\", "/") === "dist/extension.js"));

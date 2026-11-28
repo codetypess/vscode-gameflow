@@ -2,7 +2,7 @@
   "name": "vscode-gameflow",
   "displayName": "原型工作台",
   "description": "在 VS Code 中分析策划需求并组织游戏 UI 页面画布。",
-  "version": "0.1.16",
+  "version": "0.1.19",
   "publisher": "codetypess",
   "license": "MIT",
   "engines": {
@@ -42,7 +42,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "PhotoCraft CLI 可执行文件的绝对路径。留空时自动查找 Windows 的 PhotoCraft 安装目录及 PATH。用于复杂 PSD 图层和分组切图。"
+          "description": "用于复杂 PSD 切图和可见性预览。留空时 Windows x64 扩展宿主优先使用插件内置的 PhotoCraft CLI，其余情况查找本机安装。填写绝对路径可指定其他版本。"
         }
       }
     },
@@ -156,7 +156,7 @@
     ]
   },
   "scripts": {
-    "vscode:prepublish": "npm run build",
+    "vscode:prepublish": "npm run build && node scripts/prepare-photocraft.cjs",
     "check": "tsc --noEmit && tsc --project tsconfig.webview.json --noEmit",
     "test": "node test/run-tests.cjs",
     "test:instance-host": "node test/run-instance-host.cjs",

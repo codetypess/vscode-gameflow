@@ -1,4 +1,4 @@
-# Ship only the extension runtime and its bundled webview.
+# Ship the extension runtime, webview and licensed PhotoCraft CLI.
 **
 !package.json
 !README.md
@@ -6,3 +6,8 @@
 !schemas/**
 !dist/extension.js
 !dist/webview/**
+!dist/photocraft/win32-x64/photocraft-cli.exe
+!dist/photocraft/win32-x64/LICENSE-*
+!dist/photocraft/win32-x64/NOTICE
+!dist/photocraft/win32-x64/ATTRIBUTION.md
+!dist/photocraft/win32-x64/OFL-*.txt

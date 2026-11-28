@@ -92,6 +92,10 @@ function togglePreviewLayers(bytes: Uint8Array, keys: number[]) {
 const run = promisify(execFile);
 function defaultExecutable() {
   if (process.platform === "win32") {
+    if (process.arch === "x64") {
+      const bundled = join(__dirname, "photocraft", "win32-x64", "photocraft-cli.exe");
+      if (existsSync(bundled)) return bundled;
+    }
     for (const root of [process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "Programs"), process.env.ProgramFiles]) {
       if (!root) continue;
       const path = join(root, "ArtCraft", "PhotoCraft", "photocraft-cli.exe");
