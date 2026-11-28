@@ -1188,7 +1188,8 @@
             "height": 480
           },
           "exportEnabled": false,
-          "parentId": "at569vuw"
+          "parentId": "at569vuw",
+          "hidden": false
         },
         {
           "id": "cj5v73b3",

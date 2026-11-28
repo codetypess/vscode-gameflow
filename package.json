@@ -108,8 +108,14 @@
         }
       ],
       "commandPalette": [
-        { "command": "gameflow.editAsJson", "when": "false" },
-        { "command": "gameflow.editAsPrototype", "when": "false" }
+        {
+          "command": "gameflow.editAsJson",
+          "when": "false"
+        },
+        {
+          "command": "gameflow.editAsPrototype",
+          "when": "false"
+        }
       ],
       "explorer/context": [
         {
