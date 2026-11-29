@@ -302,7 +302,7 @@ async function verifyWorkbench(browser, url, bytes, result, renderPhotoCraft, bu
   await page.waitForFunction(matchesExport, result.expectedCanvas);
   assert.equal(await canvas.getAttribute("data-resource-path"), result.path);
   await page.evaluate(() => window.openSliceDraft("file:///copy/6.psd"));
-  await page.locator(".psd-workspace .psd-document-row").first().waitFor({ state: "attached" });
+  await page.locator(".psd-workspace .psd-layer-tree").first().waitFor({ state: "attached" });
   assert.equal(await canvas.evaluate(element => element.toDataURL()), result.expectedCanvas, "a different PSD file with the same hash cannot replace page art");
   await page.evaluate(() => window.openSliceDraft("file:///sample/6.psd"));
   await page.waitForFunction(expected => {

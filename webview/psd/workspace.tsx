@@ -1,5 +1,5 @@
 import { DialogHeading } from "../components/dialog-heading";
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { AlertTriangle, Box, Check, ChevronDown, ChevronRight, Crop, Download, Ellipsis, Eye, EyeOff, FileImage, FolderOpen, Grid3X3, ImageIcon, Images, Layers3, MousePointerClick, Redo2, Save, Scissors, Share2, SquareDashed, Type, Undo2, X } from "lucide-react";
@@ -28,6 +28,7 @@ import { resourceExport } from "./export";
 import { discardBrowserDraft, markBrowserConfigSaved, restoreBrowserDraft, saveBrowserDraft } from "./browser-draft";
 import { useToolbarChoice } from "../lib/use-toolbar-choice";
 import { consumeHistoryShortcut } from "../lib/history-shortcut";
+import { revealLayerRow, useStickyLayerLevels } from "../lib/layer-tree-scroll";
 import "./workspace.css";
 
 export type WorkspaceMode = "prototype" | "merge" | "slice";
@@ -48,23 +49,32 @@ function treeOrder<T>(layers: T[], bottomFirst: boolean) {
   return bottomFirst ? [...layers].reverse() : layers;
 }
 
-function EmbeddedLayerRow({ layer, depth, bottomFirst }: { layer: PsdEmbeddedLayer; depth: number; bottomFirst: boolean }) {
+function EmbeddedLayerRow({ layer, depth, bottomFirst, stickyLevels }: { layer: PsdEmbeddedLayer; depth: number; bottomFirst: boolean; stickyLevels: number }) {
   const [collapsed, setCollapsed] = useState(false);
+  const toggledRow = useRef<HTMLElement | null>(null);
   const expandable = layer.children.length > 0;
+  const sticky = expandable && !collapsed && depth < stickyLevels;
   const Icon = embeddedIcons[layer.kind];
-  return <div role="none">
-    <div className="psd-tree-row psd-tree-embedded" role="treeitem" aria-expanded={expandable ? !collapsed : undefined} style={{ paddingLeft: 6 + depth * 10 }}>
+  useLayoutEffect(() => {
+    if (toggledRow.current) revealLayerRow(toggledRow.current);
+    toggledRow.current = null;
+  }, [collapsed]);
+  return <div role="none" className="layer-branch">
+    <div className={cn("psd-tree-row psd-tree-embedded", sticky && "layer-sticky")} role="treeitem" aria-expanded={expandable ? !collapsed : undefined}
+      style={{ paddingLeft: 6 + depth * 10, "--layer-depth": sticky ? depth : undefined } as CSSProperties}>
       {expandable ? <button className="psd-tree-expander" aria-label={(collapsed ? "展开" : "折叠") + layer.name}
-        onClick={() => setCollapsed(value => !value)}>{collapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}</button> : <span className="psd-tree-spacer" />}
+        onClick={event => { if (sticky) toggledRow.current = event.currentTarget.parentElement; setCollapsed(value => !value); }}>{collapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}</button> : <span className="psd-tree-spacer" />}
       <div className="psd-tree-label" title={layer.name}><Icon size={13} aria-hidden="true" /><span>{layer.name}</span></div>
     </div>
-    {expandable && !collapsed && <div role="group">{treeOrder(layer.children, bottomFirst).map(child => <EmbeddedLayerRow key={child.key} layer={child} depth={depth + 1} bottomFirst={bottomFirst} />)}</div>}
+    {expandable && !collapsed && <div role="group">{treeOrder(layer.children, bottomFirst).map(child => <EmbeddedLayerRow key={child.key} layer={child} depth={depth + 1} bottomFirst={bottomFirst} stickyLevels={stickyLevels} />)}</div>}
   </div>;
 }
 
-function Tree({ asset, selected, onSelect, checked, toggle, toggleVisibility, owners, individual = false, bottomFirst = false, reveal = 0, issues = [] }: { owners?: ReadonlyMap<number, PsdLayer>; toggleVisibility?: (key: number) => void; individual?: boolean; bottomFirst?: boolean; asset: PsdAsset; selected: number | null; onSelect: (key: number) => void; checked?: (layer: PsdLayer) => boolean; toggle?: (layer: PsdLayer, value: boolean) => void; reveal?: number; issues?: ExportIssue[] }) {
+function Tree({ asset, selected, onSelect, checked, toggle, toggleVisibility, owners, individual = false, bottomFirst = false, stickyScroll = false, reveal = 0, issues = [] }: { owners?: ReadonlyMap<number, PsdLayer>; toggleVisibility?: (key: number) => void; individual?: boolean; bottomFirst?: boolean; stickyScroll?: boolean; asset: PsdAsset; selected: number | null; onSelect: (key: number) => void; checked?: (layer: PsdLayer) => boolean; toggle?: (layer: PsdLayer, value: boolean) => void; reveal?: number; issues?: ExportIssue[] }) {
   const [collapsed, setCollapsed] = useState(new Set<number>());
   const container = useRef<HTMLDivElement>(null);
+  const stickyLevels = useStickyLayerLevels(container, stickyScroll);
+  const toggledRow = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const ancestors = new Set<number>();
     let layer = asset.layers.find(l => l.key === selected);
@@ -73,12 +83,10 @@ function Tree({ asset, selected, onSelect, checked, toggle, toggleVisibility, ow
     }
     setCollapsed(old => [...old].some(key => ancestors.has(key)) ? new Set([...old].filter(key => !ancestors.has(key))) : old);
   }, [selected, asset.sourceHash, reveal]);
-  useEffect(() => {
-    const tree = container.current, row = tree?.querySelector<HTMLElement>(`[data-layer-key="${selected}"]`);
-    if (!tree || !row) return;
-    const bounds = tree.getBoundingClientRect(), item = row.getBoundingClientRect();
-    if (item.top < bounds.top) tree.scrollTop -= bounds.top - item.top;
-    else if (item.bottom > bounds.bottom) tree.scrollTop += item.bottom - bounds.bottom;
+  useLayoutEffect(() => {
+    const row = toggledRow.current ?? container.current?.querySelector<HTMLElement>(`[data-layer-key="${selected}"]`);
+    if (row) revealLayerRow(row);
+    toggledRow.current = null;
   }, [selected, collapsed, reveal]);
   const duplicates = identityProblems(asset);
   const orderedLayers = treeOrder(asset.layers, bottomFirst);
@@ -94,8 +102,12 @@ function Tree({ asset, selected, onSelect, checked, toggle, toggleVisibility, ow
     const expandable = l.group || contents.length > 0;
     const Icon = l.smartObject ? Box : l.group ? Layers3 : l.text ? Type : ImageIcon;
     const expanded = expandable && !collapsed.has(l.key);
-    return <div role="none" key={l.key}><div data-layer-key={l.key} className={cn("psd-tree-row", selected === l.key && "is-selected")} role="treeitem" aria-selected={selected === l.key} aria-expanded={expandable ? expanded : undefined} style={{ paddingLeft: 6 + depth * 10 }}>
-      {expandable ? <button className="psd-tree-expander" aria-label={(expanded ? "折叠" : "展开") + l.name} onClick={() => setCollapsed(old => { const next = new Set(old); if (next.has(l.key)) next.delete(l.key); else next.add(l.key); return next; })}>{expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button> : <span className="psd-tree-spacer" />}
+    const sticky = expanded && depth < stickyLevels;
+    return <div role="none" className="layer-branch" key={l.key}><div data-layer-key={l.key} className={cn("psd-tree-row", sticky && "layer-sticky", selected === l.key && "is-selected")} role="treeitem" aria-selected={selected === l.key} aria-expanded={expandable ? expanded : undefined} style={{ paddingLeft: 6 + depth * 10, "--layer-depth": sticky ? depth : undefined } as CSSProperties}>
+      {expandable ? <button className="psd-tree-expander" aria-label={(expanded ? "折叠" : "展开") + l.name} onClick={event => {
+        if (sticky) toggledRow.current = event.currentTarget.parentElement;
+        setCollapsed(old => { const next = new Set(old); if (next.has(l.key)) next.delete(l.key); else next.add(l.key); return next; });
+      }}>{expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button> : <span className="psd-tree-spacer" />}
       {toggle && checked ? <input type="checkbox" aria-label={`选择${l.name}（${l.nativeId ?? l.key}）`} checked={children.length > 0 && count === children.length} ref={el => { if (el) el.indeterminate = mixed; }} disabled={!children.length || warning || (!l.group && (individual ? !l.image && !needsPhotoCraft(l, true) : !!l.limitation || !l.image))} onChange={e => toggle(l, e.target.checked)} /> : null}
       <button className="psd-tree-label" onClick={() => onSelect(l.key)} title={`${l.name} · ${l.metadata.layerId}${warning ? " · ID 重复" : ""}${conflictText ? `\n${conflictText}` : ""}`}><Icon size={13} aria-hidden="true" /><span>{l.name}</span>{!l.group && l.config.enabled && l.config.shared ? <span className="psd-shared-marker" role="img" aria-label={`${l.name}：共享导出`} title="共享导出"><Share2 size={12} aria-hidden="true" /></span> : null}{conflicts.length ? <span className="psd-conflict-marker" role="img" aria-label={`${l.name}：导出冲突`} title={conflictText}><AlertTriangle size={13} aria-hidden="true" /></span> : warning ? <AlertTriangle size={12} className="psd-warning" /> : l.config.nineGrid ? <Grid3X3 size={12} /> : null}</button>
       {owners?.get(l.key)?.key === l.key && (
@@ -107,9 +119,14 @@ function Tree({ asset, selected, onSelect, checked, toggle, toggleVisibility, ow
         {l.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
       </button>}
     </div>{expanded && (l.group ? <div role="group">{render(l.key, depth + 1, l.hidden)}</div>
-      : <div role="group" aria-label="智能对象内容（只读）">{treeOrder(contents, bottomFirst).map(child => <EmbeddedLayerRow key={child.key} layer={child} depth={depth + 1} bottomFirst={bottomFirst} />)}</div>)}</div>;
+      : <div role="group" aria-label="智能对象内容（只读）">{treeOrder(contents, bottomFirst).map(child => <EmbeddedLayerRow key={child.key} layer={child} depth={depth + 1} bottomFirst={bottomFirst} stickyLevels={stickyLevels} />)}</div>)}</div>;
   });
-  return <ScrollArea className="psd-layer-scroll" label={`${asset.name} 图层内容`} viewportRef={container}><div className="psd-layer-tree" role="tree" aria-label={`${asset.name} 图层树`}>{render(null, 0)}</div></ScrollArea>;
+  return <ScrollArea className={cn("psd-layer-scroll", stickyScroll && "sticky-layer-scroll")} label={`${asset.name} 图层内容`} viewportRef={container}>
+    <div className="psd-layer-tree" role="tree" aria-label={`${asset.name} 图层树`} onFocus={stickyScroll ? event => {
+      const row = event.target.closest<HTMLElement>('[role="treeitem"]');
+      if (row) revealLayerRow(row);
+    } : undefined}>{render(null, 0)}</div>
+  </ScrollArea>;
 }
 
 function PsdPreview({ asset, selected, children }: { asset: PsdAsset; selected?: PsdLayer | null; children?: ReactNode }) {
@@ -332,11 +349,12 @@ export function PsdWorkspace({ mode, active, binding, documentActions, settings,
       {binding?.error ? <div className="psd-config-notice psd-warning" role="alert">{binding.error}<Button size="sm" variant="ghost" onClick={binding.retry}>重新提交修改</Button></div> : null}
       {asset ? <PsdSliceCanvas key={JSON.stringify([asset.sourceUri ?? asset.name, asset.documentId, asset.sourceHash])} asset={asset} savedWidths={settings.settings.panelWidths?.slice} selected={selected} active={active} directSelection={directSelection} showContainerOutlines={showContainerOutlines} scopeKey={scopeKey} onSelect={selectCanvasLayer} onNavigateScope={navigateScope}
         toolbar={<><Button size="icon" variant={directSelection ? "secondary" : "ghost"} className={cn("psd-toolbar-action", directSelection && "tool-active")} aria-label="直选模式" aria-pressed={directSelection} title="直选模式" onClick={() => setDirectSelection(!directSelection)}><MousePointerClick size={19} /></Button><Button size="icon" variant={showContainerOutlines ? "secondary" : "ghost"} className={cn("psd-toolbar-action", showContainerOutlines && "tool-active")} aria-label="虚线框" aria-pressed={showContainerOutlines} title="虚线框" onClick={() => setShowContainerOutlines(!showContainerOutlines)}><SquareDashed size={19} /></Button><Separator orientation="vertical" /><Button size="icon" variant="ghost" className="psd-toolbar-action" aria-label="导出" disabled={busy || !!binding?.pending || !!exportPending || !!exportIssues.length || !!atlasInputError || !enabledSliceLayers(asset).length} title="导出标记的切图" onClick={() => void exportResources()}><Download size={15} /></Button><Separator orientation="vertical" /><Button size="icon" variant="ghost" className="psd-toolbar-action" aria-label="在文件管理器中打开" disabled={busy || settings.busy || isBrowserPreview || !settings.settings.resourceDirectory} title={isBrowserPreview ? "仅 VS Code 支持在文件管理器中打开" : settings.settings.resourceDirectory ? `在文件管理器中打开 ${settings.settings.resourceDirectory}` : "请先设置资源导出根目录"} onClick={() => void revealResources()}><FolderOpen size={15} /></Button></>}
-        tree={(preview, toggleVisibility) => <><div className="floating-heading"><Layers3 size={14} /><strong>图层</strong><span>{preview.layers.length}</span></div>
-          <button type="button" className={cn("psd-tree-label psd-document-row", !selected && scopeKey === null && "is-selected")} aria-pressed={!selected && scopeKey === null} title={asset.name} onClick={() => navigateScope(null)}>
-            <FileImage size={13} /><span>{asset.name}</span>
-          </button>
-          <div className="psd-hint">勾选需要切图的图层{allExportIssues.length ? <span className="psd-warning" role="status"> · {allExportIssues.length} 项导出冲突</span> : null}</div><Tree bottomFirst individual={nativeSlices} asset={preview} owners={owners} toggleVisibility={toggleVisibility} selected={selectedKey} reveal={canvasSelection} issues={allExportIssues} onSelect={selectTreeLayer} checked={l => l.config.enabled} toggle={(layer, enabled) => { if (nativeSlices) { patchConfig(layer.key, { enabled }); return; } const keys = new Set(getChildren(preview, layer.key).filter(l => !l.group && l.image && !l.limitation && !duplicates.includes(l.metadata.layerId)).map(l => l.key)); change({ ...asset, layers: asset.layers.map(l => keys.has(l.key) ? { ...l, config: { ...l.config, enabled } } : l) }); }} /></>}
+        tree={(preview, toggleVisibility) => <>
+          <div className="floating-heading"><Layers3 size={14} /><strong>图层</strong><span>{preview.layers.length}</span>
+            {allExportIssues.length > 0 && <div className="psd-warning" role="status">{allExportIssues.length} 项导出冲突</div>}
+          </div>
+          <Tree bottomFirst stickyScroll individual={nativeSlices} asset={preview} owners={owners} toggleVisibility={toggleVisibility} selected={selectedKey} reveal={canvasSelection} issues={allExportIssues} onSelect={selectTreeLayer} checked={l => l.config.enabled} toggle={(layer, enabled) => { if (nativeSlices) { patchConfig(layer.key, { enabled }); return; } const keys = new Set(getChildren(preview, layer.key).filter(l => !l.group && l.image && !l.limitation && !duplicates.includes(l.metadata.layerId)).map(l => l.key)); change({ ...asset, layers: asset.layers.map(l => keys.has(l.key) ? { ...l, config: { ...l.config, enabled } } : l) }); }} />
+        </>}
         properties={<><div className="floating-heading"><Scissors size={14} /><strong>{selected ? "切图属性" : "文档配置"}</strong></div><ScrollArea className="psd-properties-scroll" label="切图属性内容"><div className="psd-properties-content">
           <section className="psd-property-section" aria-label="文档配置" hidden={!!selected}>
           <label className="psd-property"><span>图集名</span><AtlasNameInput key={asset.sourceHash + asset.documentId} name={asset.name} value={asset.atlasName} disabled={busy} onErrorChange={setAtlasInputError} onChange={atlasName => change({ ...asset, atlasName })} /></label>

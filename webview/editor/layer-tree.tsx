@@ -14,6 +14,7 @@ import { LayerMenu, type LayerMenuTarget } from "./layer-menu";
 import { LayerRoot, LayerRow, NodeIcon } from "./layer-row";
 import { canInsertChildren, isListContent, pageRootType } from "../../shared/ui-components";
 import { searchLayers } from "../lib/layer-search";
+import { revealLayerRow, useStickyLayerLevels } from "../lib/layer-tree-scroll";
 
 export { NodeIcon } from "./layer-row";
 
@@ -22,27 +23,6 @@ export function componentLayerRoot(page: GameFlowPage) {
 }
 
 interface TreeDrag { id: string; pointerId: number; x: number; y: number; active: boolean; drop: LayerDrop | null }
-
-function revealLayerRow(viewport: HTMLDivElement, row: HTMLElement) {
-  const viewportTop = viewport.getBoundingClientRect().top + viewport.clientTop;
-  const viewportBottom = viewportTop + viewport.clientHeight;
-  const bounds = row.getBoundingClientRect();
-  let visibleTop = viewportTop;
-  let ancestorHeight = 0;
-  // A sticky row stays inside its branch, so only this row's own ancestors can cover it.
-  for (let branch = row.parentElement?.parentElement?.closest(".layer-branch"); branch; branch = branch.parentElement?.closest(".layer-branch")) {
-    const parentRow = branch.firstElementChild;
-    if (!parentRow?.classList.contains("layer-sticky")) continue;
-    const parentBounds = parentRow.getBoundingClientRect();
-    visibleTop = Math.max(visibleTop, parentBounds.bottom);
-    ancestorHeight += parentBounds.height;
-  }
-  if (bounds.top < visibleTop - 0.5 && row.parentElement) {
-    viewport.scrollTop += row.parentElement.getBoundingClientRect().top - viewportTop - ancestorHeight;
-  } else if (bounds.bottom > viewportBottom + 0.5) {
-    viewport.scrollTop += bounds.bottom - viewportBottom;
-  }
-}
 
 export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSelect, onPatch, onBack, onAdd, onDelete, onMove, panelRef, panelStyle, resizeHandles, hasClipboard, onCopy, onPaste, onDuplicate, onConvert, onSaveToCanvas, onOpenSource, onUnbind, composition, onRepair, onCopyOrphan }: {
   onUnbind?: (id: string, recursive: boolean) => void;
@@ -75,7 +55,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
   const renameCancelled = useRef(false);
   const panel = useRef<HTMLElement | null>(null);
   const treeViewport = useRef<HTMLDivElement | null>(null);
-  const [stickyLevels, setStickyLevels] = useState(0);
+  const stickyLevels = useStickyLayerLevels(treeViewport);
   const toggledRow = useRef<string | null>(null);
   const revealed = useRef(reveal);
   const attachPanel = useCallback((element: HTMLElement | null) => { panel.current = element; panelRef?.(element); }, [panelRef]);
@@ -98,25 +78,10 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
     if (tree) tree.scrollTop = 0;
   };
   const clearSearch = () => { changeQuery(""); searchInput.current?.focus(); };
-  useLayoutEffect(() => {
-    const tree = treeViewport.current;
-    const root = panel.current?.querySelector(".tree-root");
-    if (!tree || !root) return;
-    const updateStickyLevels = () => {
-      const rowHeight = root.getBoundingClientRect().height;
-      setStickyLevels(rowHeight ? Math.min(3, Math.floor(tree.clientHeight / (rowHeight * 2))) : 0);
-    };
-    const observer = new ResizeObserver(updateStickyLevels);
-    observer.observe(tree);
-    observer.observe(root);
-    updateStickyLevels();
-    return () => observer.disconnect();
-  }, []);
   const revealRow = (id: string) => {
-    const tree = treeViewport.current;
-    const row = tree?.querySelector<HTMLElement>(`[data-layer-id="${CSS.escape(id)}"]`);
-    if (!tree || !row) return false;
-    revealLayerRow(tree, row);
+    const row = treeViewport.current?.querySelector<HTMLElement>(`[data-layer-id="${CSS.escape(id)}"]`);
+    if (!row) return false;
+    revealLayerRow(row);
     return true;
   };
   useLayoutEffect(() => {
@@ -230,7 +195,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
         style={sticky ? { "--layer-depth": depth } as CSSProperties : undefined}
         className={cn(filtering && matches.has(node.id) && "layer-search-match", inheritedFlag(page, node, "hidden") && "is-muted",
           sticky && "layer-sticky", exportExcluded && "is-export-excluded", dragging === node.id && "layer-drag-source", dropClass(node.id))}
-        onFocus={(event) => { if (treeViewport.current) revealLayerRow(treeViewport.current, event.currentTarget); }}
+        onFocus={(event) => revealLayerRow(event.currentTarget)}
         onContextMenu={(event) => openMenu(event, node.id)}>
         {renaming?.id === node.id ? <input ref={renameInput} className="layer-rename" aria-label="节点名称" value={renaming.value}
           onChange={(event) => setRenaming({ id: node.id, value: event.target.value })} onBlur={finishRename}
@@ -268,7 +233,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
     </div>
     <LayerRoot name={page.name} rootType={pageRootType(page)} data-layer-root className={cn((componentRoot ? selectedId===componentRoot.id : !selectedId && !scopeId) && "is-selected", dropClass())} aria-haspopup="menu" onContextMenu={(event) => openMenu(event, null)}
       onPointerDown={(event) => { if (event.button === 0) { event.preventDefault(); panel.current?.focus({ preventScroll: true }); } }} onClick={() => onSelect(componentRoot?.id ?? null)} />
-    <ScrollArea className="layer-tree-scroll" label="图层内容" viewportRef={treeViewport}><div role="tree" aria-multiselectable="true" aria-label={page.name} data-layer-root className="layer-tree" onContextMenu={(event) => openMenu(event, null)}>{branch(componentRoot?.id, 0)}{filtering && matches.size===Number(!!componentRoot && matches.has(componentRoot.id)) ? <p className="empty-layers" role="status">没有匹配的图层</p> : page.nodes.length===Number(!!componentRoot) ? <p className="empty-layers">当前页面暂无节点</p> : null}
+    <ScrollArea className="layer-tree-scroll sticky-layer-scroll" label="图层内容" viewportRef={treeViewport}><div role="tree" aria-multiselectable="true" aria-label={page.name} data-layer-root className="layer-tree" onContextMenu={(event) => openMenu(event, null)}>{branch(componentRoot?.id, 0)}{filtering && matches.size===Number(!!componentRoot && matches.has(componentRoot.id)) ? <p className="empty-layers" role="status">没有匹配的图层</p> : page.nodes.length===Number(!!componentRoot) ? <p className="empty-layers">当前页面暂无节点</p> : null}
       <div className={cn("tree-root-drop", drop && !drop.targetId && "layer-drop-inside")} data-layer-root>{dragging ? "移到页面根节点" : ""}</div>
     </div></ScrollArea>
     {filtering ? <div className="layer-footer">搜索中 · 清除搜索后可拖动排序</div> : null}

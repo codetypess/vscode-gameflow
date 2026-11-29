@@ -1,6 +1,92 @@
 const assert = require("node:assert/strict");
+const { writePsdBuffer } = require("ag-psd");
 const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
 const sample = require("../sample/ui-components.gameflow.json");
+
+async function checkPsdStickyScroll(page, url) {
+  const width = 200, height = 160;
+  const pixels = (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4).fill(255) });
+  const image = (name, left = 2, top = 2) => ({ name, left, top, imageData: pixels(10, 10) });
+  const bytes = writePsdBuffer({ width, height, imageData: pixels(width, height), children: [
+    { name: "Outer", children: [{ name: "Middle", children: [
+      { name: "Inner", children: [image("First"), image("Target", 45, 28), image("Last")] }, image("Sibling")
+    ] }] },
+    ...Array.from({ length: 24 }, (_, index) => image(`Other ${index}`))
+  ] }, { generateThumbnail: false });
+  await page.goto(url);
+  await page.getByRole("button", { name: "工作台模式：原型" }).click();
+  await page.getByRole("menuitem", { name: "PSD 切图", exact: true }).click();
+  await page.getByLabel("打开切图 PSD", { exact: true }).setInputFiles({ name: "sticky.psd", mimeType: "image/vnd.adobe.photoshop", buffer: bytes });
+
+  const viewport = page.getByRole("region", { name: "sticky.psd 图层内容" });
+  const row = name => viewport.getByRole("button", { name, exact: true }).locator("..");
+  const rowHeight = (await row("Outer").boundingBox()).height;
+  const scrollToRow = (name, offset) => row(name).evaluate((element, offset) => {
+    const viewport = element.closest(".ui-scroll-area-viewport");
+    viewport.scrollTop += element.parentElement.getBoundingClientRect().top - viewport.getBoundingClientRect().top - offset;
+  }, offset);
+  const rowAt = offset => viewport.evaluate((element, offset) => {
+    const rect = element.getBoundingClientRect();
+    return document.elementFromPoint(rect.left + rect.width / 2, rect.top + offset)
+      ?.closest('[role="treeitem"]')?.querySelector(".psd-tree-label span")?.textContent;
+  }, offset);
+
+  await scrollToRow("Inner", rowHeight);
+  for (const [index, name] of ["Outer", "Middle", "Inner"].entries()) {
+    assert.equal(await rowAt((index + 0.5) * rowHeight), name);
+  }
+  await row("Inner").getByRole("button", { name: "Inner", exact: true }).click();
+  assert.equal(await row("Inner").getAttribute("aria-selected"), "true");
+  const checkbox = row("Inner").getByRole("checkbox");
+  await checkbox.check();
+  assert.equal(await row("Target").getByRole("checkbox").isChecked(), true);
+  await checkbox.uncheck();
+  const visibility = row("Inner").getByRole("button", { name: /^图层可见性：Inner/ });
+  await visibility.click();
+  assert.equal(await visibility.getAttribute("aria-pressed"), "false");
+  await visibility.click();
+  assert.equal(await visibility.getAttribute("aria-pressed"), "true");
+
+  const clipped = rowHeight * 2 + 8, firstVisibleCenter = rowHeight * 3 + 12;
+  await scrollToRow("Target", clipped);
+  assert.equal(await rowAt(clipped + 4), "Inner");
+  await row("Target").getByRole("button", { name: "Target", exact: true }).evaluate(element => element.focus({ preventScroll: true }));
+  assert.equal(await rowAt(firstVisibleCenter), "Target");
+
+  await scrollToRow("Target", clipped);
+  const preview = page.getByRole("region", { name: "PSD 画布", exact: true }).locator(":scope > .psd-page-preview");
+  const previewBounds = await preview.boundingBox();
+  await preview.click({ position: { x: previewBounds.width * 50 / width, y: previewBounds.height * 33 / height } });
+  await viewport.locator('[role="treeitem"][aria-selected="true"]').filter({ has: page.getByRole("button", { name: "Target", exact: true }) }).waitFor();
+  assert.equal(await rowAt(firstVisibleCenter), "Target");
+
+  await scrollToRow("Sibling", rowHeight * 2 + 10);
+  assert.equal(await rowAt(rowHeight * 2 + 5), "Inner");
+  assert.equal(await rowAt(rowHeight * 2 + 18), "Sibling");
+  await scrollToRow("Inner", rowHeight);
+  await row("Inner").getByRole("button", { name: "折叠Inner", exact: true }).click();
+  assert.equal(await row("Inner").getAttribute("aria-expanded"), "false");
+  assert.equal(await rowAt(rowHeight * 2 + 12), "Inner");
+
+  await row("Inner").getByRole("button", { name: "展开Inner", exact: true }).click();
+  await page.setViewportSize({ width: 1100, height: 300 });
+  await page.waitForFunction(() => {
+    const viewport = document.querySelector(".psd-tree-panel .ui-scroll-area-viewport");
+    const height = viewport.querySelector(".psd-tree-row").getBoundingClientRect().height;
+    const limit = Math.floor(viewport.clientHeight / (height * 2));
+    return limit < 3 && viewport.querySelectorAll(".layer-sticky").length === limit;
+  });
+  console.log("PASS PSD slice sticky stacks, branch handoff, selection, focus reveal, checkboxes, visibility, collapse and short viewport");
+
+  await page.getByRole("button", { name: "工作台模式：PSD 切图", exact: true }).click();
+  await page.getByRole("menuitem", { name: "PSD 合并", exact: true }).click();
+  const source = page.getByRole("region", { name: "合并来源 A", exact: true });
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), source.getByRole("button", { name: "打开来源 A" }).click()]);
+  await chooser.setFiles({ name: "merge.psd", mimeType: "image/vnd.adobe.photoshop", buffer: bytes });
+  const mergeTree = source.getByRole("tree");
+  await mergeTree.getByRole("button", { name: "Outer", exact: true }).waitFor();
+  assert.equal(await mergeTree.locator(".layer-sticky").count(), 0);
+}
 
 (async () => {
   const browser = await chromium.launch({ channel: process.env.GAMEFLOW_BROWSER_CHANNEL || "msedge" });
@@ -102,6 +188,7 @@ const sample = require("../sample/ui-components.gameflow.json");
       return limit < 3 && expanded.every(row => row.classList.contains("layer-sticky") === (+row.getAttribute("aria-level") <= limit));
     });
     console.log("PASS layer sticky stacks, branch handoff, selection, focus reveal, collapse, search and narrow viewport");
+    await checkPsdStickyScroll(await browser.newPage({ viewport: { width: 1440, height: 590 } }), url.origin);
   } finally {
     await browser.close();
   }
