@@ -23,7 +23,7 @@
   --popover: var(--vscode-editorWidget-background, #252526);
   --popover-foreground: var(--vscode-editorWidget-foreground, #cccccc);
   --canvas-bg: var(--vscode-editor-background, #1f1f1f);
-  --canvas-grid: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --canvas-grid: color-mix(in srgb, var(--foreground) 18%, transparent);
   --selection: var(--vscode-focusBorder, #007fd4);
 }
 .vscode-light, .vscode-high-contrast-light { color-scheme: light; }
