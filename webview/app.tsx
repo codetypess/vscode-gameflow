@@ -21,6 +21,7 @@ import type { HostToWebviewMessage } from "../shared/protocol";
 import { COMPONENT_TOOLS } from "./editor/component-tools";
 import { Button } from "./components/ui/button";
 import { CanvasDots } from "./components/canvas-dots";
+import { CanvasZoomMenu } from "./components/canvas-zoom-menu";
 import { PrototypeIcon } from "./components/prototype-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "./components/ui/popover";
 import { Separator } from "./components/ui/separator";
@@ -698,7 +699,7 @@ export function App() {
   const selectionHeight = (selectedGeometry?.local.height ?? 0)*selectionY*visibleCamera.zoom;
   const selectionAnchor = selectedGeometry ? mapPoint(selectedGeometry.matrix, { x: (renderedNode?.transform?.anchorX ?? 0)*selectedGeometry.local.width, y: (renderedNode?.transform?.anchorY ?? 0)*selectedGeometry.local.height }) : null;
   const unlocked = renderPage && renderedNode && !inheritedFlag(renderPage, renderedNode, "locked");
-  const zoomAtCenter = (factor: number) => { const rect = viewport.current?.getBoundingClientRect(); if (!rect) return; setCamera((previous) => { const zoom = clampZoom(previous.zoom * factor), x = rect.width / 2, y = rect.height / 2; return { x: x - (x - previous.x) / previous.zoom * zoom, y: y - (y - previous.y) / previous.zoom * zoom, zoom }; }); };
+  const zoomAtCenter = (value: number, mode: "relative" | "absolute" = "relative") => { const rect = viewport.current?.getBoundingClientRect(); if (!rect) return; setCamera((previous) => { const zoom = clampZoom(mode === "absolute" ? value : previous.zoom * value), x = rect.width / 2, y = rect.height / 2; return { x: x - (x - previous.x) / previous.zoom * zoom, y: y - (y - previous.y) / previous.zoom * zoom, zoom }; }); };
   const switchResourceMode = (next: import("../shared/image-slots").ResourceMode) => {
     if (next !== resourceMode) {
       setSelectedNodeId(null); setCanvasMenu(null); gesture.current = null; setPreview(null);
@@ -910,7 +911,7 @@ export function App() {
           })}
         </div>
         <div className="canvas-top-controls" onPointerDown={event => event.stopPropagation()}>
-          <div className="canvas-zoom floating-panel"><IconTool label="缩小" onClick={() => zoomAtCenter(1 / 1.2)}><Minus size={14} /></IconTool><span>{Math.round(camera.zoom * 100)}%</span><IconTool label="放大" onClick={() => zoomAtCenter(1.2)}><Plus size={14} /></IconTool><Separator orientation="vertical" /><IconTool label="适应画布" onClick={() => fit(editingId && page ? [page] : canvasDocument.pages, !!editingId)}><Focus size={16} /></IconTool></div>
+          <div className="canvas-zoom floating-panel"><IconTool label="缩小" onClick={() => zoomAtCenter(1 / 1.2)}><Minus size={14} /></IconTool><CanvasZoomMenu zoom={camera.zoom} onZoomChange={value => zoomAtCenter(value, "absolute")} /><IconTool label="放大" onClick={() => zoomAtCenter(1.2)}><Plus size={14} /></IconTool><Separator orientation="vertical" /><IconTool label="适应画布" onClick={() => fit(editingId && page ? [page] : canvasDocument.pages, !!editingId)}><Focus size={16} /></IconTool></div>
           {editingId && page ? <nav className="canvas-scope-nav floating-panel" aria-label="编辑层级导航">
             <button type="button" title={`返回页面层：${page.name}`} aria-current={!scopeId ? "location" : undefined} onClick={() => navigateScope(null)}><LayoutPanelTop size={14} /><span>{page.name}</span></button>
             {scopePath.map((node, index) => <span className="canvas-scope-step" key={node.id}><ChevronRight size={12} aria-hidden="true" /><button type="button" title={`编辑 ${node.name} 的子节点 · ${COMPONENTS[node.type].laya}`} aria-current={index === scopePath.length - 1 ? "location" : undefined} onClick={() => navigateScope(node.id)}><NodeIcon type={node.type} /><span>{node.name}</span></button></span>)}

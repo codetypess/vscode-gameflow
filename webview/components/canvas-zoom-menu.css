@@ -1,0 +1,4 @@
+.canvas-zoom .canvas-zoom-percentage { width: 38px; height: 26px; padding: 0; border-radius: 3px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.layer-context-menu.canvas-zoom-menu { width: 120px; }
+.canvas-zoom-menu [role=menuitemradio] { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 27px; padding: 4px 8px; border-radius: 2px; outline: none; user-select: none; }
+.canvas-zoom-menu [role=menuitemradio][data-highlighted] { background: var(--vscode-menu-selectionBackground, #04395e); color: var(--vscode-menu-selectionForeground, #ffffff); }

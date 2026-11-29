@@ -24,7 +24,6 @@
 .psd-follow-panel { position: absolute; z-index: 5; display: flex; flex-direction: column; overflow: hidden; min-height: 0; touch-action: auto; user-select: auto; }
 .psd-follow-panel > .psd-hint { flex-shrink: 0; }
 .psd-canvas-controls { touch-action: auto; }
-.psd-canvas-controls .psd-zoom-percentage { width: 38px; height: 26px; padding: 0; border-radius: 3px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .psd-export-toolbar { max-width: calc(100% - 24px); }
 .psd-export-toolbar .psd-toolbar-action { width: 32px; height: 32px; flex-shrink: 0; padding: 0; }
 .psd-tree-panel > .psd-hint { padding: 8px 12px 3px; }

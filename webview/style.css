@@ -424,7 +424,7 @@ label.dialog-body > input { margin-top: 0; }
 .insert-menu button:disabled { opacity: 0.35; }
 .insert-menu button span { flex: 1; }.insert-menu kbd { font-family: inherit; color: var(--muted-foreground); }
 .canvas-zoom { display: flex; flex-shrink: 0; align-items: center; }
-.canvas-zoom .toolbar-button { width: 25px; height: 26px; }.canvas-zoom > span { width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+.canvas-zoom .toolbar-button { width: 25px; height: 26px; }
 .editor-notice { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); max-width: 70%; z-index: 50; padding: 10px 16px; border: 1px solid var(--border); background: var(--popover); box-shadow: 0 3px 12px #0005; white-space: pre-wrap; }
 .empty-canvas, .loading-state { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); color: var(--muted-foreground); }
 .empty-canvas { display: flex; flex-direction: column; align-items: center; gap: 12px; }.empty-canvas strong { font-size: 1.23em; color: var(--foreground); }.empty-canvas p { margin: 0 0 8px; }.empty-canvas button { gap: 6px; }

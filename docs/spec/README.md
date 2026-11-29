@@ -34,6 +34,8 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 ## Active Work Items
 
+- [canvas-zoom-presets.md](canvas-zoom-presets.md) — Done：原型与 PSD 切图点击百分比选择常用缩放比例；构建和浏览器验证通过，433 项共享测试通过，1 项既有导出测试失败已对照原版确认。
+
 - [内置图片资源窗口尺寸](builtin-image-picker-size.md) — Done：默认放大、四边四角缩放，并在本机恢复上次尺寸；构建、窗口专项与两个同步窗回归通过。
 
 - [GameFlow 项目文件](gameflow-workspace.md) — 创建与打开项目，使用项目文件的相对路径共享导出根目录。

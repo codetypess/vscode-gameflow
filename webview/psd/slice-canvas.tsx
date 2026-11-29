@@ -5,6 +5,7 @@ import { isCompositeGroup, sliceLayers, sliceRegion } from "../../shared/psd-met
 import { Button } from "../components/ui/button";
 import { Separator } from "../components/ui/separator";
 import { CanvasDots } from "../components/canvas-dots";
+import { CanvasZoomMenu } from "../components/canvas-zoom-menu";
 import { usePanelWidths } from "../components/canvas-panel-resize";
 import { fitPsdCamera, placePsdPanels, zoomPsdCamera, type CanvasSize, type PsdCamera } from "./canvas-layout";
 import type { PanelWidths } from "../../shared/panel-width";
@@ -128,7 +129,7 @@ export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, o
       }
     });
   };
-  const zoom = (factor: number | "actual") => { selectionRequest.current++; setView(old => ({ ...old, camera: zoomPsdCamera(old.camera, { x: old.size.width / 2, y: old.size.height / 2 }, factor === "actual" ? 1 : old.camera.zoom * factor) })); };
+  const zoom = (value: number, mode: "relative" | "absolute" = "relative") => { selectionRequest.current++; setView(old => ({ ...old, camera: zoomPsdCamera(old.camera, { x: old.size.width / 2, y: old.size.height / 2 }, mode === "absolute" ? value : old.camera.zoom * value) })); };
   const panels = placePsdPanels(view.size, asset, view.camera, heights, panelWidths.preferences), camera = view.camera;
   const region = selected?.config.region ? sliceRegion(selected) : null;
   const scopePath = psdScopePath(asset, scopeKey);
@@ -166,7 +167,7 @@ export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, o
     <div className="canvas-top-controls psd-canvas-controls">
       <div className="canvas-zoom floating-panel" role="group" aria-label="PSD 视图控制">
         <Button className="toolbar-button" size="icon" variant="ghost" aria-label="PSD 缩小" title="缩小" onClick={() => zoom(1 / 1.2)}><Minus size={14} /></Button>
-        <Button className="psd-zoom-percentage" size="icon" variant="ghost" aria-label="PSD 实际大小" title="恢复 100%" onClick={() => zoom("actual")}>{Math.round(camera.zoom * 100)}%</Button>
+        <CanvasZoomMenu zoom={camera.zoom} onZoomChange={value => zoom(value, "absolute")} label="PSD 缩放比例" />
         <Button className="toolbar-button" size="icon" variant="ghost" aria-label="PSD 放大" title="放大" onClick={() => zoom(1.2)}><Plus size={14} /></Button>
         <Separator orientation="vertical" />
         <Button className="toolbar-button" size="icon" variant="ghost" aria-label="PSD 适应窗口" title="适应窗口" onClick={() => { selectionRequest.current++; setView(old => ({ ...old, camera: fitPsdCamera(old.size, asset, panelWidths.preferences) })); }}><Focus size={16} /></Button>

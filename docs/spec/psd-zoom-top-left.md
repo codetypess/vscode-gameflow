@@ -4,6 +4,8 @@ Status: Done
 Date: 2026-11-18
 Scope: PSD 切图画布缩放条与跟随面板布局。
 
+2026-11-29 更新：[画布缩放比例菜单](canvas-zoom-presets.md) 将点击比例直接恢复 100% 改为选择预设比例；左上位置及控件尺寸保留。
+
 ## Behavior and design
 
 - 将底部居中的 PSD 缩放条移到画布左上角，复用原型工作台的 canvas-top-controls / canvas-zoom / toolbar-button 外观和响应式定位。普通视口距左 16px、距上 12px；800px 及以下均为 8px。外框高 34px、内边距 3px、图标按钮 25×26px、比例位宽 38px，并显示适应窗口按钮前的分隔线。
