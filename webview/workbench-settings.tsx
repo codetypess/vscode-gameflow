@@ -1,7 +1,7 @@
 import { DialogHeading } from "./components/dialog-heading";
 import { useEffect, useRef, useState } from "react";
 import { FolderOpen, Settings } from "lucide-react";
-import type { ExportDirectoryKind, WorkbenchSettings, WorkbenchSettingsAction, WorkbenchSettingsResult } from "../shared/workbench-settings";
+import type { SettingsDirectoryKind, WorkbenchSettings, WorkbenchSettingsAction, WorkbenchSettingsResult } from "../shared/workbench-settings";
 import { isBrowserPreview, postHostMessage } from "./vscode-api";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
@@ -13,7 +13,7 @@ interface FileExportSettings { directory?: string; name: string; change(director
 export function useWorkbenchSettings() {
   const [settings, setSettings] = useState<WorkbenchSettings>({});
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const [focus, setFocus] = useState<"resources" | "file">("resources");
+  const [focus, setFocus] = useState<"resources" | "file" | "customImages">("resources");
   const requests = useRef(new Map<string, (result: WorkbenchSettingsResult) => void>());
   const request = (action: WorkbenchSettingsAction) => new Promise<WorkbenchSettingsResult>(resolve => {
     const requestId = crypto.randomUUID(); requests.current.set(requestId, resolve);
@@ -22,11 +22,14 @@ export function useWorkbenchSettings() {
   useEffect(() => {
     const listener = ({ data }: MessageEvent<WorkbenchSettingsResult>) => {
       if (data?.type !== "workbenchSettingsResult") return;
+      if (data.requestId && !requests.current.has(data.requestId)) return;
       setSettings(data.settings); setError(data.error ?? "");
       if (data.requestId) { requests.current.get(data.requestId)?.(data); requests.current.delete(data.requestId); }
     };
+    const showCustomImages = () => { setFocus("customImages"); setOpen(true); setError(""); void request({ action: "read" }); };
+    window.addEventListener("gameflow:customImageSettings", showCustomImages);
     window.addEventListener("message", listener); void request({ action: "read" });
-    return () => { window.removeEventListener("message", listener); requests.current.clear(); };
+    return () => { window.removeEventListener("message", listener); window.removeEventListener("gameflow:customImageSettings", showCustomImages); requests.current.clear(); };
   }, []);
   async function perform(action: WorkbenchSettingsAction) {
     if (busy) return;
@@ -35,10 +38,11 @@ export function useWorkbenchSettings() {
   }
   return {
     settings, open, busy, error, focus,
-    show: (field: "resources" | "file" = "resources") => { setFocus(field); setOpen(true); setError(""); void request({ action: "read" }); }, close: () => setOpen(false),
+    show: (field: "resources" | "file" | "customImages" = "resources") => { setFocus(field); setOpen(true); setError(""); void request({ action: "read" }); }, close: () => setOpen(false),
     ensureResources: () => { if (settings.resourceDirectory) return true; setFocus("resources"); setOpen(true); return false; },
-    reveal: (directory: ExportDirectoryKind) => perform({ action: "reveal", directory }),
-    choose: (directory: ExportDirectoryKind) => perform({ action: "choose", directory }),
+    reveal: (directory: SettingsDirectoryKind) => perform({ action: "reveal", directory }),
+    choose: (directory: SettingsDirectoryKind) => perform({ action: "choose", directory }),
+    clear: (directory: SettingsDirectoryKind) => perform({ action: "clear", directory }),
     project: (action: "createProject" | "openProject") => perform({ action })
   };
 }
@@ -52,6 +56,7 @@ export function WorkbenchSettingsPanel({ settings, file }: { settings: Workbench
 function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; file?: FileExportSettings }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const resources = useRef<HTMLButtonElement>(null);
+  const customImages = useRef<HTMLButtonElement>(null);
   const fileDirectory = useRef<HTMLInputElement>(null);
   const [directory, setDirectory] = useState(file?.directory ?? "");
   const [directoryError, setDirectoryError] = useState<string | null>(null);
@@ -70,7 +75,7 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
   const destination = exportDirectoryError(previewDirectory) ? undefined : exportDestination(settings.settings.prefabDirectory, previewDirectory);
   useEffect(() => {
     dialog.current?.showModal();
-    (settings.focus === "file" ? fileDirectory.current : resources.current)?.focus();
+    (settings.focus === "file" ? fileDirectory.current : settings.focus === "customImages" ? customImages.current : resources.current)?.focus();
   }, [settings.focus]);
   return <dialog ref={dialog} className="floating-panel workbench-dialog workbench-settings-dialog" aria-labelledby="workbench-settings-title" onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => event.stopPropagation()}>
     <DialogHeading heading="工作台设置" icon={<Settings size={16} className="shrink-0" aria-hidden="true" />} headingId="workbench-settings-title" closeLabel="关闭工作台设置" onClose={close} />
@@ -89,6 +94,11 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
         {field.kind === "prefabs" ? <small>预制体保存在此根目录下当前文件指定的子目录。</small> : <small>图片按共享、未分类或独立图集目录保存。</small>}
       </div>)}
       <p className="workbench-settings-note">{isBrowserPreview ? "浏览器中的根目录选择仅在当前会话有效。" : settings.settings.projectFile ? "两个根目录自动保存为相对于项目文件的路径。" : "创建或打开 GameFlow 项目后，即可设置两个导出根目录。"}</p>
+      <div className="workbench-setting workbench-file-setting">
+        <label htmlFor="workbench-custom-images">自定义图片目录</label>
+        <div className="workbench-directory"><Input id="workbench-custom-images" readOnly value={settings.settings.customImageDirectory ?? ""} placeholder="尚未设置" title={settings.settings.customImageDirectory} /><Button ref={customImages} variant="secondary" size="sm" disabled={settings.busy} aria-label="选择自定义图片目录" onClick={() => void settings.choose("customImages")}><FolderOpen size={14} />选择</Button><Button variant="ghost" size="sm" disabled={settings.busy || !settings.settings.customImageDirectory} aria-label="清空自定义图片目录" onClick={() => void settings.clear("customImages")}>清空</Button></div>
+        <small>从此目录及子目录读取 PNG、JPG、WebP、GIF。{isBrowserPreview ? "目录仅在当前会话有效。" : "目录仅在本机记忆。"}选中的图片随原型保存。</small>
+      </div>
       {file ? <div className="workbench-setting workbench-file-setting">
         <strong>当前文件</strong><small title={file.name}>{file.name}</small>
         <label htmlFor="workbench-export-directory">导出目录</label>

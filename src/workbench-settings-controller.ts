@@ -1,10 +1,12 @@
 import * as vscode from "vscode";
 import { isPanelWidthMessage, panelMinimum, panelWidthKey, type PanelMode, type PanelSide } from "../shared/panel-width";
-import { EXPORT_SETTINGS_KEY, LEGACY_RESOURCE_DIRECTORY_KEY, isWorkbenchSettingsRequest, readExportSettings, type StoredExportSettings, type ExportDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsResult } from "../shared/workbench-settings";
+import { EXPORT_SETTINGS_KEY, LEGACY_RESOURCE_DIRECTORY_KEY, isWorkbenchSettingsRequest, readExportSettings, type StoredExportSettings, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsResult } from "../shared/workbench-settings";
 import { readProject, relativeRoot, resolveRoot, WORKSPACE_SUFFIX, workspaceFilters, writeProject } from "./gameflow-workspace";
+import { CUSTOM_IMAGE_DIRECTORY_KEY, customImageMime, listCustomImages } from "../shared/custom-images";
+import { customImageReader } from "./custom-image-directory";
 
 const ACTIVE_PROJECT_KEY = "gameflow.activeProject";
-const directoryLabels = { resources: "资源导出根目录", prefabs: "预制体导出根目录" };
+const directoryLabels = { resources: "资源导出根目录", prefabs: "预制体导出根目录", customImages: "自定义图片目录" };
 
 function legacyRoot(value?: string) {
   if (!value) return undefined;
@@ -28,6 +30,7 @@ export class WorkbenchSettingsController implements vscode.Disposable {
   private legacySettings() {
     return readExportSettings(this.context.workspaceState.get(EXPORT_SETTINGS_KEY), this.context.workspaceState.get<string>(LEGACY_RESOURCE_DIRECTORY_KEY));
   }
+  private customDirectory() { return legacyRoot(this.context.workspaceState.get<string>(CUSTOM_IMAGE_DIRECTORY_KEY)); }
   async directories(project = this.project) {
     if (!project) {
       const legacy = this.legacySettings();
@@ -46,7 +49,7 @@ export class WorkbenchSettingsController implements vscode.Disposable {
       return typeof value === "number" && Number.isSafeInteger(value) && value >= panelMinimum[mode] ? value : panelMinimum[mode];
     };
     return {
-      projectFile: project?.fsPath, resourceDirectory: resources?.fsPath, prefabDirectory: prefabs?.fsPath,
+      projectFile: project?.fsPath, resourceDirectory: resources?.fsPath, prefabDirectory: prefabs?.fsPath, customImageDirectory: this.customDirectory()?.fsPath,
       panelWidths: { prototype: { left: width("prototype", "left"), right: width("prototype", "right") }, slice: { left: width("slice", "left"), right: width("slice", "right") } }
     };
   }
@@ -93,7 +96,13 @@ export class WorkbenchSettingsController implements vscode.Disposable {
       return this.activateProject(project);
     });
   }
-  private async writeDirectory(kind: ExportDirectoryKind, uri?: vscode.Uri) {
+  private async writeDirectory(kind: SettingsDirectoryKind, uri?: vscode.Uri) {
+    if (kind === "customImages") {
+      if (uri) await customImageReader(uri).list("");
+      await this.context.workspaceState.update(CUSTOM_IMAGE_DIRECTORY_KEY, uri?.toString());
+      this.changes.fire(await this.snapshot());
+      return;
+    }
     const project = this.project;
     if (!project) throw new Error("请先创建或打开 GameFlow 项目。");
     if (uri && !((await vscode.workspace.fs.stat(uri)).type & vscode.FileType.Directory)) throw new Error("请选择一个文件夹作为导出目录。");
@@ -102,25 +111,25 @@ export class WorkbenchSettingsController implements vscode.Disposable {
     await writeProject(project, settings, bytes);
     this.changes.fire(await this.snapshot());
   }
-  set(kind: ExportDirectoryKind, uri?: vscode.Uri) {
+  set(kind: SettingsDirectoryKind, uri?: vscode.Uri) {
     return this.enqueue(() => this.writeDirectory(kind, uri));
   }
-  choose(kind: ExportDirectoryKind) {
+  choose(kind: SettingsDirectoryKind) {
     return this.enqueue(async () => {
       const project = this.project;
-      if (!project) throw new Error("请先在工作台设置中创建或打开 GameFlow 项目。");
+      if (!project && kind !== "customImages") throw new Error("请先在工作台设置中创建或打开 GameFlow 项目。");
       const selected = await this.pickDirectory({
         canSelectFiles: false, canSelectFolders: true, canSelectMany: false, openLabel: "选择" + directoryLabels[kind],
-        defaultUri: (await this.directories(project))[kind] ?? vscode.Uri.joinPath(project, "..")
+        defaultUri: kind === "customImages" ? this.customDirectory() : (await this.directories(project))[kind] ?? (project && vscode.Uri.joinPath(project, ".."))
       });
       if (!selected?.[0]) return false;
       await this.writeDirectory(kind, selected[0]);
       return true;
     });
   }
-  async reveal(kind: ExportDirectoryKind): Promise<void> {
+  async reveal(kind: SettingsDirectoryKind): Promise<void> {
     const label = directoryLabels[kind];
-    const uri = (await this.directories())[kind];
+    const uri = kind === "customImages" ? this.customDirectory() : (await this.directories())[kind];
     if (!uri) throw new Error(`请先在工作台设置中选择${label}。`);
     let stat: vscode.FileStat;
     try { stat = await vscode.workspace.fs.stat(uri); }
@@ -130,6 +139,16 @@ export class WorkbenchSettingsController implements vscode.Disposable {
     }
     if (!(stat.type & vscode.FileType.Directory)) throw new Error(`${label}不是文件夹，请重新选择。`);
     await this.revealDirectory(uri);
+  }
+  private imageReader() {
+    const directory = this.customDirectory();
+    if (!directory) throw new Error("请先在设置中选择自定义图片目录。");
+    return customImageReader(directory);
+  }
+  async listImages() { return listCustomImages(this.imageReader()); }
+  async readImage(path: string) {
+    const bytes = await this.imageReader().read(path);
+    return { path, dataUri: `data:${customImageMime(path)};base64,${Buffer.from(bytes).toString("base64")}` };
   }
   attach(panel: vscode.WebviewPanel, source: vscode.Uri): vscode.Disposable {
     const changes = this.changes.event(settings => { void panel.webview.postMessage({ type: "workbenchSettingsResult", settings } satisfies WorkbenchSettingsResult); });
@@ -142,12 +161,15 @@ export class WorkbenchSettingsController implements vscode.Disposable {
           return;
         }
         let cancelled = false;
+        let images: string[] | undefined, image: WorkbenchSettingsResult["image"];
         if (raw.action === "choose") cancelled = !await this.choose(raw.directory);
         else if (raw.action === "openProject") cancelled = !await this.openProject();
         else if (raw.action === "createProject") cancelled = !await this.createProject(source);
         else if (raw.action === "clear") await this.set(raw.directory);
         else if (raw.action === "reveal") await this.reveal(raw.directory);
-        await panel.webview.postMessage({ type: "workbenchSettingsResult", requestId: raw.requestId, settings: await this.snapshot(), cancelled } satisfies WorkbenchSettingsResult);
+        else if (raw.action === "listCustomImages") images = await this.listImages();
+        else if (raw.action === "readCustomImage") image = await this.readImage(raw.path);
+        await panel.webview.postMessage({ type: "workbenchSettingsResult", requestId: raw.requestId, settings: await this.snapshot(), cancelled, images, image } satisfies WorkbenchSettingsResult);
       } catch (error) {
         let settings: WorkbenchSettings = {}; try { settings = await this.snapshot(); } catch { /* Preserve the original settings diagnostic. */ }
         await panel.webview.postMessage({ type: "workbenchSettingsResult", requestId: raw.type === "workbenchSettings" ? raw.requestId : undefined, settings, error: error instanceof Error ? error.message : String(error) } satisfies WorkbenchSettingsResult);

@@ -672,6 +672,10 @@ body.vscode-high-contrast .layer-reference, body.vscode-high-contrast-light .lay
 .builtin-image-grid img { max-width: 54px; max-height: 50px; object-fit: contain; }
 .builtin-image-grid small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .builtin-image-empty { grid-column: 1 / -1; margin: 20px 0; color: var(--muted-foreground); text-align: center; }
+.custom-image-source { display: flex; align-items: center; gap: 4px; min-width: 0; flex-shrink: 0; }
+.custom-image-source > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-foreground); }
+.custom-image-source button { flex-shrink: 0; }
+.custom-image-error { margin: 0; color: var(--vscode-errorForeground, #f48771); }
 .sync-resize-edge { position: absolute; z-index: 10; touch-action: none; }
 .sync-resize-edge[data-edge="n"], .sync-resize-edge[data-edge="s"] { left: 10px; right: 10px; height: 5px; cursor: ns-resize; }
 .sync-resize-edge[data-edge="e"], .sync-resize-edge[data-edge="w"] { top: 10px; bottom: 10px; width: 5px; cursor: ew-resize; }

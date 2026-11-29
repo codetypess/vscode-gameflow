@@ -750,6 +750,18 @@
         }
       }
     },
+    "customImage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "dataUri", "width", "height"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 4096, "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[^\\\\:\\u0000-\\u001f/]+(?:/[^\\\\:\\u0000-\\u001f/]+)*\\.(?:[pP][nN][gG]|[jJ][pP][eE]?[gG]|[wW][eE][bB][pP]|[gG][iI][fF])$" },
+        "dataUri": { "type": "string", "maxLength": 6990530, "pattern": "^data:image/png;base64,[A-Za-z0-9+/]+={0,2}$" },
+        "width": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 4096 }
+      }
+    },
     "imageSlot": {
       "anyOf": [
         {
@@ -768,8 +780,12 @@
               "required": [
                 "art"
               ]
+            },
+            {
+              "required": ["custom"]
             }
           ],
+          "not": { "required": ["builtin", "custom"] },
           "properties": {
             "builtin": {
               "type": "string",
@@ -777,6 +793,9 @@
             },
             "art": {
               "$ref": "#/$defs/sliceResource"
+            },
+            "custom": {
+              "$ref": "#/$defs/customImage"
             }
           }
         }

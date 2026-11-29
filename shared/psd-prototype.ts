@@ -57,7 +57,7 @@ export function bindPrototypePsd(page: GameFlowPage, documentId: string, asset: 
         if (!isSliceResourcePath(path)) throw new Error("切图资源路径无效。");
         result[field] = { ...slot, art: { path, source: { documentId: asset.documentId, layerId: layer.metadata.layerId } } };
       } else if (slot?.art) {
-        result[field] = slot.builtin ? { builtin: slot.builtin } : null;
+        result[field] = slot.custom ? { custom: slot.custom } : slot.builtin ? { builtin: slot.builtin } : null;
       }
     }
     return result;

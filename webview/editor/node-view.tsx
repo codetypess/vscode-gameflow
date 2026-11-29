@@ -27,7 +27,7 @@ export function NodeView({ page, node, geometry, hitId, referenceError, cellTrai
   const resources = useSliceResources();
   const paintLeaf = node.type !== "container" && !(resources.mode === "art" && (node.image?.art || node.sliceResource));
   const effects = paintLeaf && part?.effects;
-  const useImportedImage = !!importedImage && resources.mode === "prototype" && !!node.image?.art && !node.image.builtin;
+  const useImportedImage = !!importedImage && resources.mode === "prototype" && !!node.image?.art && !node.image.builtin && !node.image.custom;
   const resource = node.sliceResource && resources.mode !== "prototype" ? resources.resolve(node.sliceResource) : undefined;
   if (inheritedFlag(page, node, "hidden")) return null;
   const appearance = { ...defaultStyle(node.type), ...node.style };

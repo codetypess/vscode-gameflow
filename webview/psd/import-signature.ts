@@ -16,7 +16,8 @@ export function importSignature(page: Pick<GameFlowPage, "frame" | "nodes" | "la
     if (imageData) {
       delete appearance.sliceResource;
       if (appearance.image?.art) {
-        if (appearance.image.builtin) appearance.image = { builtin: appearance.image.builtin };
+        if (appearance.image.custom) appearance.image = { custom: appearance.image.custom };
+        else if (appearance.image.builtin) appearance.image = { builtin: appearance.image.builtin };
         else delete appearance.image;
       }
     }

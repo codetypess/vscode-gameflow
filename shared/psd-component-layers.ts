@@ -20,7 +20,7 @@ export function missingComponentLayers(page: GameFlowPage, rootId: string, conte
   function prototypeChildren(parentId: string): ComponentLayer[] {
     return page.nodes.filter(node => node.parentId === parentId).reverse().map(node => {
       if (node.type === "text" || node.type === "input") return { name: node.name, kind: "text", children: [] };
-      if (node.type === "image" && node.image?.builtin) return { name: node.name, kind: "image", children: [] };
+      if (node.type === "image" && (node.image?.builtin || node.image?.custom)) return { name: node.name, kind: "image", children: [] };
       return { name: node.name, kind: "group", children: prototypeChildren(node.id) };
     });
   }

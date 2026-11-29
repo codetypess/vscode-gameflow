@@ -1,5 +1,5 @@
 export const FilePermission = { Readonly: 1 };
-export const FileType = { File: 1, Directory: 2 };
+export const FileType = { File: 1, Directory: 2, SymbolicLink: 64 };
 export class FileSystemError extends Error {
   constructor(public code: string, message: string) { super(message); }
 }
@@ -60,6 +60,7 @@ export const referenceHost = {
   beforeRename: undefined as undefined | ((target: Uri) => void),
   saveSelections: [] as (Uri | undefined)[],
   directories: new Set<string>(),
+  symlinks: new Set<string>(),
   saveDefaultUri: undefined as Uri | undefined,
   warnings: [] as string[],
   warningResponse: undefined as string | undefined,
@@ -67,7 +68,7 @@ export const referenceHost = {
   reset() {
     this.files.clear(); this.watchers = []; this.picked = undefined; this.reads = []; this.commands = []; this.readOverride = undefined; this.readOnly.clear(); this.rejectApply = false; this.edits=[];
     this.saveSelections = []; this.warnings = []; this.warningResponse = undefined; this.beforeRename = undefined;
-    this.directories.clear(); this.saveDefaultUri = undefined;
+    this.directories.clear(); this.symlinks.clear(); this.saveDefaultUri = undefined;
     workspace.textDocuments = []; change.listeners.clear();
   }
 };
@@ -82,9 +83,17 @@ export const workspace = {
     referenceHost.files.delete(from.path);
   }, async delete(uri: Uri) { referenceHost.files.delete(uri.path); }, isWritableFileSystem: (_scheme: string) => true, async stat(uri: Uri) {
     return {
-      type: referenceHost.directories.has(uri.path) ? FileType.Directory : FileType.File,
+      type: (referenceHost.directories.has(uri.path) ? FileType.Directory : FileType.File) | (referenceHost.symlinks.has(uri.path) ? FileType.SymbolicLink : 0),
+      size: referenceHost.files.get(uri.path)?.length ?? 0,
       permissions: referenceHost.readOnly.has(uri.path) ? FilePermission.Readonly : 0
     };
+  }, async readDirectory(uri: Uri) {
+    const entries: [string, number][] = [];
+    for (const path of new Set([...referenceHost.directories, ...referenceHost.files.keys()])) {
+      if (posix.dirname(path) !== uri.path) continue;
+      entries.push([posix.basename(path), (referenceHost.directories.has(path) ? FileType.Directory : FileType.File) | (referenceHost.symlinks.has(path) ? FileType.SymbolicLink : 0)]);
+    }
+    return entries;
   }, async readFile(uri: Uri) {
     referenceHost.reads.push(uri.path);
     if (referenceHost.readOverride) return referenceHost.readOverride(uri);

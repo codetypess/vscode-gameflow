@@ -13,6 +13,7 @@ import { prefabExportNameIssue } from "./prefab-export-name";
 import { prefabExportPage } from "./prefab-node-export";
 import { collectPrefabOverrides, writePrefabOverrides, type PrefabOverrides, type OverrideResources } from "./prefab-overrides";
 import type { CanvasSources } from "./canvas-references";
+import { customImageDescription, customImagePath } from "./custom-images";
 export { resourceUuid } from "./laya-meta";
 
 export interface PrefabImage { path: string; base64: string; description: SliceResourceDescription; expectedUuid?:string }
@@ -127,7 +128,7 @@ export async function planPrefabExport(document: GameFlowDocument, page: GameFlo
   page = prefabExportPage(page);
   const images = new Map<string,PrefabImage>(), refs = new Map<string,string>(), missing: MissingImage[] = [];
   async function imageUrl(node:GameFlowNode, field:ImageSlotField, slot:ImageSlot|null|undefined, owner=node) {
-    const path = slot?.art?.path ?? (slot?.builtin ? builtinPath(slot.builtin) : undefined);
+    const path = slot?.art?.path ?? (slot?.custom ? customImagePath(slot.custom) : slot?.builtin ? builtinPath(slot.builtin) : undefined);
     if (!slot || !path) return "";
     const unavailable = (error:string) => {
       missing.push({nodeId:owner.id,nodeName:node.name,slot:field,path,error});
@@ -138,6 +139,8 @@ export async function planPrefabExport(document: GameFlowDocument, page: GameFlo
       if (result.status === "error") return unavailable(result.error);
       images.set(result.image.path,result.image);
       return resourceUrl(result.image.path);
+    } else if (slot.custom) {
+      images.set(path, { path, base64: slot.custom.dataUri.split(",")[1], description: customImageDescription(slot.custom) });
     } else {
       const builtin = builtinImage(slot.builtin!);
       if (!builtin) return unavailable("内置图片不存在");

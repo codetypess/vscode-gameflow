@@ -100,7 +100,7 @@ export function resolvePageLayout(page: GameFlowPage, resourceSizes?: ResourceSi
           }
         } else if (n.type === "image" || n.type === "button") {
           const slot = nodeImageSlot(n), resourcePath = slot?.art?.path ?? (slot?.builtin ? builtinPath(slot.builtin) : n.sliceResource?.path);
-          const natural = resourceSizes?.get("@node:" + n.id) ?? (resourcePath ? resourceSizes?.get(resourcePath) ?? (slot?.builtin ? builtinImage(slot.builtin) : undefined) : undefined);
+          const natural = resourceSizes?.get("@node:" + n.id) ?? slot?.custom ?? (resourcePath ? resourceSizes?.get(resourcePath) ?? (slot?.builtin ? builtinImage(slot.builtin) : undefined) : undefined);
           if (natural) value = natural[a.size];
         }
       }

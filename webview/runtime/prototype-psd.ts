@@ -134,14 +134,15 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
     });
   };
   const raster=async(node:GameFlowNode,slot:ReturnType<typeof nodeSlots>[number],name:string):Promise<Layer|null>=>{
-    const [field,value]=slot;if(!value?.builtin)return null;const builtin=builtinImage(value.builtin);if(!builtin)throw new Error(node.name+" 的内置图片不存在。");
+    const [field,value]=slot;if(!value?.builtin&&!value?.custom)return null;const builtin=value.builtin?builtinImage(value.builtin):undefined;const image=value.custom??builtin;if(!image)throw new Error(node.name+" 的图片不存在。");
     const geometry=layout.nodes.get(node.id)!;const local=geometry.local;
     // Fill resources are authored at full size. Progress only changes how the runtime displays them.
     const {width}=imageRenderSize(page,node,layout);
-    const source=window.document.createElement("canvas");paintSlice(source,await loadSliceImage(builtin.dataUri),builtin,width,local.height,node.widget?.imageFit??"fill");
-    const m=meta(node.id,field);m.slicing={enabled:true,name,nineGrid:builtinLayerGrid(builtin.nineGrid,source.width,source.height)};
+    const nineGrid=builtin?.nineGrid??null;
+    const source=window.document.createElement("canvas");paintSlice(source,await loadSliceImage(image.dataUri),{width:image.width,height:image.height,nineGrid},width,local.height,node.widget?.imageFit??"fill");
+    const m=meta(node.id,field);m.slicing={enabled:true,name,nineGrid:builtinLayerGrid(nineGrid,source.width,source.height)};
     const pixels = source.getContext("2d")!.getImageData(0, 0, source.width, source.height);
-    m.builtinOrigin = await builtinOrigin(builtin, width, local.height, pixels.data);
+    if(builtin)m.builtinOrigin = await builtinOrigin(builtin, width, local.height, pixels.data);
     const layer=withMeta({name,left:Math.round(geometry.matrix[4]),top:Math.round(geometry.matrix[5]),imageData:pixels,hidden:node.hidden||field==="selectedSkin"||field==="disabledSkin"||controlHidden(page,node)},m);
     if(!layer.hidden){compositeContext.save();compositeContext.transform(...geometry.matrix);compositeContext.globalAlpha=node.style?.opacity??1;compositeContext.drawImage(source,0,0,width,local.height);compositeContext.restore();}
     return layer;

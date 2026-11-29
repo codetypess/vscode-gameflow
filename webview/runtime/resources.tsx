@@ -9,6 +9,7 @@ import { enabledSliceLayers, type PsdAsset } from "../../shared/psd-meta";
 import { resolveSliceResource, sourceKey, type SliceResourceDescription, type SliceResourceRef } from "../../shared/slice-resources";
 import { generateSliceProducts, loadSliceImage, sliceGenerationStamp } from "../psd/slice-render";
 import type { Resources, RuntimeResource } from "./resource-context";
+import { customImagePath } from "../../shared/custom-images";
 
 
 function description(asset: PsdAsset, layer: PsdAsset["layers"][number]): SliceResourceDescription {
@@ -62,7 +63,9 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
   const [disk, setDisk] = useState<{ stamp: string; root?: string; entries: Map<string, RuntimeResource>; owners: Map<string, { exists: boolean; documentId?: string }> }>({ stamp: "", entries: new Map(), owners: new Map() });
   const paths = useMemo(() => {
     return [...new Set([...Array.from(memory.values(), entry => entry.description!.path), ...pages.flatMap(page => {
-      return page.nodes.flatMap(node => [...nodeArtRefs(node).map(ref => ref.path), ...IMAGE_SLOT_FIELDS.flatMap(field => node[field]?.builtin ? [builtinPath(node[field]!.builtin!)] : [])]);
+      return page.nodes.flatMap(node => [...nodeArtRefs(node).map(ref => ref.path), ...IMAGE_SLOT_FIELDS.flatMap(field => {
+        const slot = node[field]; return slot?.custom ? [customImagePath(slot.custom)] : slot?.builtin ? [builtinPath(slot.builtin)] : [];
+      })]);
     })])].sort();
   }, [memory, pages]);
   const pathsKey = JSON.stringify(paths), diskStamp = JSON.stringify([pathsKey, root, revision, exportRevision]);
@@ -116,7 +119,7 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
       for (const [path, entry] of entries) if (entry.status === "ready") sizes.set(path, entry.description.logicalSize ?? entry.description);
       for (const node of page.nodes) {
         const request = imageSlotRequest(nodeImageSlot(node, mode), mode);
-        if (request.kind === "builtin") sizes.set("@node:" + node.id, request.image);
+        if (request.kind === "builtin" || request.kind === "custom") sizes.set("@node:" + node.id, request.image);
         if (request.kind === "resource") { const resource = resolve(request.ref); if (resource.status === "ready") sizes.set("@node:" + node.id, resource.description.logicalSize ?? resource.description); }
       }
       const resolveForExport = (ref: SliceResourceRef) => {

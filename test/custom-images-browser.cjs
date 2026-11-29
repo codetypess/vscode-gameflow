@@ -1,0 +1,95 @@
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
+const ag = require("ag-psd");
+ag.initializeCanvas(() => { throw new Error("unexpected canvas allocation"); }, (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }));
+const moduleUrl = file => "/@fs/" + path.resolve(__dirname, "..", file).split(path.sep).join("/");
+
+(async () => {
+  const browser = await chromium.launch({ channel: process.env.GAMEFLOW_BROWSER_CHANNEL || "msedge", headless: true });
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = []; page.on("pageerror", error => errors.push(error.message));
+  try {
+    await page.goto((process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5193") + "/?sample=ui-components");
+    await page.locator(".page-group").first().locator(".page-caption").dblclick();
+    await page.getByRole("button", { name: "直选模式", exact: true }).click();
+    await page.locator(".page-editing .node-button").first().click({ position: { x: 3, y: 3 } });
+    const field = page.locator('.image-slot-field[data-image-slot="normalSkin"]');
+    const picker = page.getByRole("dialog", { name: "内置图片资源", exact: true });
+    await field.locator(".image-slot-value").click();
+    await picker.getByRole("button", { name: "自定义", exact: true }).click();
+    await picker.getByText("请在设置中选择自定义图片目录。", { exact: true }).waitFor();
+    await picker.getByRole("button", { name: "设置目录", exact: true }).click();
+    const choose = page.getByRole("button", { name: "选择自定义图片目录", exact: true });
+    assert(await choose.evaluate(element => element === document.activeElement));
+    await page.evaluate(() => {
+      const mismatch = () => new DOMException("wrong kind", "TypeMismatchError");
+      const missing = () => new DOMException("missing", "NotFoundError");
+      function directory(name, entries = new Map()) {
+        return { name, entries, async *keys() { yield* entries.keys(); }, async getDirectoryHandle(name) { const entry = entries.get(name); if (!entry) throw missing(); if (!entry.entries) throw mismatch(); return entry; }, async getFileHandle(name) { const entry = entries.get(name); if (!entry) throw missing(); if (entry.entries) throw mismatch(); return { getFile: async () => entry }; } };
+      }
+      const canvas = document.createElement("canvas"); canvas.width = 24; canvas.height = 18;
+      const context = canvas.getContext("2d");
+      const file = (name, color, type) => { context.fillStyle = color; context.fillRect(0, 0, 24, 18); const bytes = Uint8Array.from(atob(canvas.toDataURL(type).split(",")[1]), char => char.charCodeAt(0)); return new File([bytes], name, { type }); };
+      const nested = directory("子目录", new Map([["蓝色.JPG", file("蓝色.JPG", "#0000ff", "image/jpeg")]]));
+      window.testImageRoot = directory("自定义图库", new Map([["红色.png", file("红色.png", "#ff0000", "image/png")], ["子目录", nested], ["损坏.png", new File(["bad"], "损坏.png")], ["太大.png", new File([new Uint8Array(5 * 1024 * 1024 + 1)], "太大.png")]]));
+      window.showDirectoryPicker = async options => { window.testPickerMode = options.mode; if (window.cancelNext) { window.cancelNext = false; throw new DOMException("cancel", "AbortError"); } return window.testImageRoot; };
+    });
+    await choose.click();
+    await page.waitForFunction(() => document.querySelector("#workbench-custom-images").value === "自定义图库");
+    assert.equal(await page.evaluate(() => window.testPickerMode), "read");
+    await page.evaluate(() => { window.cancelNext = true; });
+    await choose.click();
+    await page.getByRole("button", { name: "完成", exact: true }).click();
+    await field.locator(".image-slot-value").click();
+    await picker.getByRole("button", { name: "自定义", exact: true }).click();
+    await picker.getByRole("button", { name: "子目录/蓝色.JPG", exact: true }).waitFor();
+    await picker.getByRole("button", { name: "太大.png", exact: true }).locator("small", { hasText: "读取失败" }).waitFor();
+    await picker.getByRole("button", { name: "损坏.png", exact: true }).locator("small", { hasText: "读取失败" }).waitFor();
+    await picker.getByRole("textbox", { name: "搜索内置图片", exact: true }).fill("不存在");
+    await picker.getByText("没有匹配的图片", { exact: true }).waitFor();
+    await picker.getByRole("textbox", { name: "搜索内置图片", exact: true }).fill("蓝色");
+    assert.equal(await picker.locator(".builtin-image-grid > button").count(), 1);
+    await picker.getByRole("button", { name: "子目录/蓝色.JPG", exact: true }).click();
+    await picker.waitFor({ state: "hidden" });
+    assert.equal(await field.locator(".image-slot-value").getAttribute("title"), "子目录/蓝色.JPG");
+    await page.locator('canvas[data-resource-path^="custom/"]').first().waitFor();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("gameflow.prototype.ui-components.v2")).pages.some(page => page.nodes.some(node => node.normalSkin?.custom)));
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("gameflow.prototype.ui-components.v2")));
+    const snapshot = saved.pages.flatMap(page => page.nodes).find(node => node.normalSkin?.custom).normalSkin.custom;
+    assert.equal(snapshot.width, 24); assert.equal(snapshot.height, 18); assert(snapshot.dataUri.startsWith("data:image/png;base64,"));
+    await field.locator(".image-slot-control").hover();
+    await field.locator(".image-slot-clear").click();
+    await page.getByRole("button", { name: "撤销 (Ctrl+Z)", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-image-slot="normalSkin"] .image-slot-value')?.title === "子目录/蓝色.JPG");
+    await field.locator(".image-slot-value").click();
+    assert.equal(await picker.getByRole("button", { name: "自定义", exact: true }).getAttribute("aria-pressed"), "true");
+    await picker.getByRole("textbox", { name: "搜索内置图片", exact: true }).fill("红色");
+    await picker.getByRole("button", { name: "红色.png", exact: true }).click();
+    await picker.waitFor({ state: "hidden" });
+    await field.locator(".image-slot-value").click();
+    await page.setViewportSize({ width: 360, height: 640 });
+    const bounds = await picker.boundingBox(); assert(bounds.x >= 0 && bounds.x + bounds.width <= 360);
+    await page.screenshot({ path: "/private/tmp/gameflow-custom-images-narrow.png" });
+    await page.setViewportSize({ width: 1400, height: 1000 });
+    await picker.getByRole("button", { name: "关闭图片资源", exact: true }).click();
+    await page.getByRole("button", { name: "工作台设置", exact: true }).click();
+    await page.getByRole("button", { name: "清空自定义图片目录", exact: true }).click();
+    await page.getByRole("button", { name: "完成", exact: true }).click();
+    assert.equal(await field.locator(".image-slot-value").getAttribute("title"), "红色.png");
+    const psdBytes = await page.evaluate(async ({ saved, snapshot, url }) => {
+      const { generatePrototypePsd } = await import(url);
+      const node = saved.pages.flatMap(page => page.nodes).find(node => node.normalSkin?.custom);
+      const source = { ...node, parentId: undefined, transform: undefined, layout: undefined, frame: { x: 0, y: 0, width: 48, height: 36 }, normalSkin: { custom: snapshot }, selectedSkin: null, disabledSkin: null };
+      const target = { ...saved.pages[0], nodes: [source], componentRootId: undefined, frame: { x: 0, y: 0, width: 64, height: 64 } };
+      return Array.from(await generatePrototypePsd(saved, target));
+    }, { saved, snapshot, url: moduleUrl("webview/runtime/prototype-psd.ts") });
+    const psd = ag.readPsd(Buffer.from(psdBytes), { useImageData: true, skipLayerImageData: true, skipThumbnail: true });
+    const pixel = Array.from(psd.imageData.data.slice((10 * 64 + 10) * 4, (10 * 64 + 10) * 4 + 4));
+    assert(psdBytes.length > 100); assert(pixel[2] > 240 && pixel[0] < 10, "generated PSD retains custom blue pixels");
+    await page.reload();
+    await page.locator('canvas[data-resource-path^="custom/"]').first().waitFor();
+    assert.deepEqual(errors, []);
+    console.log("PASS custom image settings, cancellation, nested search, error states, select, clear, undo, narrow layout, PSD pixels and reload");
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

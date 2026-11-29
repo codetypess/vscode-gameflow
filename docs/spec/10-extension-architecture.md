@@ -111,6 +111,8 @@ Schema v4 introduced `page.componentRootId` and `node.prefab: { source, document
 
 `shared/image-slots.ts` 定义可序列化图片槽位与资源来源选择，内置 PNG 清单在 shared/builtin-images.json，原文件在 assets/builtin。Webview 负责图片选择、模式会话、Canvas 绘制、原型 PSD 编码、稳定 PSD 身份关联和导出预检。原型、美术内存和磁盘资源互相隔离。`shared/prefab-export.ts` 构建目标 UI `.lh` 与图片计划，并通过抽象 ResourceDirectory 对两导出根执行校验、文件备份和失败恢复；浏览器与 VS Code 使用同一核心。
 
+自定义图片目录由宿主存入工作区本机状态，独立于共享 GameFlow 项目与导出根。设置协议仅接受固定目录字段，以及受限相对图片路径的列表/读取动作；宿主递归浏览 PNG/JPEG/WebP/GIF，拒绝符号链接与越界路径，并限制列表、深度与单图大小。Webview 按可见区域读取缩略图，将所选图片归一成有界 PNG 快照写入 `ImageSlot.custom`，与内置 ID 互斥、与美术引用并存。快照携带内容 SHA-256、来源相对名称与尺寸，不持久化本机绝对来源路径。原型、美术回退及 PSD 使用快照；Prefab 输出 `custom/<sha256>.png`，预制体模式仍从导出根读取。详见 [自定义图库](custom-image-library.md)。
+
 新协议 prefabExport / prefabExportResult 带有有界且逐项校验的相对输出路径，Host 仅向本机配置根目录写入，拒绝目录穿越、大小写冲突、损坏 PNG、来源冲突和未保存的目标文档。原生 PSD 与 Prefab 图片导出共用根目录锁。psdOutput / psdOutputResult 通过保存对话框输出生成 PSD，并检查打开的目标 PSD 草稿。源项目 xq-client 只作只读契约依据。
 
 画板 PNG 快照沿用 `psdOutput` 的文件名校验、请求标识和保存结果。Webview 按画板尺寸生成 PNG，宿主使用系统保存对话框选择目标，写入成功后替换目标图片。[画板 PNG 快照](page-png-snapshot.md)
