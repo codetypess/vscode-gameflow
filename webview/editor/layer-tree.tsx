@@ -23,6 +23,27 @@ export function componentLayerRoot(page: GameFlowPage) {
 
 interface TreeDrag { id: string; pointerId: number; x: number; y: number; active: boolean; drop: LayerDrop | null }
 
+function revealLayerRow(viewport: HTMLDivElement, row: HTMLElement) {
+  const viewportTop = viewport.getBoundingClientRect().top + viewport.clientTop;
+  const viewportBottom = viewportTop + viewport.clientHeight;
+  const bounds = row.getBoundingClientRect();
+  let visibleTop = viewportTop;
+  let ancestorHeight = 0;
+  // A sticky row stays inside its branch, so only this row's own ancestors can cover it.
+  for (let branch = row.parentElement?.parentElement?.closest(".layer-branch"); branch; branch = branch.parentElement?.closest(".layer-branch")) {
+    const parentRow = branch.firstElementChild;
+    if (!parentRow?.classList.contains("layer-sticky")) continue;
+    const parentBounds = parentRow.getBoundingClientRect();
+    visibleTop = Math.max(visibleTop, parentBounds.bottom);
+    ancestorHeight += parentBounds.height;
+  }
+  if (bounds.top < visibleTop - 0.5 && row.parentElement) {
+    viewport.scrollTop += row.parentElement.getBoundingClientRect().top - viewportTop - ancestorHeight;
+  } else if (bounds.bottom > viewportBottom + 0.5) {
+    viewport.scrollTop += bounds.bottom - viewportBottom;
+  }
+}
+
 export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSelect, onPatch, onBack, onAdd, onDelete, onMove, panelRef, panelStyle, resizeHandles, hasClipboard, onCopy, onPaste, onDuplicate, onConvert, onSaveToCanvas, onOpenSource, onUnbind, composition, onRepair, onCopyOrphan }: {
   onUnbind?: (id: string, recursive: boolean) => void;
   composition?: CanvasComposition; onRepair?: (orphan: CanvasOrphan, parentId?: string) => void; onCopyOrphan?: (orphan: CanvasOrphan) => void;
@@ -54,12 +75,17 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
   const renameCancelled = useRef(false);
   const panel = useRef<HTMLElement | null>(null);
   const treeViewport = useRef<HTMLDivElement | null>(null);
+  const [stickyLevels, setStickyLevels] = useState(0);
+  const toggledRow = useRef<string | null>(null);
   const revealed = useRef(reveal);
   const attachPanel = useCallback((element: HTMLElement | null) => { panel.current = element; panelRef?.(element); }, [panelRef]);
   const drag = useRef<TreeDrag | null>(null);
   const suppressClick = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const toggle = (id: string) => (filtering ? setSearchCollapsed : setExpanded)((previous) => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const toggle = (id: string) => {
+    toggledRow.current = id;
+    (filtering ? setSearchCollapsed : setExpanded)((previous) => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  };
   const expand = (id?: string) => { if (id) (filtering ? setSearchCollapsed : setExpanded)((previous) => { const next = new Set(previous); if (filtering) next.delete(id); else next.add(id); return next; }); };
   const cancelDrag = () => {
     const current = drag.current;
@@ -72,6 +98,32 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
     if (tree) tree.scrollTop = 0;
   };
   const clearSearch = () => { changeQuery(""); searchInput.current?.focus(); };
+  useLayoutEffect(() => {
+    const tree = treeViewport.current;
+    const root = panel.current?.querySelector(".tree-root");
+    if (!tree || !root) return;
+    const updateStickyLevels = () => {
+      const rowHeight = root.getBoundingClientRect().height;
+      setStickyLevels(rowHeight ? Math.min(3, Math.floor(tree.clientHeight / (rowHeight * 2))) : 0);
+    };
+    const observer = new ResizeObserver(updateStickyLevels);
+    observer.observe(tree);
+    observer.observe(root);
+    updateStickyLevels();
+    return () => observer.disconnect();
+  }, []);
+  const revealRow = (id: string) => {
+    const tree = treeViewport.current;
+    const row = tree?.querySelector<HTMLElement>(`[data-layer-id="${CSS.escape(id)}"]`);
+    if (!tree || !row) return false;
+    revealLayerRow(tree, row);
+    return true;
+  };
+  useLayoutEffect(() => {
+    if (!toggledRow.current) return;
+    revealRow(toggledRow.current);
+    toggledRow.current = null;
+  });
   // Keep the request pending across filter/expansion commits, then leave manual scrolling alone.
   useLayoutEffect(() => {
     if (revealed.current === reveal) return;
@@ -90,14 +142,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
       else setExpanded(previous => new Set([...previous, ...ancestors]));
       return;
     }
-    const tree = treeViewport.current;
-    const row = tree?.querySelector<HTMLElement>(`[data-layer-id="${CSS.escape(node.id)}"]`);
-    if (!tree || !row) return;
-    const bounds = tree.getBoundingClientRect(), item = row.getBoundingClientRect();
-    const top = bounds.top + tree.clientTop, bottom = top + tree.clientHeight;
-    if (item.top < top) tree.scrollTop -= top - item.top;
-    else if (item.bottom > bottom) tree.scrollTop += item.bottom - bottom;
-    revealed.current = reveal;
+    if (revealRow(node.id)) revealed.current = reveal;
   });
   useEffect(() => {
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && drag.current) { event.preventDefault(); event.stopPropagation(); cancelDrag(); } };
@@ -171,17 +216,21 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
   const dropClass = (id?: string) => drop && drop.targetId === id ? `layer-drop-${drop.position}` : undefined;
   const branch = (parentId: string | undefined, depth: number): React.ReactNode => page.nodes.filter((node) => node.parentId === parentId && visible.has(node.id)).map((node) => {
     const hasChildren = page.nodes.some((item) => item.parentId === node.id && visible.has(item.id));
+    const open = hasChildren && !activeCollapsed.has(node.id);
+    const sticky = open && depth < stickyLevels;
     const locked = inheritedFlag(page, node, "locked");
     const meta = composition?.info.get(node.id);
     const protectedStructure = !!meta?.inherited || isListContent(page, node);
     const owner = skinOwner(page, node), controlledVisibility = owner?.type === "checkbox" || owner?.type === "radio";
     const hidden = controlledVisibility ? inheritedFlag(page, node, "hidden") : node.hidden;
     const exportExcluded = excludedFromExport.has(node.id);
-    return <div key={node.id}>
+    return <div key={node.id} className="layer-branch">
       <LayerRow data-layer-id={node.id} name={node.name} depth={depth} selected={selectedIds.includes(node.id)}
-        expanded={hasChildren ? !activeCollapsed.has(node.id) : undefined} onToggle={() => toggle(node.id)}
+        expanded={hasChildren ? open : undefined} onToggle={() => toggle(node.id)}
+        style={sticky ? { "--layer-depth": depth } as CSSProperties : undefined}
         className={cn(filtering && matches.has(node.id) && "layer-search-match", inheritedFlag(page, node, "hidden") && "is-muted",
-          exportExcluded && "is-export-excluded", dragging === node.id && "layer-drag-source", dropClass(node.id))}
+          sticky && "layer-sticky", exportExcluded && "is-export-excluded", dragging === node.id && "layer-drag-source", dropClass(node.id))}
+        onFocus={(event) => { if (treeViewport.current) revealLayerRow(treeViewport.current, event.currentTarget); }}
         onContextMenu={(event) => openMenu(event, node.id)}>
         {renaming?.id === node.id ? <input ref={renameInput} className="layer-rename" aria-label="节点名称" value={renaming.value}
           onChange={(event) => setRenaming({ id: node.id, value: event.target.value })} onBlur={finishRename}
@@ -203,7 +252,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
         <button className="layer-action" disabled={controlledVisibility} title={controlledVisibility ? "显示状态由所属控件的选中状态控制" : undefined} aria-label={`${hidden ? "显示" : "隐藏"}${node.name}`} onClick={() => onPatch(node.id, { hidden: !node.hidden })}>{hidden ? <EyeOff size={12} /> : <Eye size={12} />}</button>
         <button className="layer-action" disabled={!!meta?.inherited} title={meta?.inherited ? "源节点锁定状态请在源组件中修改" : undefined} aria-label={`${node.locked ? "解锁" : "锁定"}${node.name}`} onClick={() => onPatch(node.id, { locked: !node.locked })}>{node.locked ? <LockKeyhole size={12} /> : <UnlockKeyhole size={12} />}</button>
       </LayerRow>
-      {hasChildren && !activeCollapsed.has(node.id) ? <div role="group">{branch(node.id, depth + 1)}</div> : null}
+      {open ? <div role="group">{branch(node.id, depth + 1)}</div> : null}
     </div>;
   });
   return <aside ref={attachPanel} style={panelStyle} tabIndex={-1} className={cn("layer-panel floating-panel", dragging && "layer-dragging")} aria-label="控件层级树"

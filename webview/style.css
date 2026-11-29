@@ -349,8 +349,15 @@ label.dialog-body > input { margin-top: 0; }
 .tree-root small { color: var(--muted-foreground); }
 .is-selected, .psd-document-row.is-selected { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
 .layer-tree-scroll { flex: 1; }
+.layer-tree-scroll > .ui-scroll-area-viewport { isolation: isolate; }
 .layer-tree { padding: 4px 0 8px; }
 .layer-row { position: relative; display: flex; align-items: center; height: var(--tree-row-height); padding-right: 6px; gap: 4px; }
+.layer-row.layer-sticky {
+  position: sticky;
+  top: calc(var(--layer-depth) * var(--tree-row-height));
+  z-index: calc(3 - var(--layer-depth));
+}
+.layer-row.layer-sticky:where(:not(.is-selected)) { background: var(--background); }
 :is(.tree-root, .layer-row, .psd-tree-row):hover:not(.is-selected) {
   background: var(--vscode-list-hoverBackground, #2a2d2e);
   color: var(--vscode-list-hoverForeground, inherit);

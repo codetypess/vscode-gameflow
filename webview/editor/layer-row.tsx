@@ -16,10 +16,10 @@ interface LayerRowProps extends ComponentPropsWithoutRef<"div"> {
   onToggle?: () => void;
 }
 
-export function LayerRow({ name, depth, selected, expanded, onToggle, className, children, ...props }: LayerRowProps) {
+export function LayerRow({ name, depth, selected, expanded, onToggle, className, style, children, ...props }: LayerRowProps) {
   const Chevron = expanded ? ChevronDown : ChevronRight;
   return <div {...props} role="treeitem" aria-level={depth + 1} aria-selected={selected} aria-expanded={expanded}
-    className={cn("layer-row", selected && "is-selected", className)} style={{ paddingLeft: 8 + depth * 10 }}>
+    className={cn("layer-row", selected && "is-selected", className)} style={{ ...style, paddingLeft: 8 + depth * 10 }}>
     <button type="button" className="tree-chevron" aria-label={`${expanded ? "折叠" : "展开"}${name}`} aria-expanded={expanded} disabled={expanded === undefined} onClick={onToggle}>
       {expanded !== undefined && <Chevron size={12} />}
     </button>
