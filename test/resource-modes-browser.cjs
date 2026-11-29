@@ -143,8 +143,8 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
     for(const viewport of [{width:420,height:600},{width:360,height:480},{width:600,height:320}]){
       await page.setViewportSize(viewport);
       const bounds=await picker.boundingBox();
-      assert.equal(bounds.width,Math.min(600,viewport.width-32));
-      assert.equal(bounds.height,Math.min(520,viewport.height-32));
+      assert.equal(bounds.width,Math.min(960,viewport.width-32));
+      assert.equal(bounds.height,Math.min(680,viewport.height-32));
       assert.ok(bounds.x>=16&&bounds.y>=16&&bounds.x+bounds.width<=viewport.width-16&&bounds.y+bounds.height<=viewport.height-16,"picker stays within viewport margins");
       for(const name of ["按钮","图标","色块"]){
         await picker.getByRole("button",{name,exact:true}).click();

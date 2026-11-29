@@ -24,26 +24,30 @@ interface ResizeGesture extends DialogSize {
 export const syncDialogResizeEdges = ["n", "e", "s", "w", "ne", "se", "sw", "nw"] as const;
 export type SyncDialogResizeEdge = typeof syncDialogResizeEdges[number];
 
-function readSize({ storageKey, defaultWidth, defaultHeight }: Options): DialogSize {
+function readSize({ storageKey, defaultWidth, defaultHeight, minWidth, minHeight }: Options): DialogSize {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
     const width = Number(saved?.width ?? saved?.w);
     const height = Number(saved?.height ?? saved?.h);
-    if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) return { width, height };
+    if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) return { width: Math.max(minWidth, width), height: Math.max(minHeight, height) };
   } catch { /* Use the default size when Webview storage is unavailable. */ }
   return { width: defaultWidth, height: defaultHeight };
+}
+
+function fitViewport(size: DialogSize, options: Options): DialogSize {
+  const margin = options.viewportMargin ?? 16;
+  const maxWidth = Math.max(1, innerWidth - margin);
+  const maxHeight = Math.max(1, innerHeight - margin);
+  return {
+    width: Math.min(maxWidth, Math.max(options.minWidth, size.width)),
+    height: Math.min(maxHeight, Math.max(options.minHeight, size.height)),
+  };
 }
 
 export function useSyncDialogSize(options: Options) {
   const preferred = useRef<DialogSize | null>(null);
   if (!preferred.current) preferred.current = readSize(options);
-  const [size, setSize] = useState<DialogSize>(() => {
-    const margin = options.viewportMargin ?? 16;
-    return {
-      width: Math.min(preferred.current!.width, Math.max(1, innerWidth - margin)),
-      height: Math.min(preferred.current!.height, Math.max(1, innerHeight - margin)),
-    };
-  });
+  const [size, setSize] = useState<DialogSize>(() => fitViewport(preferred.current!, options));
   const latest = useRef(preferred.current);
   const gesture = useRef<ResizeGesture | null>(null);
 
@@ -54,17 +58,11 @@ export function useSyncDialogSize(options: Options) {
   const resize = (event: ReactPointerEvent<HTMLElement>) => {
     const start = gesture.current;
     if (!start || start.pointerId !== event.pointerId) return;
-    const margin = options.viewportMargin ?? 16;
-    const maxWidth = Math.max(1, innerWidth - margin);
-    const maxHeight = Math.max(1, innerHeight - margin);
     const deltaX = 2 * (event.clientX - start.x);
     const deltaY = 2 * (event.clientY - start.y);
     const width = start.edge.includes("e") ? start.width + deltaX : start.edge.includes("w") ? start.width - deltaX : start.width;
     const height = start.edge.includes("s") ? start.height + deltaY : start.edge.includes("n") ? start.height - deltaY : start.height;
-    const next = {
-      width: Math.min(maxWidth, Math.max(Math.min(options.minWidth, maxWidth), width)),
-      height: Math.min(maxHeight, Math.max(Math.min(options.minHeight, maxHeight), height)),
-    };
+    const next = fitViewport({ width, height }, options);
     latest.current = next;
     setSize(next);
   };
@@ -77,6 +75,11 @@ export function useSyncDialogSize(options: Options) {
   };
 
   useEffect(() => save, []);
+  useEffect(() => {
+    const resizeViewport = () => setSize(fitViewport(latest.current, options));
+    window.addEventListener("resize", resizeViewport);
+    return () => window.removeEventListener("resize", resizeViewport);
+  }, [options.minWidth, options.minHeight, options.viewportMargin]);
 
   return {
     size,

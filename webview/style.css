@@ -656,7 +656,7 @@ body.vscode-high-contrast .layer-reference, body.vscode-high-contrast-light .lay
 .inspector-content .image-slot-clear { position: absolute; top: 3px; right: 22px; display: grid; place-items: center; width: 18px; height: 19px; min-height: 19px; padding: 0; border-radius: 1px; color: var(--muted-foreground); opacity: 0; pointer-events: none; }
 .image-slot-control:hover .image-slot-clear:enabled, .image-slot-control:focus-within .image-slot-clear:enabled { opacity: 1; pointer-events: auto; }
 .image-slot-clear:hover { background: var(--accent); color: var(--foreground); }
-.builtin-image-picker { width: min(600px, calc(100vw - 32px)); height: min(520px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); overflow: hidden; }
+.builtin-image-picker { width: min(960px, calc(100vw - 32px)); height: min(680px, calc(100dvh - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); overflow: hidden; }
 .builtin-image-picker[open] { display: flex; flex-direction: column; }
 .builtin-image-picker > header { flex-shrink: 0; }
 .builtin-image-picker-body { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; padding: 12px; overflow: hidden; }
@@ -672,6 +672,18 @@ body.vscode-high-contrast .layer-reference, body.vscode-high-contrast-light .lay
 .builtin-image-grid img { max-width: 54px; max-height: 50px; object-fit: contain; }
 .builtin-image-grid small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .builtin-image-empty { grid-column: 1 / -1; margin: 20px 0; color: var(--muted-foreground); text-align: center; }
+.sync-resize-edge { position: absolute; z-index: 10; touch-action: none; }
+.sync-resize-edge[data-edge="n"], .sync-resize-edge[data-edge="s"] { left: 10px; right: 10px; height: 5px; cursor: ns-resize; }
+.sync-resize-edge[data-edge="e"], .sync-resize-edge[data-edge="w"] { top: 10px; bottom: 10px; width: 5px; cursor: ew-resize; }
+.sync-resize-edge[data-edge="n"] { top: 0; }
+.sync-resize-edge[data-edge="e"] { right: 0; }
+.sync-resize-edge[data-edge="s"] { bottom: 0; }
+.sync-resize-edge[data-edge="w"] { left: 0; }
+.sync-resize-edge[data-edge="ne"], .sync-resize-edge[data-edge="se"], .sync-resize-edge[data-edge="sw"], .sync-resize-edge[data-edge="nw"] { width: 10px; height: 10px; }
+.sync-resize-edge[data-edge="ne"] { top: 0; right: 0; cursor: nesw-resize; }
+.sync-resize-edge[data-edge="se"] { right: 0; bottom: 0; cursor: nwse-resize; }
+.sync-resize-edge[data-edge="sw"] { bottom: 0; left: 0; cursor: nesw-resize; }
+.sync-resize-edge[data-edge="nw"] { top: 0; left: 0; cursor: nwse-resize; }
 .resource-mode-tools { display: flex; gap: 2px; }
 
 .missing-resources-dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: hidden; }

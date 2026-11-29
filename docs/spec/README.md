@@ -34,6 +34,8 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 ## Active Work Items
 
+- [内置图片资源窗口尺寸](builtin-image-picker-size.md) — Done：默认放大、四边四角缩放，并在本机恢复上次尺寸；构建、窗口专项与两个同步窗回归通过。
+
 - [GameFlow 项目文件](gameflow-workspace.md) — 创建与打开项目，使用项目文件的相对路径共享导出根目录。
 
 - [插件产物 CLI](artifact-cli.md) — 让 Agent 从终端生成、绑定、比较和同步工作台产物。

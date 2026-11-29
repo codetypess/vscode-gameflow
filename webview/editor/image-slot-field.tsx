@@ -9,6 +9,7 @@ import { Input } from "../components/ui/input";
 import { useOverrideAttributes } from "./override-properties";
 import { useSliceResources } from "../runtime/resource-context";
 import { PSD_SLOT_MARKERS } from "../../shared/psd-slot-markers";
+import { syncDialogResizeEdges, useSyncDialogSize } from "./use-sync-dialog-size";
 
 export function ImageSlotField({ node, field, label, disabled, onChange }: { node: GameFlowNode; field: ImageSlotField; label: string; disabled: boolean; onChange(slot: ImageSlot | null): void }) {
   const override = useOverrideAttributes(label, [field]);
@@ -37,15 +38,17 @@ export function ImageSlotField({ node, field, label, disabled, onChange }: { nod
 }
 function ImagePicker({ initial, onSelect, onClose }: { initial?: string; onSelect(id: string): void; onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { size, resizeEdgeProps } = useSyncDialogSize({ storageKey: "gameflow.builtinImagePicker.size.v1", defaultWidth: 960, defaultHeight: 680, minWidth: 360, minHeight: 300, viewportMargin: 32 });
   const [category, setCategory] = useState(initial ?? "按钮"), [query, setQuery] = useState("");
   useEffect(() => { const element = dialog.current!; element.showModal(); return () => element.close(); }, []);
   const images = BUILTIN_IMAGES.filter(image => image.category === category && (!query || (image.name + image.id).toLowerCase().includes(query.toLowerCase())));
-  return createPortal(<dialog ref={dialog} className="floating-panel workbench-dialog psd-dialog builtin-image-picker" aria-label="内置图片资源" onCancel={event => { event.preventDefault(); onClose(); }} onKeyDown={event => event.stopPropagation()} onClick={event => { if (event.target === dialog.current) onClose(); }}>
+  return createPortal(<dialog ref={dialog} className="floating-panel workbench-dialog psd-dialog builtin-image-picker" aria-label="内置图片资源" style={{ width: size.width, height: size.height }} onCancel={event => { event.preventDefault(); onClose(); }} onKeyDown={event => event.stopPropagation()} onClick={event => { if (event.target === dialog.current) onClose(); }}>
     <DialogHeading heading="内置图片资源" closeLabel="关闭图片资源" onClose={onClose} />
     <div className="builtin-image-picker-body">
       <nav aria-label="图片分类">{BUILTIN_CATEGORIES.map(item => <Button type="button" variant="ghost" size="sm" key={item} aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</Button>)}</nav>
       <Input className="builtin-image-search" aria-label="搜索内置图片" placeholder="搜索图片…" value={query} onChange={event => setQuery(event.target.value)} />
       <div className="builtin-image-grid">{images.map(image => <button type="button" key={image.id} title={image.name + (image.nineGrid ? " · 九宫格" : "")} onClick={() => onSelect(image.id)}><span className="checkerboard"><img src={image.dataUri} alt="" /></span><small>{image.name}</small></button>)}{!images.length ? <p className="builtin-image-empty" role="status">没有匹配的图片</p> : null}</div>
     </div>
+    {syncDialogResizeEdges.map(edge => <span key={edge} className="sync-resize-edge" data-edge={edge} aria-hidden="true" {...resizeEdgeProps(edge)} />)}
   </dialog>, document.body);
 }
