@@ -73,7 +73,7 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
     (settings.focus === "file" ? fileDirectory.current : resources.current)?.focus();
   }, [settings.focus]);
   return <dialog ref={dialog} className="floating-panel workbench-dialog workbench-settings-dialog" aria-labelledby="workbench-settings-title" onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => event.stopPropagation()}>
-    <DialogHeading heading="工作台设置" headingId="workbench-settings-title" closeLabel="关闭工作台设置" onClose={close} />
+    <DialogHeading heading="工作台设置" icon={<Settings size={16} className="shrink-0" aria-hidden="true" />} headingId="workbench-settings-title" closeLabel="关闭工作台设置" onClose={close} />
     <div className="workbench-settings-body">
       {!isBrowserPreview && <div className="workbench-setting">
         <label htmlFor="workbench-project">GameFlow 项目</label>
