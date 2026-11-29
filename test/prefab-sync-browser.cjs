@@ -218,7 +218,7 @@ async function checkRuntime(browser,root,prefab) {
       await dir.removeEntry("登录.lh.meta");
       const resources=await disk.getDirectoryHandle("resources");
       const folder=await (await resources.getDirectoryHandle("builtin")).getDirectoryHandle("button");
-      const meta=await folder.getFileHandle("gray.png.meta"),writer=await meta.createWritable();
+      const meta=await folder.getFileHandle("_builtin_gray.png.meta"),writer=await meta.createWritable();
       await writer.write(JSON.stringify({uuid,importer:{filterMode:0,sizeGrid:[0,0,0,0,0]}}));
       await writer.close();
     },editedUuid);
@@ -245,7 +245,7 @@ async function checkRuntime(browser,root,prefab) {
       const read=async(folder,name)=>JSON.parse(await (await (await folder.getFileHandle(name)).getFile()).text());
       const resources=await disk.getDirectoryHandle("resources");
       const folder=await (await resources.getDirectoryHandle("builtin")).getDirectoryHandle("button");
-      return {prefab:await read(dir,"登录.lh"),meta:await read(dir,"登录.lh.meta"),image:await read(folder,"gray.png.meta")};
+      return {prefab:await read(dir,"登录.lh"),meta:await read(dir,"登录.lh.meta"),image:await read(folder,"_builtin_gray.png.meta")};
     });
     assert.match(repaired.meta.uuid,/^[a-f0-9-]{36}$/);
     assert.equal(repaired.prefab._$child.find(n=>n._$id==="help0001").normalSkin,"res://"+editedUuid);
@@ -263,7 +263,7 @@ async function checkRuntime(browser,root,prefab) {
     assert(tree.y + tree.height <= narrowMain.y + 1);
     assert(narrowMain.y + narrowMain.height <= narrowDetail.y + 1);
     const label = dialog.getByRole("button", {name:"按钮文案", exact:true});
-    assert.equal((await label.boundingBox()).height, 28, "sync nodes use the layer row height");
+    assert.equal((await label.boundingBox()).height, 26, "sync nodes use the compact layer row height");
     const labelIcon = await label.locator("svg").boundingBox();
     assert.equal(labelIcon.width, 14);
     const expand = dialog.getByRole("button", {name:"展开按钮文案", exact:true});

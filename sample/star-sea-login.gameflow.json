@@ -548,6 +548,142 @@
             "pageId": "qs1b6zrv"
           },
           "variableName": "serverList"
+        },
+        {
+          "id": "jbk963cp",
+          "type": "container",
+          "name": "服务器列表项 1",
+          "parentId": "85559x9k",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 378,
+            "height": 40
+          },
+          "prefab": {
+            "source": "",
+            "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+            "pageId": "qs1b6zrv"
+          }
+        },
+        {
+          "id": "gjxo2pvc",
+          "type": "container",
+          "name": "服务器列表项 2",
+          "parentId": "85559x9k",
+          "frame": {
+            "x": 0,
+            "y": 40,
+            "width": 378,
+            "height": 40
+          },
+          "prefab": {
+            "source": "",
+            "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+            "pageId": "qs1b6zrv"
+          }
+        },
+        {
+          "id": "czrh49nl",
+          "type": "container",
+          "name": "服务器列表项 3",
+          "parentId": "85559x9k",
+          "frame": {
+            "x": 0,
+            "y": 80,
+            "width": 378,
+            "height": 40
+          },
+          "prefab": {
+            "source": "",
+            "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+            "pageId": "qs1b6zrv"
+          }
+        },
+        {
+          "id": "aho47j7o",
+          "type": "container",
+          "name": "服务器列表项 4",
+          "parentId": "85559x9k",
+          "frame": {
+            "x": 0,
+            "y": 120,
+            "width": 378,
+            "height": 40
+          },
+          "prefab": {
+            "source": "",
+            "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+            "pageId": "qs1b6zrv"
+          }
+        },
+        {
+          "id": "calqutxk",
+          "type": "container",
+          "name": "服务器列表项 5",
+          "parentId": "85559x9k",
+          "frame": {
+            "x": 0,
+            "y": 160,
+            "width": 378,
+            "height": 40
+          },
+          "prefab": {
+            "source": "",
+            "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+            "pageId": "qs1b6zrv"
+          }
+        },
+        {
+          "id": "vb9rau3t",
+          "type": "container",
+          "name": "服务器列表项 6",
+          "parentId": "85559x9k",
+          "frame": {
+            "x": 0,
+            "y": 200,
+            "width": 378,
+            "height": 40
+          },
+          "prefab": {
+            "source": "",
+            "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+            "pageId": "qs1b6zrv"
+          }
+        },
+        {
+          "id": "p8evzc3m",
+          "type": "container",
+          "name": "服务器列表项 7",
+          "parentId": "85559x9k",
+          "frame": {
+            "x": 0,
+            "y": 240,
+            "width": 378,
+            "height": 40
+          },
+          "prefab": {
+            "source": "",
+            "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+            "pageId": "qs1b6zrv"
+          }
+        },
+        {
+          "id": "pw3oeulb",
+          "type": "container",
+          "name": "服务器列表项 8",
+          "parentId": "85559x9k",
+          "frame": {
+            "x": 0,
+            "y": 280,
+            "width": 378,
+            "height": 40
+          },
+          "prefab": {
+            "source": "",
+            "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+            "pageId": "qs1b6zrv"
+          }
         }
       ],
       "artPsd": {

@@ -82,6 +82,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await search.press("Control+z");
     await settle();
     assert.equal(await checkbox("禁用状态").isChecked(), true, "undo in the search field leaves document history alone");
+    await search.fill("");
 
     for (const name of ["测试复选", "测试单选"]) {
       await selectNode(name);

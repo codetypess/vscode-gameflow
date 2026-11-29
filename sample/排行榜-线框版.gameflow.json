@@ -1330,7 +1330,8 @@
               }
             ],
             "additions": []
-          }
+          },
+          "variableName": "item1"
         },
         {
           "id": "0b672cfa",
@@ -1484,7 +1485,8 @@
               }
             ],
             "additions": []
-          }
+          },
+          "variableName": "item23"
         },
         {
           "id": "5808d0ad",

@@ -1,0 +1,835 @@
+{
+  "schema": "gameflow.psd-meta",
+  "version": 1,
+  "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+  "source": {
+    "name": "星海远征 · 登录.psd",
+    "sha256": "7547e909a73d1ac287814533ca7d2e17710f5d6a88e45d9814f27a68b4700296",
+    "width": 750,
+    "height": 1334
+  },
+  "layers": [
+    {
+      "id": "w6f4y50t",
+      "sourceKey": 33,
+      "nativeId": 25,
+      "name": "服务器列表项",
+      "config": {
+        "enabled": false,
+        "name": "服务器列表项",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "w6f4y50t",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "t46xrozm"
+        },
+        "componentSmartObject": true,
+        "componentSource": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "qs1b6zrv",
+          "psdId": "cf7dc25c-7664-5a53-ade9-e655b6ba9c17",
+          "sourceHash": "d463bc03b3ed59122ea9fd39457a576c7609dd58bc550bd3bd9de5058564f638",
+          "embeddedHash": "d463bc03b3ed59122ea9fd39457a576c7609dd58bc550bd3bd9de5058564f638"
+        },
+        "slicing": {
+          "enabled": false,
+          "name": "服务器列表项",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "pb07h3t9",
+      "sourceKey": 32,
+      "nativeId": 24,
+      "name": "列表",
+      "config": {
+        "enabled": false,
+        "name": "列表",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "pb07h3t9",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "85559x9k"
+        },
+        "listCellsGenerated": true,
+        "slicing": {
+          "enabled": false,
+          "name": "列表",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "yah6ojr7",
+      "sourceKey": 31,
+      "nativeId": 23,
+      "name": "服务器列表项 8",
+      "config": {
+        "enabled": false,
+        "name": "服务器列表项 8",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "yah6ojr7",
+        "listNodeId": "85559x9k",
+        "listCellIndex": 7,
+        "slicing": {
+          "enabled": false,
+          "name": "服务器列表项 8",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "rutxf523",
+      "sourceKey": 30,
+      "nativeId": 22,
+      "name": "服务器列表项 7",
+      "config": {
+        "enabled": false,
+        "name": "服务器列表项 7",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "rutxf523",
+        "listNodeId": "85559x9k",
+        "listCellIndex": 6,
+        "slicing": {
+          "enabled": false,
+          "name": "服务器列表项 7",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "y7h62ife",
+      "sourceKey": 29,
+      "nativeId": 21,
+      "name": "服务器列表项 6",
+      "config": {
+        "enabled": false,
+        "name": "服务器列表项 6",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "y7h62ife",
+        "listNodeId": "85559x9k",
+        "listCellIndex": 5,
+        "slicing": {
+          "enabled": false,
+          "name": "服务器列表项 6",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "na43o30p",
+      "sourceKey": 28,
+      "nativeId": 20,
+      "name": "服务器列表项 5",
+      "config": {
+        "enabled": false,
+        "name": "服务器列表项 5",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "na43o30p",
+        "listNodeId": "85559x9k",
+        "listCellIndex": 4,
+        "slicing": {
+          "enabled": false,
+          "name": "服务器列表项 5",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "mm9tig73",
+      "sourceKey": 27,
+      "nativeId": 19,
+      "name": "服务器列表项 4",
+      "config": {
+        "enabled": false,
+        "name": "服务器列表项 4",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "mm9tig73",
+        "listNodeId": "85559x9k",
+        "listCellIndex": 3,
+        "slicing": {
+          "enabled": false,
+          "name": "服务器列表项 4",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "dnxa00yu",
+      "sourceKey": 26,
+      "nativeId": 18,
+      "name": "服务器列表项 3",
+      "config": {
+        "enabled": false,
+        "name": "服务器列表项 3",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "dnxa00yu",
+        "listNodeId": "85559x9k",
+        "listCellIndex": 2,
+        "slicing": {
+          "enabled": false,
+          "name": "服务器列表项 3",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ogu261vq",
+      "sourceKey": 25,
+      "nativeId": 17,
+      "name": "服务器列表项 2",
+      "config": {
+        "enabled": false,
+        "name": "服务器列表项 2",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "ogu261vq",
+        "listNodeId": "85559x9k",
+        "listCellIndex": 1,
+        "slicing": {
+          "enabled": false,
+          "name": "服务器列表项 2",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "mu218tnr",
+      "sourceKey": 24,
+      "nativeId": 16,
+      "name": "服务器列表项 1",
+      "config": {
+        "enabled": false,
+        "name": "服务器列表项 1",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "mu218tnr",
+        "listNodeId": "85559x9k",
+        "listCellIndex": 0,
+        "slicing": {
+          "enabled": false,
+          "name": "服务器列表项 1",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "7snlf91q",
+      "sourceKey": 22,
+      "nativeId": 15,
+      "name": "底部提示",
+      "config": {
+        "enabled": false,
+        "name": "底部提示",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "7snlf91q",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "bz0nfn04"
+        },
+        "slicing": {
+          "enabled": false,
+          "name": "底部提示",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "c5lqw4wr",
+      "sourceKey": 21,
+      "nativeId": 14,
+      "name": "开始远征",
+      "config": {
+        "enabled": false,
+        "name": "开始远征",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "c5lqw4wr",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "fud92jz0"
+        },
+        "slicing": {
+          "enabled": false,
+          "name": "开始远征",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "l392xtzb",
+      "sourceKey": 20,
+      "nativeId": 13,
+      "name": "按钮文案",
+      "config": {
+        "enabled": false,
+        "name": "按钮文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "l392xtzb",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "92i5vexr"
+        },
+        "slicing": {
+          "enabled": false,
+          "name": "按钮文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ejvib0ix",
+      "sourceKey": 19,
+      "nativeId": 26,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "ejvib0ix",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ss5c802l",
+      "sourceKey": 18,
+      "nativeId": 27,
+      "name": "Rectangle 1",
+      "config": {
+        "enabled": false,
+        "name": "Rectangle 1",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "ss5c802l",
+        "slicing": {
+          "enabled": false,
+          "name": "Rectangle 1",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "cqbllaq0",
+      "sourceKey": 17,
+      "nativeId": 12,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": {
+          "left": 14,
+          "top": 14,
+          "right": 14,
+          "bottom": 14,
+          "repeat": false
+        }
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "cqbllaq0",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "fud92jz0",
+          "slot": "normalSkin"
+        },
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": {
+            "left": 14,
+            "top": 14,
+            "right": 14,
+            "bottom": 14,
+            "repeat": false
+          }
+        },
+        "builtinOrigin": {
+          "id": "button/yellow",
+          "width": 490,
+          "height": 94,
+          "catalog": "e310989052f2636d7cc57a903e0264e3ae92a44858bd870b4f8e7d8b5fc9eb09",
+          "pixels": "43c1f295bbf8b90e5c89b18984fdbaee6889f95e43b7725b4f648d69f75a02bc"
+        }
+      }
+    },
+    {
+      "id": "o6rwcft9",
+      "sourceKey": 14,
+      "nativeId": 11,
+      "name": "服务器信息",
+      "config": {
+        "enabled": false,
+        "name": "服务器信息",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "o6rwcft9",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "k865l2ly"
+        },
+        "slicing": {
+          "enabled": false,
+          "name": "服务器信息",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "j20fdaqd",
+      "sourceKey": 13,
+      "nativeId": 10,
+      "name": "服务器名称",
+      "config": {
+        "enabled": false,
+        "name": "服务器名称",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "j20fdaqd",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "wy3s8pwe"
+        },
+        "slicing": {
+          "enabled": false,
+          "name": "服务器名称",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "v2cgr7we",
+      "sourceKey": 12,
+      "nativeId": 9,
+      "name": "连接状态灯",
+      "config": {
+        "enabled": true,
+        "name": "连接状态灯",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "v2cgr7we",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "3zt548wx",
+          "slot": "image"
+        },
+        "slicing": {
+          "enabled": true,
+          "name": "连接状态灯",
+          "nineGrid": null
+        },
+        "builtinOrigin": {
+          "id": "circle/fill-green",
+          "width": 10,
+          "height": 10,
+          "catalog": "25199009853557502f0a855e00911e0b7b4955187f781d151de213d9559867ec",
+          "pixels": "bd6219dcd2319e5e108d179f1dfe319e16f7946d68f0d76821167a023dfb9963"
+        }
+      }
+    },
+    {
+      "id": "1fu5ntfj",
+      "sourceKey": 11,
+      "nativeId": 8,
+      "name": "服务器底板",
+      "config": {
+        "enabled": true,
+        "name": "服务器底板",
+        "nineGrid": {
+          "left": 6,
+          "top": 6,
+          "right": 6,
+          "bottom": 6,
+          "repeat": false
+        }
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "1fu5ntfj",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "i57rqmsq",
+          "slot": "image"
+        },
+        "slicing": {
+          "enabled": true,
+          "name": "服务器底板",
+          "nineGrid": {
+            "left": 6,
+            "top": 6,
+            "right": 6,
+            "bottom": 6,
+            "repeat": false
+          }
+        },
+        "builtinOrigin": {
+          "id": "block/outline-gray",
+          "width": 460,
+          "height": 64,
+          "catalog": "32b29682d93abb6f1907877130094efc7b3a02448c02538ac1cd1513245379e3",
+          "pixels": "cbe67b62bb466539dafc590b678c09caa4d95243d027b51abd4c888e580fd12a"
+        }
+      }
+    },
+    {
+      "id": "tk7lka5b",
+      "sourceKey": 9,
+      "nativeId": 7,
+      "name": "标题区",
+      "config": {
+        "enabled": false,
+        "name": "标题区",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "tk7lka5b",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "5amcsa7u"
+        },
+        "slicing": {
+          "enabled": false,
+          "name": "标题区",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "nj3hkjey",
+      "sourceKey": 8,
+      "nativeId": 6,
+      "name": "副标题",
+      "config": {
+        "enabled": false,
+        "name": "副标题",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "nj3hkjey",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "3y70xjmg"
+        },
+        "slicing": {
+          "enabled": false,
+          "name": "副标题",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "t04e2ysn",
+      "sourceKey": 7,
+      "nativeId": 5,
+      "name": "游戏标题",
+      "config": {
+        "enabled": false,
+        "name": "游戏标题",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "t04e2ysn",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "2uij4u4o"
+        },
+        "slicing": {
+          "enabled": false,
+          "name": "游戏标题",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "b3t5mmss",
+      "sourceKey": 6,
+      "nativeId": 4,
+      "name": "星海徽记",
+      "config": {
+        "enabled": true,
+        "name": "星海徽记",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "b3t5mmss",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "3o30ft4g",
+          "slot": "image"
+        },
+        "slicing": {
+          "enabled": true,
+          "name": "星海徽记",
+          "nineGrid": null
+        },
+        "builtinOrigin": {
+          "id": "icon/star",
+          "width": 216,
+          "height": 80,
+          "catalog": "6b77d8f80dea4cf3a36fdfd96860d60447a39982e0d8984d7e16614d1aca6c13",
+          "pixels": "b654574c2105c37a4dc9da9289964659d52b9e114d85c75a1ae570b2fd0e7c82"
+        }
+      }
+    },
+    {
+      "id": "2vm862vz",
+      "sourceKey": 4,
+      "nativeId": 3,
+      "name": "背景",
+      "config": {
+        "enabled": false,
+        "name": "背景",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "2vm862vz",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "ofnub76o"
+        },
+        "slicing": {
+          "enabled": false,
+          "name": "背景",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "hzfi7uxa",
+      "sourceKey": 3,
+      "nativeId": 28,
+      "name": "version",
+      "config": {
+        "enabled": false,
+        "name": "version",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "hzfi7uxa",
+        "slicing": {
+          "enabled": false,
+          "name": "version",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "lf1jb1su",
+      "sourceKey": 2,
+      "nativeId": 2,
+      "name": "星点与轨道",
+      "config": {
+        "enabled": true,
+        "name": "星点与轨道",
+        "nineGrid": {
+          "left": 40,
+          "top": 36,
+          "right": 0,
+          "bottom": 0,
+          "repeat": false
+        }
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "lf1jb1su",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "ct08f7f6",
+          "slot": "image"
+        },
+        "slicing": {
+          "enabled": true,
+          "name": "星点与轨道",
+          "nineGrid": {
+            "left": 40,
+            "top": 36,
+            "right": 0,
+            "bottom": 0,
+            "repeat": false
+          }
+        },
+        "builtinOrigin": {
+          "id": "image/default",
+          "width": 750,
+          "height": 1334,
+          "catalog": "36661851d5a51a45d4c6891a084aa5dd4367986f9dc43002967bb8bbf26662cb",
+          "pixels": "dc1e138ed54684faf67ab4caa29a47933ef8d4925a8e1c0ab2dc698195aa1ca6"
+        }
+      }
+    },
+    {
+      "id": "tcgpbpap",
+      "sourceKey": 1,
+      "nativeId": 1,
+      "name": "深空渐变",
+      "config": {
+        "enabled": true,
+        "name": "深空渐变",
+        "nineGrid": {
+          "left": 6,
+          "top": 6,
+          "right": 6,
+          "bottom": 6,
+          "repeat": false
+        }
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "0ba9bc45-76bc-5eda-a37f-0da4a2653cc6",
+        "layerId": "tcgpbpap",
+        "prototype": {
+          "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
+          "pageId": "umlxcxo4",
+          "nodeId": "ptkmcxds",
+          "slot": "image"
+        },
+        "slicing": {
+          "enabled": true,
+          "name": "深空渐变",
+          "nineGrid": {
+            "left": 6,
+            "top": 6,
+            "right": 6,
+            "bottom": 6,
+            "repeat": false
+          }
+        },
+        "builtinOrigin": {
+          "id": "block/fill-gray",
+          "width": 750,
+          "height": 1334,
+          "catalog": "3424903c66b71c9c4026d603f50c46aaab21d12912c560873c4fe87c9edb1106",
+          "pixels": "29528f1639b7df8012aa37737a9a600fbc3f74ab10d1cc9d970b4e24ef749986"
+        }
+      }
+    }
+  ]
+}

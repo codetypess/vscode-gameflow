@@ -25,6 +25,7 @@
   --canvas-bg: var(--vscode-editor-background, #1f1f1f);
   --canvas-grid: color-mix(in srgb, var(--foreground) 18%, transparent);
   --selection: var(--vscode-focusBorder, #007fd4);
+  --tree-row-height: max(26px, 1.45em);
 }
 .vscode-light, .vscode-high-contrast-light { color-scheme: light; }
 * { box-sizing: border-box; }
@@ -148,7 +149,7 @@ button svg { flex-shrink: 0; }
 .label-syntax-row .property-toggle { margin: 0; gap: 3px; }
 .label-syntax-row .property-toggle > span { order: 0; flex: 0 0 auto; color: inherit; }
 .label-syntax-row input[type=checkbox] { margin: 0; }
-.property-textarea { width: 100%; min-width: 0; min-height: 62px; padding: 4px 7px; resize: vertical; border: 1px solid var(--border); border-radius: 3px; background: var(--vscode-input-background, #303030); color: var(--vscode-input-foreground, inherit); font: inherit; }
+.property-textarea { width: 100%; min-width: 0; min-height: 62px; padding: 4px 7px; resize: vertical; font: inherit; }
 .property-textarea:focus { outline: 1px solid var(--vscode-focusBorder, #007fd4); }
 .property-textarea:disabled { opacity: .5; }
 .node-content:empty::after { content: "\200b"; }
@@ -181,6 +182,16 @@ button svg { flex-shrink: 0; }
 .handle-e { left: 100%; top: 50%; cursor: ew-resize; }.handle-se { left: 100%; top: 100%; cursor: nwse-resize; }.handle-s { left: 50%; top: 100%; cursor: ns-resize; }
 .handle-sw { left: 0; top: 100%; cursor: nesw-resize; }.handle-w { left: 0; top: 50%; cursor: ew-resize; }
 .floating-panel { background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: 5px; box-shadow: 0 4px 14px var(--vscode-widget-shadow, #0005); cursor: default; }
+.layer-panel, .inspector, .psd-tree-panel, .psd-properties, .workbench-dialog {
+  background: var(--background);
+  color: var(--vscode-foreground, var(--foreground));
+  border-color: var(--vscode-contrastBorder, var(--border));
+}
+.sync-layout nav {
+  background: var(--vscode-sideBar-background, var(--muted));
+  color: var(--vscode-sideBar-foreground, var(--vscode-foreground, var(--foreground)));
+  border-color: var(--vscode-sideBar-border, var(--vscode-contrastBorder, var(--border)));
+}
 .floating-heading { display: flex; align-items: center; gap: 7px; height: 34px; min-height: 34px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--vscode-panel-border, #3b3b3b); }
 dialog.workbench-dialog { margin: auto; padding: 0; }
 dialog.workbench-dialog::backdrop, .canvas-reference-backdrop, .canvas-apply-backdrop { background: rgb(0 0 0 / 45%); }
@@ -220,28 +231,87 @@ label.dialog-body > input { margin-top: 0; }
 .inspector-scroll .ui-scroll-area-viewport > div { width: 100%; table-layout: fixed; }
 .inspector-content { --property-label-width: 60px; --property-column-gap: 7px; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
 .inspector-content > [data-orientation=horizontal] { margin: 3px 0; background: var(--vscode-panel-border, #3b3b3b); }
-.property-section-title { font-weight: 600; margin-top: 2px; }
+.property-section-title { font-weight: 600; margin-top: 2px; color: var(--vscode-settings-headerForeground, inherit); }
 .numeric-property-row { display: flex; align-items: center; gap: var(--property-column-gap); min-width: 0; }
-.numeric-property-row > span { flex: 0 0 var(--property-label-width); color: var(--muted-foreground); }
-.numeric-property-values { display: grid; flex: 1; min-width: 0; gap: 6px; }
+.numeric-property-row > span { flex: 0 0 var(--property-label-width); }
+.numeric-property-values { --axis-label-width: 1em; --axis-label-inset: 6px; display: grid; flex: 1; min-width: 0; gap: 6px; }
 .numeric-property-values .property-field { position: relative; }
-.numeric-property-values .property-field > span { position: absolute; left: 6px; width: 12px; pointer-events: none; }
-.numeric-property-values .property-field input { padding-left: 20px; height: 25px; }
+.numeric-property-values .property-field > span {
+  position: absolute;
+  left: var(--axis-label-inset);
+  width: var(--axis-label-width);
+  text-align: center;
+  font-family: var(--vscode-editor-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+  pointer-events: none;
+  color: var(--muted-foreground);
+}
+.numeric-property-values .property-field input { padding-left: calc(var(--axis-label-inset) + var(--axis-label-width) + 4px); height: 25px; }
 .selection-anchor { position: absolute; z-index: 10; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--selection); background: transparent; transform: translate(-50%, -50%); pointer-events: none; }
 .property-field, .text-format-row, .label-syntax-row { display: flex; align-items: center; gap: var(--property-column-gap); min-width: 0; }
-.property-field > span, .text-format-row > span, .label-syntax-row > span { color: var(--muted-foreground); width: var(--property-label-width); flex-shrink: 0; }
-.property-field input, .property-field select { height: 27px; width: 100%; min-width: 0; padding: 3px 7px; background: var(--vscode-input-background, #313131); color: var(--vscode-input-foreground, #cccccc); border: 1px solid var(--vscode-input-border, transparent); border-radius: 2px; box-shadow: none; }
+.property-field > span, .text-format-row > span, .label-syntax-row > span { width: var(--property-label-width); flex-shrink: 0; }
+.property-field input, .property-field select { height: 26px; width: 100%; min-width: 0; padding: 2px 6px; }
+.property-field input, .property-textarea {
+  background: var(--vscode-settings-textInputBackground, var(--vscode-input-background, #313131));
+  color: var(--vscode-settings-textInputForeground, var(--vscode-input-foreground, var(--foreground)));
+  border: 1px solid var(--vscode-settings-textInputBorder, var(--vscode-input-border, var(--vscode-contrastBorder, transparent)));
+  border-radius: 3px;
+  box-shadow: none;
+}
+.property-field input[type=number] {
+  background: var(--vscode-settings-numberInputBackground, var(--vscode-input-background, #313131));
+  color: var(--vscode-settings-numberInputForeground, var(--vscode-input-foreground, var(--foreground)));
+  border-color: var(--vscode-settings-numberInputBorder, var(--vscode-input-border, var(--vscode-contrastBorder, transparent)));
+}
+.property-field select {
+  background: var(--vscode-settings-dropdownBackground, var(--vscode-dropdown-background, #313131));
+  color: var(--vscode-settings-dropdownForeground, var(--vscode-dropdown-foreground, var(--foreground)));
+  border: 1px solid var(--vscode-settings-dropdownBorder, var(--vscode-dropdown-border, var(--border)));
+  border-radius: 3px;
+}
+@supports (appearance: base-select) {
+  .property-field select, .property-field select::picker(select) { appearance: base-select; }
+  .property-field select { align-items: center; }
+  .property-field select::picker-icon {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex: none;
+    margin: -3px 2px 0 auto;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  .property-field select::picker(select) {
+    padding: 2px 0;
+    border: 1px solid var(--vscode-settings-dropdownListBorder, var(--vscode-dropdown-border, var(--border)));
+    border-radius: 4px;
+    background: var(--vscode-dropdown-listBackground, var(--vscode-dropdown-background, var(--popover)));
+    color: inherit;
+    box-shadow: 0 2px 8px var(--vscode-widget-shadow, #0004);
+    font: inherit;
+  }
+  .property-field option { min-height: max(22px, 1.45em); padding: 2px 7px; }
+  .property-field option::checkmark { display: none; }
+  .property-field option:checked, .property-field option:focus {
+    background: var(--vscode-list-activeSelectionBackground, #04395e);
+    color: var(--vscode-list-activeSelectionForeground, #fff);
+  }
+  .property-field option:hover:not(:disabled) {
+    background: var(--vscode-list-hoverBackground, var(--accent));
+    color: var(--vscode-list-hoverForeground, inherit);
+  }
+  .property-field option:focus-visible { outline: 1px solid var(--vscode-list-focusOutline, var(--ring)); outline-offset: -1px; }
+}
 .property-field input:focus-visible { outline: 1px solid var(--ring); outline-offset: -1px; box-shadow: none; }
 .property-field input[aria-invalid=true] { border-color: var(--vscode-inputValidation-errorBorder, #be1100); }
 .property-error { margin: 5px 0 0 67px; color: var(--vscode-errorForeground, #f48771); line-height: 1.5; }
 .property-field input:disabled, .property-field select:disabled { opacity: 0.5; }
-.size-source input[readonly] { color: var(--muted-foreground); cursor: default; padding: 3px 4px; }
-.numeric-property-values .property-field input[readonly] { padding-left: 20px; }
+.size-source input[readonly] { color: var(--muted-foreground); cursor: default; padding-block: 3px; padding-right: 4px; }
 .property-field.compact-property-field select { height: 25px; }
 .property-field input[type=number] { appearance: textfield; -moz-appearance: textfield; }
 .property-field input::-webkit-inner-spin-button { appearance: none; }
 .slider-property-row { display: flex; align-items: center; gap: var(--property-column-gap); min-width: 0; }
-.slider-property-row > span:first-child { flex: 0 0 var(--property-label-width); color: var(--muted-foreground); }
+.slider-property-row > span:first-child { flex: 0 0 var(--property-label-width); }
 .slider-property-row > .property-field { flex: 0 0 54px; }
 .slider-property-row > .property-field > span { display: none; }
 .slider-property-row .property-field input { height: 25px; }
@@ -262,7 +332,6 @@ label.dialog-body > input { margin-top: 0; }
 .text-style-actions { gap: 1px; }
 .text-format-axis { display: flex; gap: 1px; }
 .inspector-content .text-format-row button { width: 25px; height: 26px; min-height: 26px; padding: 3px; }
-.text-format-row button[aria-pressed=true] { background: var(--vscode-button-background, #0e639c); color: var(--vscode-button-foreground, #ffffff); }
 .locked-message { display: flex; align-items: center; gap: 5px; color: var(--muted-foreground); }
 .layer-panel { position: absolute; z-index: 15; left: 16px; top: 16px; width: 280px; max-height: calc(100% - 126px); display: flex; flex-direction: column; }
 .layer-search { display: flex; align-items: center; gap: 6px; flex-shrink: 0; min-width: 0; height: 27px; margin: 7px 10px; padding: 0 6px; border: 1px solid var(--vscode-input-border, transparent); border-radius: 3px; background: var(--vscode-input-background, #313131); color: var(--muted-foreground); }
@@ -274,14 +343,27 @@ label.dialog-body > input { margin-top: 0; }
 .layer-search button { display: grid; place-items: center; flex-shrink: 0; width: 18px; height: 18px; border-radius: 2px; }
 .layer-search button:hover { background: var(--vscode-toolbar-hoverBackground, #ffffff12); color: var(--foreground); }
 .layer-search-match .layer-name > span { font-weight: 600; }
-.tree-root { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 10px; }
+.tree-root { display: flex; align-items: center; gap: 7px; width: 100%; height: var(--tree-row-height); padding: 0 10px; }
 .tree-root strong { flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: left; white-space: nowrap; font-weight: 500; }
 .tree-root small { color: var(--muted-foreground); }
-.is-selected { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+.is-selected, .psd-document-row.is-selected { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
 .layer-tree-scroll { flex: 1; }
 .layer-tree { padding: 4px 0 8px; }
-.layer-row { position: relative; display: flex; align-items: center; height: 28px; padding-right: 6px; gap: 4px; }
-.layer-row:hover:not(.is-selected) { background: var(--vscode-list-hoverBackground, #2a2d2e); }
+.layer-row { position: relative; display: flex; align-items: center; height: var(--tree-row-height); padding-right: 6px; gap: 4px; }
+:is(.tree-root, .layer-row, .psd-tree-row):hover:not(.is-selected) {
+  background: var(--vscode-list-hoverBackground, #2a2d2e);
+  color: var(--vscode-list-hoverForeground, inherit);
+  outline: 1px dashed var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
+}
+:is(.layer-panel, .psd-tree-panel, .sync-layout nav):not(:focus-within) .is-selected {
+  background: var(--vscode-list-inactiveSelectionBackground, #37373d);
+  color: var(--vscode-list-inactiveSelectionForeground, inherit);
+}
+:is(.layer-row, .tree-root, .psd-tree-row, .psd-document-row).is-selected {
+  outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
+}
 .tree-chevron { width: 12px; flex-shrink: 0; }.tree-chevron:disabled { visibility: hidden; }
 .layer-name { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; height: 100%; text-align: left; }
 .layer-name > svg { flex-shrink: 0; }
@@ -322,7 +404,11 @@ label.dialog-body > input { margin-top: 0; }
 .empty-layers { padding: 18px; text-align: center; line-height: 1.8; color: var(--muted-foreground); }
 .canvas-toolbar { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; gap: 2px; align-items: center; padding: 5px; white-space: nowrap; }
 .toolbar-button { width: 32px; height: 32px; flex-shrink: 0; border-radius: 3px; }
-.tool-active { background: var(--primary) !important; color: var(--primary-foreground); }
+.tool-active, .text-format-row button[aria-pressed=true] {
+  background: var(--vscode-inputOption-activeBackground, var(--accent));
+  color: var(--vscode-inputOption-activeForeground, var(--foreground));
+  box-shadow: inset 0 0 0 1px var(--vscode-inputOption-activeBorder, var(--ring));
+}
 .canvas-toolbar [data-orientation=vertical], .canvas-zoom [data-orientation=vertical] { height: 20px; margin: 0 4px; background: var(--border); }
 .direct-tools { display: flex; gap: 2px; }
 .insert-trigger { position: relative; }.insert-trigger svg:last-child { position: absolute; right: 0; bottom: 3px; }
@@ -378,7 +464,7 @@ label.dialog-body > input { margin-top: 0; }
 .constraint-y { grid-column: 1; grid-row: 2; }
 .constraint-toggles label { position: absolute; display: flex; align-items: center; justify-content: center; height: 22px; gap: 4px; min-width: 0; cursor: pointer; }
 .constraint-x label { top: 0; width: calc(100% / 3); transform: translateX(-50%); }
-.constraint-y label { display: grid; grid-template-columns: 13px 11px; left: 0; width: 100%; transform: translateY(-50%); }
+.constraint-y label { display: grid; grid-template-columns: 15px 11px; left: 0; width: 100%; transform: translateY(-50%); }
 .constraint-toggles label:has(input:disabled) { opacity: .4; cursor: default; }
 .constraint-toggles input { width: 13px; height: 13px; margin: 0; accent-color: var(--vscode-focusBorder, #007fd4); }
 .constraint-diagram { grid-column: 2; grid-row: 2; width: 100%; height: 112px; }
@@ -401,7 +487,7 @@ label.dialog-body > input { margin-top: 0; }
 .padding-control > span { padding-top: 4px; color: var(--muted-foreground); }
 .padding-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 6px; }
 .padding-values .property-field { position: relative; }
-.padding-values .property-field > span { position: absolute; left: 6px; width: 12px; pointer-events: none; }
+.padding-values .property-field > span { position: absolute; left: 6px; width: 12px; pointer-events: none; color: var(--muted-foreground); }
 .padding-values .property-field input { padding-left: 23px; height: 24px; }
 .container-alignment { display: flex; align-items: flex-start; gap: var(--property-column-gap); margin: 8px 0; }
 .container-alignment > span { width: var(--property-label-width); flex-shrink: 0; padding-top: 6px; color: var(--muted-foreground); }
@@ -411,8 +497,35 @@ label.dialog-body > input { margin-top: 0; }
 .container-alignment button[aria-pressed=true] { background: var(--vscode-button-background, #0e639c); color: var(--vscode-button-foreground, #ffffff); }
 .property-hint { line-height: 1.6; opacity: .65; margin: 6px 0; }
 .property-toggle { display: flex; width: fit-content; max-width: 100%; align-items: center; gap: var(--property-column-gap); min-height: 27px; }
-.property-toggle > span { order: -1; flex: 0 0 var(--property-label-width); color: var(--muted-foreground); }
+.property-toggle > span { order: -1; flex: 0 0 var(--property-label-width); }
 .property-toggle input { margin: 0; accent-color: var(--vscode-focusBorder, #007acc); }
+.inspector input[type=checkbox], .psd-follow-panel input[type=checkbox] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--vscode-settings-checkboxBorder, var(--vscode-checkbox-border, var(--border)));
+  border-radius: 3px;
+  background: var(--vscode-settings-checkboxBackground, var(--vscode-checkbox-background, var(--popover)));
+  color: var(--vscode-settings-checkboxForeground, var(--vscode-checkbox-foreground, var(--foreground)));
+}
+.inspector input[type=checkbox]:checked::before, .psd-follow-panel input[type=checkbox]:checked::before {
+  content: "";
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+:is(.inspector, .psd-follow-panel) input[type=checkbox]:focus-visible { outline: 1px solid var(--ring); outline-offset: 1px; }
+:is(.inspector, .psd-follow-panel) input[type=checkbox]:disabled { opacity: .5; cursor: default; }
+@media (forced-colors: active) {
+  :is(.inspector, .psd-follow-panel) input[type=checkbox] { appearance: auto; }
+  :is(.inspector, .psd-follow-panel) input[type=checkbox]:checked::before { content: none; }
+}
 .component-identity { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; color: var(--muted-foreground); }
 .component-identity > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .component-identity > code { flex-shrink: 0; }
