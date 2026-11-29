@@ -46,7 +46,7 @@ $releaseId = node -p "require('./package.json').publisher + '.' + require('./pac
 npm run publish:internal -- --file "dist/packages/$releaseId-$releaseVersion.vsix"
 ```
 
-GameFlow 打包时从 PhotoCraft 官方发布页下载 Windows x64 便携包并校验 SHA-256。离线打包可预先把官方 `photocraft-0.23.1-windows-x64-portable.zip` 放在项目的 `dist/` 下。打包脚本从该缓存中提取 CLI 及许可证，后续打包复用缓存。
+GameFlow 的通用 VSIX 由插件运行文件组成。PSD 渲染使用扩展宿主上单独安装的 PhotoCraft CLI。[安装说明](../../README.md)
 
 发布工具从 VSIX 提取身份、版本、引擎和摘要，通过 SSH 上传。先落盘不可覆盖的 VSIX，再原子替换对应 metadata。新增插件只需：
 

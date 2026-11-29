@@ -49,7 +49,9 @@ node (Join-Path $pluginDir 'dist/gameflow.js') skill-install --project .
 
 PSD 画布使用 ag-psd 读取文件保存的整页合成图。在 VS Code 的「PSD 切图」中勾选一个组，会将组内可见图层合成一张切图。需要组外内容时，在「切图属性 → 合成来源 → 加入图层」中选择。例如，`sample/6.psd` 的「组 1651」是按钮底图，「前往领取」可以单独加入。
 
-「编辑区域」可以裁剪或添加透明留白，「编辑九宫格」可以设置拉伸边界。将切图与当前原型页的图片槽位绑定后，切到「美术 PSD」即可查看应用这些设置的结果。Windows x64 扩展宿主使用插件内置的 PhotoCraft CLI 渲染复杂图层和组，安装插件后即可离线使用。其他平台请在扩展宿主上安装对应版本的 CLI 并加入 PATH。需要指定版本时，在 VS Code 设置 `gameflow.photoCraftCliPath` 中填写可执行文件绝对路径即可覆盖默认选择。
+「编辑区域」可以裁剪或添加透明留白，「编辑九宫格」可以设置拉伸边界。将切图与当前原型页的图片槽位绑定后，切到「美术 PSD」即可查看应用这些设置的结果。
+
+渲染复杂图层、组和可见性预览时，请在 VS Code 扩展宿主上单独安装 PhotoCraft CLI。macOS 可解压 Universal CLI ZIP，Windows 可使用便携包中的 `photocraft-cli.exe`。在设置 `gameflow.photoCraftCliPath` 填写可执行文件的绝对路径，或把它所在的目录加入扩展宿主的 PATH。设置留空时，Windows 也会查找 PhotoCraft 的默认安装目录。[PhotoCraft 官方下载](https://github.com/storytold/photocraft/releases/tag/v0.23.1)
 
 ## 开发
 

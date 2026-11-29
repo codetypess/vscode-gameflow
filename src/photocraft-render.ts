@@ -92,10 +92,6 @@ function togglePreviewLayers(bytes: Uint8Array, keys: number[]) {
 const run = promisify(execFile);
 function defaultExecutable() {
   if (process.platform === "win32") {
-    if (process.arch === "x64") {
-      const bundled = join(__dirname, "photocraft", "win32-x64", "photocraft-cli.exe");
-      if (existsSync(bundled)) return bundled;
-    }
     for (const root of [process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "Programs"), process.env.ProgramFiles]) {
       if (!root) continue;
       const path = join(root, "ArtCraft", "PhotoCraft", "photocraft-cli.exe");
@@ -117,7 +113,7 @@ export async function renderPhotoCraft(bytes: Uint8Array, keys: number[], execut
     if ((await stat(png)).size > 48 * 1024 * 1024) throw new Error("PhotoCraft 渲染结果超过 48 MB。");
     return "data:image/png;base64," + (await readFile(png)).toString("base64");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new Error("未找到 PhotoCraft CLI。请在 VS Code 设置 gameflow.photoCraftCliPath 中指定 photocraft-cli 的绝对路径，或将其加入 PATH。");
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new Error("未找到 PhotoCraft CLI。请检查是否已单独安装，并在 VS Code 设置 gameflow.photoCraftCliPath 中指定可执行文件的绝对路径，或将其所在目录加入 PATH。");
     throw error;
   } finally {
     await rm(dir, { recursive: true, force: true });

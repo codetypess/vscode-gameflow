@@ -327,13 +327,33 @@ module.exports = { fixture };
 test("GameFlow package excludes debug traces, credentials and unrelated dist artifacts", async () => {
   const root = path.resolve(__dirname, "../..");
   const files = await require("@vscode/vsce").listFiles({ cwd: root, dependencies: false });
-  const allowed = /^(package\.json|README\.md|LICENSE|schemas\/[^/]+\.json|dist\/(?:extension|gameflow)\.js|dist\/webview\/.*|\.agents\/skills\/gameflow-artifacts\/SKILL\.md|dist\/photocraft\/win32-x64\/(?:photocraft-cli\.exe|LICENSE-(?:APACHE|MIT)|NOTICE|ATTRIBUTION\.md|OFL-[\w-]+\.txt))$/;
+  const allowed = /^(package\.json|README\.md|LICENSE|schemas\/[^/]+\.json|dist\/(?:extension|gameflow)\.js|dist\/webview\/.*|\.agents\/skills\/gameflow-artifacts\/SKILL\.md)$/;
   assert.ok(files.length >= 6);
   for (const file of files) assert.match(file.replaceAll("\\", "/"), allowed, `Unintended package entry: ${file}`);
   assert.ok(files.some((file) => file.replaceAll("\\", "/") === "dist/extension.js"));
   for (const required of ["dist/gameflow.js", "dist/webview/artifacts.html", ".agents/skills/gameflow-artifacts/SKILL.md"]) {
     assert.ok(files.some(file => file.replaceAll("\\", "/") === required), required);
   }
+});
+test("GameFlow package excludes leftover PhotoCraft binaries and ZIP caches", async (t) => {
+  const root = path.resolve(__dirname, "../..");
+  const directory = fs.realpathSync(temporary(t));
+  fs.copyFileSync(path.join(root, ".vscodeignore"), path.join(directory, ".vscodeignore"));
+  const runtime = "dist/extension.js";
+  const leftovers = [
+    "dist/photocraft/win32-x64/photocraft-cli.exe",
+    "dist/photocraft/darwin-universal/photocraft-cli",
+    "dist/photocraft/darwin-universal/LICENSE-APACHE",
+    "dist/photocraft-cli-0.23.1-macos-universal.zip",
+    "dist/photocraft-0.23.1-windows-x64-portable.zip"
+  ];
+  for (const file of [runtime, ...leftovers]) {
+    const output = path.join(directory, file);
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.writeFileSync(output, "fixture");
+  }
+  const files = await require("@vscode/vsce").listFiles({ cwd: directory, manifest: {}, dependencies: false });
+  assert.deepEqual(files.map(file => file.replaceAll("\\", "/")), [runtime]);
 });
 test("Windows install roots compare drive/path casing while rejecting other directories", () => {
   assert.equal(lib.sameExtensionRoot("D:\\Code\\extensions\\probe", "d:\\Code\\extensions\\updater", "win32"), true);

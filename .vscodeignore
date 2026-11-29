@@ -1,4 +1,4 @@
-# Ship the extension runtime, webview and licensed PhotoCraft CLI.
+# Ship the extension runtime, webview, schema and artifact skill.
 **
 !package.json
 !README.md
@@ -8,8 +8,3 @@
 !dist/gameflow.js
 !.agents/skills/gameflow-artifacts/**
 !dist/webview/**
-!dist/photocraft/win32-x64/photocraft-cli.exe
-!dist/photocraft/win32-x64/LICENSE-*
-!dist/photocraft/win32-x64/NOTICE
-!dist/photocraft/win32-x64/ATTRIBUTION.md
-!dist/photocraft/win32-x64/OFL-*.txt

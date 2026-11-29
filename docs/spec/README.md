@@ -48,7 +48,7 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 - [插件产物 CLI](artifact-cli.md) — 让 Agent 从终端生成、绑定、比较和同步工作台产物。
 
-- [内置 PhotoCraft CLI](bundled-photocraft-cli.md) — Windows x64 扩展宿主使用随 VSIX 分发的 CLI 渲染 PSD。
+- [单独安装 PhotoCraft CLI](external-photocraft-cli.md) — 通用 VSIX 使用扩展宿主上单独安装的 CLI 渲染 PSD。
 
 - [原型与 JSON 编辑切换](canvas-json-editor-switch.md) — 通过标题栏图标在独立标签页打开 JSON 或返回已有画布。
 
