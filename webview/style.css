@@ -118,7 +118,7 @@ button svg { flex-shrink: 0; }
 .canvas-scope-nav button { display: flex; flex-shrink: 0; align-items: center; gap: 6px; min-height: 26px; padding: 3px 8px; border: 0; border-radius: 3px; background: transparent; color: var(--muted-foreground); }
 .canvas-scope-nav button span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .canvas-scope-nav button:hover { background: var(--accent); color: var(--foreground); }
-.canvas-scope-nav button[aria-current] { background: var(--accent); color: var(--foreground); font-weight: 600; }
+.canvas-scope-nav button[aria-current] { background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
 .prototype-return { flex-shrink: 0; }
 .canvas-dots { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, var(--canvas-grid) 0.7px, transparent 0.9px); }
 .canvas-world { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; }
@@ -182,7 +182,8 @@ button svg { flex-shrink: 0; }
 .handle-e { left: 100%; top: 50%; cursor: ew-resize; }.handle-se { left: 100%; top: 100%; cursor: nwse-resize; }.handle-s { left: 50%; top: 100%; cursor: ns-resize; }
 .handle-sw { left: 0; top: 100%; cursor: nesw-resize; }.handle-w { left: 0; top: 50%; cursor: ew-resize; }
 .floating-panel { background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: 5px; box-shadow: 0 4px 14px var(--vscode-widget-shadow, #0005); cursor: default; }
-.layer-panel, .inspector, .psd-tree-panel, .psd-properties, .workbench-dialog {
+.layer-panel, .inspector, .psd-tree-panel, .psd-properties, .workbench-dialog,
+.canvas-zoom, .canvas-scope-nav, .canvas-toolbar {
   background: var(--background);
   color: var(--vscode-foreground, var(--foreground));
   border-color: var(--vscode-contrastBorder, var(--border));
@@ -404,7 +405,8 @@ label.dialog-body > input { margin-top: 0; }
 .empty-layers { padding: 18px; text-align: center; line-height: 1.8; color: var(--muted-foreground); }
 .canvas-toolbar { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; gap: 2px; align-items: center; padding: 5px; white-space: nowrap; }
 .toolbar-button { width: 32px; height: 32px; flex-shrink: 0; border-radius: 3px; }
-.tool-active, .text-format-row button[aria-pressed=true] {
+.tool-active { background: var(--primary); color: var(--primary-foreground); }
+.text-format-row button[aria-pressed=true] {
   background: var(--vscode-inputOption-activeBackground, var(--accent));
   color: var(--vscode-inputOption-activeForeground, var(--foreground));
   box-shadow: inset 0 0 0 1px var(--vscode-inputOption-activeBorder, var(--ring));
