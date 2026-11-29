@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import type { PsdEditorProvider } from "../src/psd-editor-provider";
 import { WorkbenchSettingsController } from "../src/workbench-settings-controller";
@@ -17,11 +17,14 @@ import { createDefaultGameFlowDocument } from "../shared/model";
 
 export async function settingsChecks(api: { psd: PsdEditorProvider }, root: string, directory: string): Promise<string[]> {
   const checks: string[] = [], settings = api.psd.settings;
-  const resources = settings.directory("resources"), prefabs = settings.directory("prefabs");
+  const project = vscode.Uri.file(join(directory, "导出.gameflow-workspace"));
+  writeFileSync(project.fsPath, JSON.stringify({ version: 1 }));
+  await vscode.commands.executeCommand("gameflow.openProject", project);
+  const { resources, prefabs } = await settings.directories();
   const first = vscode.Uri.file(join(directory, "resources-a")), second = vscode.Uri.file(join(directory, "resources-b")), prefab = vscode.Uri.file(join(directory, "prefabs"));
   for (const folder of [first, second, prefab]) mkdirSync(folder.fsPath);
   const source = vscode.Uri.file(join(directory, "settings-source.psd"));
-  const exporter = new PsdExportController(settings, { uri: source });
+  const exporter = new PsdExportController(settings);
   const asset: PsdAsset = { name: "设置验证.psd", sourceHash: "a".repeat(64), documentId: "settings-psd", hasEmbeddedIdentity: true, width: 10, height: 10, preview: "", layers: [{ key: 0, nativeId: 0, parentKey: null, name: "图标", group: false, left: 0, top: 0, width: 10, height: 10, hidden: false, identityOrigin: "embedded", metadata: { namespace: "com.codetypes.gameflow", version: 1, documentId: "settings-psd", layerId: "settings-layer" }, config: { enabled: true, name: "图标", nineGrid: null }, image: `data:image/png;base64,${readFileSync(join(root, "examples/star-sea-login/assets/status_dot.png")).toString("base64")}` }] };
   const batch = makeSliceExportBatch(asset), filename = "unclassified/" + batch.items[0].name + ".png";
   try {
@@ -29,8 +32,8 @@ export async function settingsChecks(api: { psd: PsdEditorProvider }, root: stri
     assert.match((await readWorkbenchSlices(settings, [filename]))[0].error!, /根目录/);
     await assert.rejects(exporter.export(batch), /工作台设置/);
     await Promise.all([settings.set("resources", first), settings.set("prefabs", prefab)]);
-    assert.equal(settings.directory("resources")?.toString(), first.toString());
-    assert.equal(settings.directory("prefabs")?.toString(), prefab.toString());
+    assert.equal((await settings.directories()).resources?.toString(), first.toString());
+    assert.equal((await settings.directories()).prefabs?.toString(), prefab.toString());
     assert.equal(await exporter.export(batch), 1);
     assert.ok(existsSync(join(first.fsPath, filename))); assert.ok(existsSync(join(first.fsPath, RESOURCE_MANIFEST)));
     const sliceMeta=JSON.parse(readFileSync(join(first.fsPath,filename+".meta"),"utf8"));
@@ -39,7 +42,7 @@ export async function settingsChecks(api: { psd: PsdEditorProvider }, root: stri
     await settings.set("resources", second);
     assert.equal(await exporter.export(batch), 1);
     assert.ok(existsSync(join(second.fsPath, filename))); assert.ok(existsSync(join(second.fsPath, RESOURCE_MANIFEST)));
-    assert.equal(settings.directory("prefabs")?.toString(), prefab.toString());
+    assert.equal((await settings.directories()).prefabs?.toString(), prefab.toString());
     assert.equal(existsSync(source.fsPath), false); assert.equal(existsSync(source.fsPath.replace(/\.psd$/, ".meta.json")), false);
     checks.push("workspace settings keep resource and prefab directories independent", "existing exporter uses changed resource directory and writes PNG plus provenance", "missing directory rejects export without touching source documents");
     for (const folder of ["builtin", "shared", "unclassified"]) assert.ok(existsSync(join(second.fsPath, folder)));
@@ -106,7 +109,7 @@ export async function settingsChecks(api: { psd: PsdEditorProvider }, root: stri
     await assert.rejects(exportPrefab(settings,merged.batch,{hash:snap.hash,writePrefab:true,added:merged.added},snap.root),/已变化/);
     checks.push("native prefab read/merge retains engine components and importer UUIDs", "native prefab rejects a stale reviewed snapshot");
     const isolatedAsset: PsdAsset = { ...asset, atlasName: "公共资源", independentDirectory: true, layers: asset.layers.map(l => ({ ...l, config: { ...l.config, shared: false } })) };
-    const isolated = new PsdExportController(settings, { uri: source }, () => psdExportDirectory(isolatedAsset));
+    const isolated = new PsdExportController(settings, () => psdExportDirectory(isolatedAsset));
     const isolatedBatch = makeSliceExportBatch(isolatedAsset), isolatedFile = isolatedBatch.items[0].name + ".png";
     // The host derives the atlas from its document, overriding a stale client directory.
     assert.equal(await isolated.export({ ...isolatedBatch, directory: "stale_client" }), 1);
@@ -138,14 +141,14 @@ export async function settingsChecks(api: { psd: PsdEditorProvider }, root: stri
     await settings.set("resources", first);
     assert.equal(await isolated.export(makeSliceExportBatch(isolatedAsset)), 1);
     assert.ok(existsSync(join(first.fsPath, "unclassified/other_custom_icon.png")));
-    assert.equal(isolated.directoryLabel, first.fsPath);
+    assert.equal((await isolated.directory())?.fsPath, first.fsPath);
     for (const atlasName of ["builtin", "SHARED", "Unclassified"]) {
       isolatedAsset.atlasName = atlasName;
       await assert.rejects(isolated.export(sharedBatch), /保留目录名/);
     }
     isolatedAsset.independentDirectory = true; isolatedAsset.atlasName = "CON";
     await assert.rejects(isolated.export(sharedBatch), /独立目录/);
-    const invalid = new PsdExportController(settings, { uri: source }, () => "../outside");
+    const invalid = new PsdExportController(settings, () => "../outside");
     await assert.rejects(invalid.export(batch), /无效/);
     assert.equal(existsSync(join(directory, "outside")), false);
     checks.push("PSD independent atlas directory is rooted directly and uses the root ledger", "host atlas policy overrides stale client directories", "shared output takes precedence over independent atlas and transfers provenance", "PSD atlas and directory switches and root changes update destinations", "reserved atlas names and unsafe independent folders reject before writes");
@@ -163,25 +166,28 @@ export async function settingsChecks(api: { psd: PsdEditorProvider }, root: stri
     await send!({ type: "panelWidth", mode: "prototype", side: "left", width: 388 });
     await send!({ type: "panelWidth", mode: "slice", side: "right", width: 410 });
     await send!({ type: "panelWidth", mode: "slice", side: "right", width: 277 });
-    assert.deepEqual(controller.snapshot().panelWidths, { prototype: { left: 388, right: 280 }, slice: { left: 278, right: 410 } });
-    assert.equal(controller.directory("resources")?.toString(), first.toString());
+    assert.deepEqual((await controller.snapshot()).panelWidths, { prototype: { left: 388, right: 280 }, slice: { left: 278, right: 410 } });
+    assert.equal((await controller.directories()).resources?.toString(), first.toString());
     await controller.reveal("resources");
     assert.deepEqual(revealed, [first.toString()]);
-    assert.equal(await controller.choose("resources", source), false);
+    const legacyProject = vscode.Uri.file(join(directory, "迁移.gameflow-workspace"));
+    writeFileSync(legacyProject.fsPath, JSON.stringify({ version: 1, resources: "resources-a" }));
+    await controller.openProject(legacyProject);
+    assert.equal(await controller.choose("resources"), false);
     assert.equal(values.has(EXPORT_SETTINGS_KEY), false);
     await controller.set("prefabs", prefab);
     assert.ok(received.some((value: any) => value.settings.prefabDirectory === prefab.fsPath));
     const reopened = new WorkbenchSettingsController(context);
-    assert.deepEqual(reopened.snapshot().panelWidths, controller.snapshot().panelWidths);
+    assert.deepEqual((await reopened.snapshot()).panelWidths, (await controller.snapshot()).panelWidths);
     checks.push("prototype and slice widths restore independently from profile settings");
-    assert.equal(reopened.directory("resources")?.toString(), first.toString());
-    assert.equal(reopened.directory("prefabs")?.toString(), prefab.toString());
+    assert.equal((await reopened.directories()).resources?.toString(), first.toString());
+    assert.equal((await reopened.directories()).prefabs?.toString(), prefab.toString());
     await reopened.set("resources");
-    assert.equal(controller.directory("resources"), undefined);
+    assert.equal((await controller.directories()).resources, undefined);
     await assert.rejects(reopened.reveal("resources"), /选择资源导出根目录/);
     await assert.rejects(reopened.set("resources", vscode.Uri.file(join(first.fsPath, filename))), /文件夹/);
-    assert.equal(reopened.directory("resources"), undefined);
-    values.set(EXPORT_SETTINGS_KEY, { version: 1, resources: "invalid" });
+    assert.equal((await reopened.directories()).resources, undefined);
+    writeFileSync(legacyProject.fsPath, JSON.stringify({ version: 1, resources: "/invalid" }));
     const invalidSettings = await readWorkbenchSlices(reopened, [filename]);
     assert.match(invalidSettings[0].error!, /目录/);
     listener.dispose(); controller.dispose(); reopened.dispose();

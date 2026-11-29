@@ -34,6 +34,8 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 ## Active Work Items
 
+- [GameFlow 项目文件](gameflow-workspace.md) — 创建与打开项目，使用项目文件的相对路径共享导出根目录。
+
 - [插件产物 CLI](artifact-cli.md) — 让 Agent 从终端生成、绑定、比较和同步工作台产物。
 
 - [内置 PhotoCraft CLI](bundled-photocraft-cli.md) — Windows x64 扩展宿主使用随 VSIX 分发的 CLI 渲染 PSD。

@@ -35,6 +35,10 @@ class Event {
   subscribe = (listener: Listener) => { this.listeners.add(listener); return new Disposable(() => this.listeners.delete(listener)); };
   fire(...args: unknown[]) { for (const listener of this.listeners) listener(...args); }
 }
+export class EventEmitter extends Event {
+  event = this.subscribe;
+  dispose() { this.listeners.clear(); }
+}
 class Watcher {
   change = new Event(); create = new Event(); delete = new Event(); disposed = false;
   onDidChange = this.change.subscribe; onDidCreate = this.create.subscribe; onDidDelete = this.delete.subscribe;

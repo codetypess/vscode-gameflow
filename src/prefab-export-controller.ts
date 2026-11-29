@@ -17,13 +17,12 @@ const adapter = (root: vscode.Uri): ResourceDirectory => {
   };
 const hash = async (bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
 export async function inspectPrefabFile(settings:WorkbenchSettingsController,target:PrefabTarget,images?:ImageMetaTarget[]) {
-  const uri=settings.directory("prefabs");
+  const { prefabs: uri, resources } = await settings.directories();
   if(!uri) throw new Error("请先选择预制体目录。");
-  const resources=settings.directory("resources");
   return {...await readPrefabSnapshot(adapter(uri),target,hash,resources?adapter(resources):undefined,images),root:JSON.stringify([uri.toString(),resources?.toString()])};
 }
 export async function exportPrefab(settings: WorkbenchSettingsController, batch: PrefabExportBatch,guard?:PrefabWriteGuard,root?:string,finish?:()=>Promise<void>): Promise<number> {
-  const resources = settings.directory("resources"), prefabs = settings.directory("prefabs");
+  const { resources, prefabs } = await settings.directories();
   if (!prefabs || !resources && guard?.source!=="prefab") throw new Error("请先在工作台设置中选择导出根目录。");
   if(root!==undefined && root!==JSON.stringify([prefabs.toString(),resources?.toString()])) throw new Error("导出目录已变化，请重新比较。");
   const keys = [...new Set([(resources??prefabs).toString(), prefabs.toString()])];

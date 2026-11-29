@@ -5,7 +5,7 @@ import type { WorkbenchSettingsController } from "./workbench-settings-controlle
 
 export async function readWorkbenchSlices(settings: WorkbenchSettingsController, paths: string[]): Promise<ExportedSliceResult[]> {
   let root: vscode.Uri | undefined;
-  try { root = settings.directory("resources"); }
+  try { root = (await settings.directories()).resources; }
   catch (error) { return paths.map(path => ({ path, exists: false, error: `资源根目录设置无效：${error instanceof Error ? error.message : String(error)}` })); }
   if (!root) return paths.map(path => ({ path, exists: false, error: "尚未设置资源导出根目录；可打开来源 PSD 生成内存切图。" }));
   let total = 0;

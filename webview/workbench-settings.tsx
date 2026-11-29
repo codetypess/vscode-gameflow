@@ -1,7 +1,7 @@
 import { DialogHeading } from "./components/dialog-heading";
 import { useEffect, useRef, useState } from "react";
 import { FolderOpen, Settings } from "lucide-react";
-import type { ExportDirectoryKind, WorkbenchSettings, WorkbenchSettingsRequest, WorkbenchSettingsResult } from "../shared/workbench-settings";
+import type { ExportDirectoryKind, WorkbenchSettings, WorkbenchSettingsAction, WorkbenchSettingsResult } from "../shared/workbench-settings";
 import { isBrowserPreview, postHostMessage } from "./vscode-api";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
@@ -15,33 +15,31 @@ export function useWorkbenchSettings() {
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [focus, setFocus] = useState<"resources" | "file">("resources");
   const requests = useRef(new Map<string, (result: WorkbenchSettingsResult) => void>());
-  const request = (action: WorkbenchSettingsRequest["action"], directory?: ExportDirectoryKind) => new Promise<WorkbenchSettingsResult>(resolve => {
+  const request = (action: WorkbenchSettingsAction) => new Promise<WorkbenchSettingsResult>(resolve => {
     const requestId = crypto.randomUUID(); requests.current.set(requestId, resolve);
-    postHostMessage(action === "read" ? { type: "workbenchSettings", requestId, action } : { type: "workbenchSettings", requestId, action, directory: directory! });
+    postHostMessage({ type: "workbenchSettings", requestId, ...action });
   });
   useEffect(() => {
     const listener = ({ data }: MessageEvent<WorkbenchSettingsResult>) => {
       if (data?.type !== "workbenchSettingsResult") return;
-      setSettings(data.settings); if (data.error) setError(data.error);
+      setSettings(data.settings); setError(data.error ?? "");
       if (data.requestId) { requests.current.get(data.requestId)?.(data); requests.current.delete(data.requestId); }
     };
-    window.addEventListener("message", listener); void request("read");
+    window.addEventListener("message", listener); void request({ action: "read" });
     return () => { window.removeEventListener("message", listener); requests.current.clear(); };
   }, []);
+  async function perform(action: WorkbenchSettingsAction) {
+    if (busy) return;
+    setBusy(true); setError("");
+    try { return await request(action); } finally { setBusy(false); }
+  }
   return {
     settings, open, busy, error, focus,
-    show: (field: "resources" | "file" = "resources") => { setFocus(field); setOpen(true); }, close: () => setOpen(false),
+    show: (field: "resources" | "file" = "resources") => { setFocus(field); setOpen(true); setError(""); void request({ action: "read" }); }, close: () => setOpen(false),
     ensureResources: () => { if (settings.resourceDirectory) return true; setFocus("resources"); setOpen(true); return false; },
-    reveal: async (directory: ExportDirectoryKind) => {
-      if (busy) return;
-      setBusy(true); setError("");
-      try { return await request("reveal", directory); } finally { setBusy(false); }
-    },
-    choose: async (directory: ExportDirectoryKind) => {
-      if (busy) return;
-      setBusy(true); setError("");
-      try { await request("choose", directory); } finally { setBusy(false); }
-    }
+    reveal: (directory: ExportDirectoryKind) => perform({ action: "reveal", directory }),
+    choose: (directory: ExportDirectoryKind) => perform({ action: "choose", directory }),
+    project: (action: "createProject" | "openProject") => perform({ action })
   };
 }
 export type WorkbenchSettingsUI = ReturnType<typeof useWorkbenchSettings>;
@@ -77,12 +75,20 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
   return <dialog ref={dialog} className="floating-panel workbench-dialog workbench-settings-dialog" aria-labelledby="workbench-settings-title" onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => event.stopPropagation()}>
     <DialogHeading heading="工作台设置" headingId="workbench-settings-title" closeLabel="关闭工作台设置" onClose={close} />
     <div className="workbench-settings-body">
+      {!isBrowserPreview && <div className="workbench-setting">
+        <label htmlFor="workbench-project">GameFlow 项目</label>
+        <div className="workbench-directory">
+          <Input id="workbench-project" readOnly value={settings.settings.projectFile ?? ""} placeholder="尚未打开项目" title={settings.settings.projectFile} />
+          <Button variant="secondary" size="sm" disabled={settings.busy} onClick={() => void settings.project("createProject")}>创建</Button>
+          <Button variant="secondary" size="sm" disabled={settings.busy} onClick={() => void settings.project("openProject")}>打开</Button>
+        </div>
+      </div>}
       {([{ kind: "resources", label: "资源导出根目录", path: settings.settings.resourceDirectory }, { kind: "prefabs", label: "预制体导出根目录", path: settings.settings.prefabDirectory }] as const).map(field => <div className="workbench-setting" key={field.kind}>
         <label htmlFor={`workbench-${field.kind}`}>{field.label}</label>
-        <div className="workbench-directory"><Input id={`workbench-${field.kind}`} readOnly value={field.path ?? ""} placeholder="尚未设置" title={field.path} /><Button ref={field.kind === "resources" ? resources : undefined} variant="secondary" size="sm" disabled={settings.busy} aria-label={`选择${field.label}`} onClick={() => void settings.choose(field.kind)}><FolderOpen size={14} />选择</Button></div>
+        <div className="workbench-directory"><Input id={`workbench-${field.kind}`} readOnly value={field.path ?? ""} placeholder="尚未设置" title={field.path} /><Button ref={field.kind === "resources" ? resources : undefined} variant="secondary" size="sm" disabled={settings.busy || (!isBrowserPreview && !settings.settings.projectFile)} aria-label={`选择${field.label}`} onClick={() => void settings.choose(field.kind)}><FolderOpen size={14} />选择</Button></div>
         {field.kind === "prefabs" ? <small>预制体保存在此根目录下当前文件指定的子目录。</small> : <small>图片按共享、未分类或独立图集目录保存。</small>}
       </div>)}
-      <p className="workbench-settings-note">{isBrowserPreview ? "浏览器中的根目录选择仅在当前会话有效。" : "根目录仅保存在本机当前 VS Code 工作区，不随项目提交 SVN。选择后自动保存。"}</p>
+      <p className="workbench-settings-note">{isBrowserPreview ? "浏览器中的根目录选择仅在当前会话有效。" : settings.settings.projectFile ? "两个根目录自动保存为相对于项目文件的路径。" : "创建或打开 GameFlow 项目后，即可设置两个导出根目录。"}</p>
       {file ? <div className="workbench-setting workbench-file-setting">
         <strong>当前文件</strong><small title={file.name}>{file.name}</small>
         <label htmlFor="workbench-export-directory">导出目录</label>

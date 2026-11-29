@@ -64,6 +64,18 @@
         "icon": "$(file-media)"
       },
       {
+        "command": "gameflow.createProject",
+        "title": "创建 GameFlow 项目",
+        "category": "原型工作台",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "gameflow.openProject",
+        "title": "打开 GameFlow 项目",
+        "category": "原型工作台",
+        "icon": "$(folder-opened)"
+      },
+      {
         "command": "gameflow.createCanvas",
         "title": "新建策划画布",
         "category": "原型工作台",
@@ -124,11 +136,16 @@
         }
       ],
       "gameflow.prototypeWorkbench": [
+        { "command": "gameflow.createProject" },
+        { "command": "gameflow.openProject", "when": "resourceExtname == .gameflow-workspace" },
         {
           "command": "gameflow.createPrototypeCanvas"
         }
       ]
     },
+    "languages": [
+      { "id": "json", "extensions": [".gameflow-workspace"] }
+    ],
     "customEditors": [
       {
         "viewType": "gameflow.psdEditor",

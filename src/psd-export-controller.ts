@@ -6,13 +6,13 @@ import { WorkbenchSettingsController } from "./workbench-settings-controller";
 
 import { exportRootsInProgress as inProgress } from "./export-lock";
 export class PsdExportController {
-  constructor(private readonly settings: WorkbenchSettingsController, private readonly document: Pick<vscode.TextDocument, "uri">, private readonly independentDirectory: () => string | undefined = () => undefined) {}
-  get directoryLabel(): string | undefined { return this.settings.directory("resources")?.fsPath; }
+  constructor(private readonly settings: WorkbenchSettingsController, private readonly independentDirectory: () => string | undefined = () => undefined) {}
+  async directory() { return (await this.settings.directories()).resources; }
   async choose(): Promise<boolean> {
-    return this.settings.choose("resources", this.document.uri);
+    return this.settings.choose("resources");
   }
-  async export(batch: SliceExportBatch): Promise<number | null> {
-    const root = this.settings.directory("resources");
+  async export(batch: SliceExportBatch, root?: vscode.Uri): Promise<number | null> {
+    root ??= await this.directory();
     batch = { ...batch, directory: this.independentDirectory() };
     if (!root) throw new Error("请先在工作台设置中选择资源导出根目录。");
     const key = root.toString();

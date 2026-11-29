@@ -188,7 +188,7 @@ export class PsdEditorProvider implements vscode.CustomEditorProvider<PsdDocumen
   }
   attach(doc: PsdDocument, panel: vscode.WebviewPanel, open: () => Promise<unknown>): vscode.Disposable {
     doc.panels.add(panel);
-    const exports = new PsdExportController(this.settings, { uri: doc.uri }, () => psdExportDirectory(doc.model.asset));
+    const exports = new PsdExportController(this.settings, () => psdExportDirectory(doc.model.asset));
     const subscription = panel.webview.onDidReceiveMessage(async (raw: unknown) => {
       if (isPsdEditorRequest(raw)) {
         if (raw.type === "psdEditorReady") {
@@ -210,11 +210,11 @@ export class PsdEditorProvider implements vscode.CustomEditorProvider<PsdDocumen
       } else if (isWebviewToHostMessage(raw) && raw.type === "openPsdEditor") { try { await open(); } catch (error) { void vscode.window.showErrorMessage(message(error)); } }
       else if (isWebviewToHostMessage(raw) && raw.type === "psdResourceExport") {
         try {
-          const directory = exports.directoryLabel;
-          const count = raw.action === "export" ? await exports.export(raw.batch!) : undefined;
-          if (directory && typeof count === "number") this.sliceExports.fire(directory);
+          const directory = await exports.directory();
+          const count = raw.action === "export" ? await exports.export(raw.batch!, directory) : undefined;
+          if (directory && typeof count === "number") this.sliceExports.fire(directory.fsPath);
           const wasCancelled = raw.action === "choose" ? !await exports.choose() : count === null;
-          await panel.webview.postMessage({ type: "psdResourceExportResult", requestId: raw.requestId, directory: exports.directoryLabel, ...(typeof count === "number" ? { count } : {}), cancelled: wasCancelled } satisfies HostToWebviewMessage);
+          await panel.webview.postMessage({ type: "psdResourceExportResult", requestId: raw.requestId, directory: (raw.action === "choose" ? await exports.directory() : directory)?.fsPath, ...(typeof count === "number" ? { count } : {}), cancelled: wasCancelled } satisfies HostToWebviewMessage);
         } catch (error) { await panel.webview.postMessage({ type: "psdResourceExportResult", requestId: raw.requestId, error: message(error), ...(error instanceof SliceExportConflict ? { conflicts: error.conflicts } : {}) } satisfies HostToWebviewMessage); }
       }
     });

@@ -58,6 +58,8 @@ export function activate(context: vscode.ExtensionContext) {
         webviewOptions: { retainContextWhenHidden: true }
       }
     ),
+    vscode.commands.registerCommand("gameflow.createProject", (uri?: vscode.Uri) => psd.settings.createProject(uri)),
+    vscode.commands.registerCommand("gameflow.openProject", (uri?: vscode.Uri) => psd.settings.openProject(uri)),
     vscode.commands.registerCommand("gameflow.createCanvas", () =>
       createGameFlowDocument("planning")
     ),
