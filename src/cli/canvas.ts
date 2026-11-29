@@ -1,4 +1,5 @@
 import * as path from "node:path";
+import { reconcileListCellInstances } from "../../shared/list-cell-instances";
 import { loadCanvasSources } from "../../shared/canvas-references";
 import { GAMEFLOW_SCHEMA_VERSION, parseGameFlowDocument, serializeGameFlowDocument, type GameFlowDocument, type GameFlowPage } from "../../shared/model";
 import { syncChoices, type ArtifactJob } from "../../shared/artifact-job";
@@ -14,7 +15,7 @@ export async function openCanvas(files: ArtifactFiles, args: Args) {
   const read = async (file: string) => parseGameFlowDocument((await files.required(file)).toString("utf8").replace(/^\uFEFF/,""));
   const doc = await read(file);
   const sources = await loadCanvasSources(doc, source=>read(path.resolve(path.dirname(file),source)));
-  const save = (next: GameFlowDocument) => files.put(file,serializeGameFlowDocument({...next,schemaVersion:GAMEFLOW_SCHEMA_VERSION}));
+  const save = (next: GameFlowDocument) => files.put(file,serializeGameFlowDocument({...reconcileListCellInstances(next,sources,doc),schemaVersion:GAMEFLOW_SCHEMA_VERSION}));
   const update = (page: GameFlowPage) => save({...doc,pages:doc.pages.map(p=>p.id===page.id?page:p)});
   function select() {
     const key = args.get("page");

@@ -86,6 +86,7 @@ export function setNodeConstraint(page: GameFlowPage, id: string, key: Constrain
 export function editNodeFrame(page: GameFlowPage, id: string, next: Frame, intent: "move" | "resize" | "nudge" = "resize", resourceSizes?: ResourceSizes): GameFlowPage {
   const node = page.nodes.find((n) => n.id === id);
   if (!node || inheritedFlag(page, node, "locked")) return page;
+  if (page.nodes.find(item => item.id === node.parentId)?.cellPrefab) return page;
   if (sliderOwner(page, node)) {
     if (intent !== "resize" || (next.width === resolvePageLayout(page, resourceSizes).nodes.get(id)!.local.width && next.height === resolvePageLayout(page, resourceSizes).nodes.get(id)!.local.height)) return page;
     return { ...page, nodes: page.nodes.map(item => item.id === id ? { ...item, frame: { ...item.frame, width: Math.max(1, Math.round(next.width)), height: Math.max(1, Math.round(next.height)) }, layout: { ...item.layout, widthMode: "explicit", heightMode: "explicit" } } : item) };

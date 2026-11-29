@@ -38,14 +38,14 @@
 
 - 本文件引用用空 `source`。跨文件引用用相对于**引用方文件**的 `.gameflow.json` 路径，以 `/` 分隔，并核对目标文件里的 `documentId`、`pageId`。原型引入使用这三个字段；磁盘 Prefab 的 UUID 是另一种来源，仅在确有对应工程资产时使用。
 - `scrollType` 的 2 为纵向、1 为横向、0 为不滚动。纵向的 `wrapCount` 是每行列数，横向是每列行数。`gapX/gapY` 设置条目间距。用“内边距 + 一行／列的条目尺寸和间距”核对视口。滚动方向允许部分露出下一项。
-- 列表仅持有 `cellPrefab`。预览器会重复绘制模板，条目实例无需写入业务页的 `nodes`。在需要表现零项时，让相应状态显示空态内容并收起列表。同一列表只有一个条目模板；异构需求可用分区或模板内状态表达。
+- 绑定 `cellPrefab` 后，原型编辑器按视口管理业务页 `nodes` 中的列表子项。子项是引用同一模板的 `container.prefab` 实例，`parentId` 指向列表。用各实例的 `instanceEdits.overrides` 表示逐行示例数据。调整列表视口或模板自然尺寸即可改变项数。Laya 运行时通过 `cellPrefab` 渲染。在需要表现零项时，让相应状态显示空态内容并收起列表。同一列表只有一个条目模板；异构需求可用分区或模板内状态表达。
 - **整块复用**（例如多页共享头像卡）选用独立画板。使用方写 `type: "container"`、局部 `frame` 和 `prefab: {"source": "", "documentId": "…", "pageId": "…"}`。内容和子树保存在源画板；普通实例可以放进当地容器。简单的新组件画板可直接使用其页面根。沿用提取生成的 `componentRootId` 时，它应指向本页无父级的普通 `container`，其子树包含该组件内容。
 - 让引用始终从使用者指向可解析的来源，同时检查 `prefab` 与 `cellPrefab` 形成的依赖链，排除自引用、间接循环和移走的目标文件。
 
 ## 复核生成结果
 
 1. 重新解析生成文件，用支持 JSON Schema Draft 2020-12 的工具加载[本技能的格式定义](gameflow.schema.json)。PowerShell 7.4+ 可离线运行 `Test-Json -LiteralPath "原型.gameflow.json" -SchemaFile "技能目录/references/gameflow.schema.json"`；其他环境可用 `check-jsonschema --schemafile "技能目录/references/gameflow.schema.json" "原型.gameflow.json"`。该定义取自 GameFlow 的 `schemas/gameflow.schema.json`。
-2. 逐页索引 ID。检查父链可终止于本页根、父节点支持子项、跳转两端存在。解析每个画板引用，核对目标文档身份、根类型、尺寸及循环。根据组件表核对直接部件引用、组成员和选中索引。确认引用列表没有手工重复行。
+2. 逐页索引 ID。检查父链可终止于本页根、父节点支持子项、跳转两端存在。解析每个画板引用，核对目标文档身份、根类型、尺寸及循环。根据组件表核对直接部件引用、组成员和选中索引。核对列表实例的模板、同级顺序与视口容量。
    逐个核对本次交付的 `.gameflow.json`，包括组件和列表项模板、实例新增节点及覆盖的 `set`。每个有图的 `image`、`normalSkin`、`selectedSkin`、`disabledSkin` 槽都须包含目录中存在的 `builtin` ID，例如 `block/outline-green`。可选空槽可留空。禁止用 `art` 或 `sliceResource` 作为原型图片的唯一来源。
    递归检查最终 JSON，任何对象含有 `imageData` 字段或任何字符串以 `data:image/` 开头，均须清除内嵌数据并复核对应图片槽。检查应在通用 Schema 校验后单独执行，因为编辑器格式兼容含内嵌图片的旧文档。
 3. 有 GameFlow 源码时可调用 `shared/model.ts` 的 `validateGameFlowDocument`、`shared/ui-layout.ts` 的 `resolvePageLayout`（检查 `issues`），并用 `composeCanvasPage`、`resolveCellPage` 核对实例和条目模板。在独立策划项目中也能依据前两步和设计尺寸检查层级、引用与几何。

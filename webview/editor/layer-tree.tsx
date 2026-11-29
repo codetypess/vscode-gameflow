@@ -12,7 +12,7 @@ import { ScrollArea } from "../components/ui/scroll-area";
 import { cn } from "../lib/utils";
 import { LayerMenu, type LayerMenuTarget } from "./layer-menu";
 import { LayerRoot, LayerRow, NodeIcon } from "./layer-row";
-import { canHaveChildren, pageRootType } from "../../shared/ui-components";
+import { canInsertChildren, isListContent, pageRootType } from "../../shared/ui-components";
 import { searchLayers } from "../lib/layer-search";
 
 export { NodeIcon } from "./layer-row";
@@ -138,7 +138,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
     if (!node) return null;
     const bounds = row.getBoundingClientRect();
     const fraction = (event.clientY - bounds.top) / bounds.height;
-    const container = canHaveChildren(node);
+    const container = canInsertChildren(page, node);
     return { targetId: node.id, position: container && fraction > 0.25 && fraction < 0.75 ? "inside" : fraction < 0.5 ? "before" : "after" };
   };
   const pointerMove = (event: ReactPointerEvent<HTMLElement>) => {
@@ -173,7 +173,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
     const hasChildren = page.nodes.some((item) => item.parentId === node.id && visible.has(item.id));
     const locked = inheritedFlag(page, node, "locked");
     const meta = composition?.info.get(node.id);
-    const protectedStructure = !!meta?.inherited;
+    const protectedStructure = !!meta?.inherited || isListContent(page, node);
     const owner = skinOwner(page, node), controlledVisibility = owner?.type === "checkbox" || owner?.type === "radio";
     const hidden = controlledVisibility ? inheritedFlag(page, node, "hidden") : node.hidden;
     const exportExcluded = excludedFromExport.has(node.id);
@@ -201,7 +201,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
             if (!locked && !filtering && !protectedStructure) drag.current = { id: node.id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, active: false, drop: null };
           }} onClick={() => { if (!suppressClick.current) onSelect(node.id); }}><span className="layer-node-icon">{meta?.reference ? <Package size={14} /> : <NodeIcon type={node.type} />}{meta?.added ? <span className="layer-addition-badge" aria-label="本地附加节点" title="本实例附加节点"><Plus size={8} strokeWidth={3} /></span> : null}</span><span>{node.name}</span>{meta?.overrides.length ? <span className="layer-override-dot" title="此节点有本地属性覆盖" aria-label="有本地属性覆盖">●</span> : null}{node.variableName ? <code className="layer-variable" title={`变量：${node.variableName}`}>{node.variableName}</code> : null}</button>}
         <button className="layer-action" disabled={controlledVisibility} title={controlledVisibility ? "显示状态由所属控件的选中状态控制" : undefined} aria-label={`${hidden ? "显示" : "隐藏"}${node.name}`} onClick={() => onPatch(node.id, { hidden: !node.hidden })}>{hidden ? <EyeOff size={12} /> : <Eye size={12} />}</button>
-        <button className="layer-action" disabled={protectedStructure} title={protectedStructure ? "源节点锁定状态请在源组件中修改" : undefined} aria-label={`${node.locked ? "解锁" : "锁定"}${node.name}`} onClick={() => onPatch(node.id, { locked: !node.locked })}>{node.locked ? <LockKeyhole size={12} /> : <UnlockKeyhole size={12} />}</button>
+        <button className="layer-action" disabled={!!meta?.inherited} title={meta?.inherited ? "源节点锁定状态请在源组件中修改" : undefined} aria-label={`${node.locked ? "解锁" : "锁定"}${node.name}`} onClick={() => onPatch(node.id, { locked: !node.locked })}>{node.locked ? <LockKeyhole size={12} /> : <UnlockKeyhole size={12} />}</button>
       </LayerRow>
       {hasChildren && !activeCollapsed.has(node.id) ? <div role="group">{branch(node.id, depth + 1)}</div> : null}
     </div>;
@@ -223,7 +223,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
       <div className={cn("tree-root-drop", drop && !drop.targetId && "layer-drop-inside")} data-layer-root>{dragging ? "移到页面根节点" : ""}</div>
     </div></ScrollArea>
     <div className="layer-footer">{filtering ? "搜索中 · 清除搜索后可拖动排序" : "右键编辑节点 · 拖动调整层级"}</div>
-    {composition?.orphans.length ? <div className="canvas-orphans"><strong>待修复的实例编辑</strong>{composition.orphans.map((orphan,index) => <div key={`${orphan.ownerId}-${index}`} title={orphan.message}><span>{orphan.name} · {orphan.message}</span>{orphan.additionId ? <><select aria-label={`重新挂接${orphan.name}`} value="" onChange={event => { if(event.target.value) onRepair?.(orphan,event.target.value); }}><option value="">重新挂接…</option>{page.nodes.filter(node => canHaveChildren(node) && !inheritedFlag(page,node,"locked") && composition.info.get(node.id)?.ownerId === orphan.ownerId && node.id !== orphan.additionId).map(node => <option key={node.id} value={node.id}>{node.name}</option>)}</select><Button size="sm" variant="ghost" onClick={() => onCopyOrphan?.(orphan)}>复制</Button></> : null}<Button size="sm" variant="ghost" onClick={() => onRepair?.(orphan)}>{orphan.additionId ? "删除附加内容" : "清除失效覆盖"}</Button></div>)}</div> : null}
+    {composition?.orphans.length ? <div className="canvas-orphans"><strong>待修复的实例编辑</strong>{composition.orphans.map((orphan,index) => <div key={`${orphan.ownerId}-${index}`} title={orphan.message}><span>{orphan.name} · {orphan.message}</span>{orphan.additionId ? <><select aria-label={`重新挂接${orphan.name}`} value="" onChange={event => { if(event.target.value) onRepair?.(orphan,event.target.value); }}><option value="">重新挂接…</option>{page.nodes.filter(node => canInsertChildren(page, node) && !inheritedFlag(page,node,"locked") && composition.info.get(node.id)?.ownerId === orphan.ownerId && node.id !== orphan.additionId).map(node => <option key={node.id} value={node.id}>{node.name}</option>)}</select><Button size="sm" variant="ghost" onClick={() => onCopyOrphan?.(orphan)}>复制</Button></> : null}<Button size="sm" variant="ghost" onClick={() => onRepair?.(orphan)}>{orphan.additionId ? "删除附加内容" : "清除失效覆盖"}</Button></div>)}</div> : null}
     <LayerMenu onUnbind={onUnbind} composition={composition} page={page} selectedIds={selectedIds} target={menu} onClose={() => setMenu(null)} onAdd={(type, parentId, afterId) => { expand(parentId); onAdd(type, parentId, afterId); }} onDelete={onDelete}
       hasClipboard={hasClipboard} onCopy={onCopy} onPaste={(parentId, afterId) => { expand(parentId); onPaste(parentId, afterId); }} onRename={beginRename} onDuplicate={onDuplicate} onConvert={onConvert} onSaveToCanvas={onSaveToCanvas} onOpenSource={onOpenSource}
       onRestoreFocus={() => { if (renameInput.current) { renameInput.current.focus(); renameInput.current.select(); } else if (returnFocus.current?.isConnected) returnFocus.current.focus(); else panel.current?.focus(); }} />

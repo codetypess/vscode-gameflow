@@ -34,7 +34,7 @@ function walk(node:RecordNode, visit:(node:RecordNode)=>void) {
 const free = (o:RecordNode) => ["left","right","top","bottom","centerX","centerY"].every(k=>o[k]==null) && o.widthMode!=="measured" && o.heightMode!=="measured";
 function prototypeNodes(page:GameFlowPage, overrides?: ReadonlyMap<string, PrefabOverrides>) {
   const raw=new Map(page.nodes.map(node=>[node.id,node]));
-  const nodes=prototypeTree(page).map(n=>{
+  const nodes=prototypeTree(page, undefined, true).map(n=>{
     const node=raw.get(n.id)!;
     const parent=raw.get(n.parent);
     const properties=prototypeNodeProperties(node);
@@ -264,7 +264,9 @@ function preserveExcludedNodes(page: GameFlowPage, excluded: ReadonlySet<string>
     childrenByParent.set(node.parent, siblings);
   }
   const nextSibling = new Map<string, string>();
+  const removedLists = new Set(page.nodes.filter(n => n.cellPrefab && !excluded.has(n.id) && !retained.has(n.id)).map(n => n.id));
   for (const node of prototypeNodes(page).reverse()) {
+    if (removedLists.has(node.parent)) continue;
     if (node.root) continue;
     if (excluded.has(node.id)) {
       if (node.parent && !retained.has(node.parent) && !excluded.has(node.parent)) {

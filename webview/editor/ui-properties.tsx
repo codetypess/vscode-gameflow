@@ -103,7 +103,7 @@ export function LayoutProperties({ page, node, locked, onNode, onPage, structure
       {!templateList && flow !== "free" ? <ContainerAlignment layout={layout} flow={flow} disabled={locked} onChange={set} /> : null}
       {!templateList && <Toggle label="裁剪内容" value={layout.clipContent ?? node.type === "panel"} disabled={locked} onChange={(v) => set({ clipContent: v })} />}
       {node.type === "panel" || node.type === "list" && !templateList ? <NumericPropertyRow label="滚动" integer disabled={locked} fields={[{ axis: "X", ariaLabel: "滚动 X", min: 0, value: layout.scrollX ?? 0, onCommit: scrollX => set({ scrollX }) }, { axis: "Y", ariaLabel: "滚动 Y", min: 0, value: layout.scrollY ?? 0, onCommit: scrollY => set({ scrollY }) }]} /> : null}
-      {node.type === "list" && !templateList ? <p className="property-hint">静态列表项可在层级树中编辑、复制和排序。</p> : null}
+      {node.type === "list" && !templateList ? <p className="property-hint">已有静态项可以编辑属性。选择渲染项后，编辑器会按视口生成列表项。</p> : null}
     </details> : null}
   </>;
 }

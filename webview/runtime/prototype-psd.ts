@@ -10,7 +10,7 @@ import { nodeSlots, resourceUuid } from "../../shared/prefab-export";
 import { parsePsdBinary, patchPsdMetadata } from "../../shared/psd-binary";
 import type { PsdLayerMeta } from "../../shared/psd-meta";
 import { resolvePageLayout } from "../../shared/ui-layout";
-import { controlHidden } from "../../shared/ui-parts";
+import { controlHidden, remapControlReferences } from "../../shared/ui-parts";
 import { layoutLabel } from "../../shared/label-text";
 import { loadSliceImage } from "../psd/slice-render";
 import { paintSlice } from "./paint-slice";
@@ -99,21 +99,36 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
     if ("uuid" in ref) throw new Error("未定位到列表项模板 " + ref.uuid);
     const key = cellKey(ref);
     if (trail.includes(key)) throw new Error("列表项模板循环引用：" + node.name);
-    let template = templates.get(key);
-    if (!template) {
-      const target = resolveCellPage(references.referenceDocument, references.sources, ref);
-      if (!target.page.nodes.length) return;
-      const nested = await renderPrototypePsd(target.document, target.page, new Map(), references, undefined, templates, [...trail, key]);
+    const target = resolveCellPage(references.referenceDocument, references.sources, ref);
+    const rows = page.nodes.filter(child => child.parentId === node.id);
+    async function templateFor(index: number) {
+      let visual = target.page, cacheKey = key;
+      const row = rows[index];
+      if (row && !row.prefab) {
+        // Compose the row in template space. Normalized IDs let identical rows share one smart object.
+        const members = descendants(page, row.id);
+        const children = page.nodes.filter(child => members.has(child.id));
+        const ids = new Map(children.map((child, i) => [child.id, "cell-" + i]));
+        const nodes = children.map(child => remapControlReferences(child === row
+          ? { ...child, id: ids.get(row.id)!, name: target.page.name, parentId: undefined, transform: undefined,
+              frame: { ...target.page.frame, x: 0, y: 0 } }
+          : { ...child, id: ids.get(child.id)!, parentId: ids.get(child.parentId!) }, ids));
+        visual = { ...target.page, componentRootId: ids.get(row.id), nodes };
+        cacheKey = JSON.stringify([key, nodes]);
+      }
+      const cached = templates.get(cacheKey);
+      if (cached) return cached;
+      const nested = await renderPrototypePsd(target.document, visual, new Map(), references, undefined, templates, [...trail, key]);
       const bitmap = nested.composite;
-      const layers = componentLayers(target.page, nested.children, nested.metadata);
+      const layers = componentLayers(visual, nested.children, nested.metadata);
       const data = writePsdUint8Array({ width: bitmap.width, height: bitmap.height, canvas: bitmap,
         children: layers, linkedFiles: nested.linkedFiles }, { generateThumbnail: false, invalidateTextLayers: false });
-      const file: LinkedFile = { id: crypto.randomUUID(), name: pagePsdFileName(target.page.name), type: "8BPS", data };
-      template = { page: target.page, bitmap, file };
-      templates.set(key, template);
+      const file: LinkedFile = { id: crypto.randomUUID(), name: pagePsdFileName(visual.name), type: "8BPS", data };
+      const template = { page: visual, bitmap, file };
+      templates.set(cacheKey, template);
+      return template;
     }
-    const { file } = template;
-    placeListCells(node, layout.nodes.get(node.id)!, template, compositeContext, controlHidden(page, node), (layer, index) => {
+    await placeListCells(node, layout.nodes.get(node.id)!, target.page, templateFor, compositeContext, controlHidden(page, node), (layer, index, file) => {
       linkedFiles.set(file.id, file);
       children.push(withMeta(layer, { ...identity(layerKey(node.id, "cell:" + index)), listNodeId: node.id, listCellIndex: index }));
     });
@@ -180,7 +195,7 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
     const children:Layer[]=[];
     if(node.type==="list" && node.cellPrefab) await renderList(node, children);
     if(node.type==="button")for(const slot of nodeSlots(node)){const layer=await raster(node,slot,PSD_SLOT_MARKERS[slot[0]]);if(layer)children.push(layer);}
-    for(const child of page.nodes.filter(child=>child.parentId===node.id))children.push(await build(child));
+    if (!node.cellPrefab) for(const child of page.nodes.filter(child=>child.parentId===node.id))children.push(await build(child));
     const group = meta(node.id);
     if (node.type === "list" && node.cellPrefab) group.listCellsGenerated = true;
     return withMeta({name:node.name,opened:true,children,hidden:node.hidden},group);

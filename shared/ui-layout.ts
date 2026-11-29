@@ -1,6 +1,7 @@
 import type { Frame, GameFlowNode, GameFlowPage } from "./model";
 import { nodeImageSlot, builtinPath, builtinImage, progressRatio } from "./image-slots";
 import { canHaveChildren, flowType } from "./ui-components";
+import { listScrollType } from "./list-cell-layout";
 import type { Constraint } from "./ui-config";
 import { layoutLabel } from "./label-text";
 import { sliderOwner } from "./ui-parts";
@@ -115,6 +116,7 @@ export function resolvePageLayout(page: GameFlowPage, resourceSizes?: ResourceSi
   };
   const position = (n: GameFlowNode, axis: Axis): number => {
     const a = AXES[axis], l = n.layout, parent = byId.get(n.parentId ?? ""), flow = flowType(parent);
+    if (parent?.cellPrefab) return n.frame[axis];
     const rawLength = size(n, axis).value, scale = axisScale(n.transform, axis);
     const length = rawLength * scale, pivot = axisAnchor(n.transform, axis) * length;
     const p = content(parent, axis);
@@ -182,6 +184,12 @@ export function resolvePageLayout(page: GameFlowPage, resourceSizes?: ResourceSi
     const matrix = multiply(parentMatrix, nodeMatrix(local, n.transform));
     const corners = framePolygon(matrix, local.width, local.height), absolute = polygonBounds(corners);
     let clipPolygon = parentGeometry?.clipPolygon;
+    if (parent?.cellPrefab && parentGeometry && listScrollType(parent) !== 0) {
+      const [left, right] = pad(parent, "x"), [top, bottom] = pad(parent, "y");
+      const viewport = framePolygon(multiply(parentGeometry.matrix, translation(left, top)),
+        Math.max(0, parentGeometry.local.width - left - right), Math.max(0, parentGeometry.local.height - top - bottom));
+      clipPolygon = clipPolygon ? intersectPolygons(clipPolygon, viewport) : viewport;
+    }
     if (parent && parentGeometry && (parent.layout?.clipContent ?? parent.type === "panel")) clipPolygon = clipPolygon ? intersectPolygons(clipPolygon, parentGeometry.corners) : parentGeometry.corners;
     const resolved = { local, absolute, matrix, parentMatrix, inverse: inverse(matrix), corners, ...sources, ...(clipPolygon ? { clipPolygon, clip: polygonBounds(clipPolygon) } : {}) };
     result.nodes.set(n.id, resolved); building.delete(n.id); return resolved;

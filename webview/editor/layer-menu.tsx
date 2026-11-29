@@ -5,7 +5,7 @@ import { ArrowRightLeft, Check, ChevronRight, Copy, CopyPlus, Package, Pencil, C
 import type { GameFlowPage } from "../../shared/model";
 import { inheritedFlag, NODE_LABELS, type InsertType } from "../../shared/editor-ops";
 import { COMPONENT_TOOLS } from "./component-tools";
-import { canHaveChildren, COMPONENTS } from "../../shared/ui-components";
+import { LIST_STRUCTURE_HINT, isListContent, canInsertChildren, canHaveChildren, COMPONENTS } from "../../shared/ui-components";
 import { canConvertNodeType } from "../../shared/ui-edit";
 import { selectionRoots } from "../../shared/selection-ops";
 import { canvasExtractionIssue } from "../../shared/canvas-references";
@@ -31,12 +31,15 @@ export function LayerMenu({ page, selectedIds, target, onClose, onAdd, onDelete,
   const meta = node ? composition?.info.get(node.id) : undefined;
   const protectedStructure = multiProtected();
   function multiProtected() { return !!node && (selectedIds.includes(node.id) ? selectedIds : [node.id]).some(id => composition?.info.get(id)?.inherited); }
-  const container = node && canHaveChildren(node);
+  const listItem = !!node && (selectedIds.includes(node.id) ? selectionRoots(page, selectedIds) : [node]).some(item => isListContent(page, item));
+  const container = node && (canHaveChildren(node) || node.type === "list");
   const parentId = node ? container ? node.id : node.parentId : backgroundParentId;
   const parent = page.nodes.find((item) => item.id === parentId);
-  const addDisabled = !!(parent && inheritedFlag(page, parent, "locked"));
+  const managedParent = !!parent && !canInsertChildren(page, parent);
+  const lockedParent = !!parent && inheritedFlag(page, parent, "locked");
+  const addDisabled = managedParent || lockedParent;
   const multi = !!node && selectedIds.includes(node.id) && selectedIds.length > 1;
-  const deleteDisabled = protectedStructure || !node || (multi ? selectionRoots(page, selectedIds).some(item => inheritedFlag(page, item, "locked")) : inheritedFlag(page, node, "locked"));
+  const deleteDisabled = listItem || protectedStructure || !node || (multi ? selectionRoots(page, selectedIds).some(item => inheritedFlag(page, item, "locked")) : inheritedFlag(page, node, "locked"));
   const addLabel = container || (!node && parent) ? "添加子节点" : node ? "添加同级节点" : "添加节点";
   const command = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const action = (run: () => void) => () => { run(); onClose(); };
@@ -51,7 +54,7 @@ export function LayerMenu({ page, selectedIds, target, onClose, onAdd, onDelete,
       <DropdownMenu.Item disabled={!hasClipboard || addDisabled} onSelect={action(() => onPaste(parentId, !container ? node?.id : undefined))}><ClipboardPaste size={14} /><span>粘贴</span><kbd>{command}V</kbd></DropdownMenu.Item>
       {node ? <><DropdownMenu.Separator className="layer-menu-separator" />
         <DropdownMenu.Item disabled={!node || inheritedFlag(page,node,"locked") || multi} onSelect={action(() => onRename(node.id))}><Pencil size={14} /><span>重命名</span><kbd>F2</kbd></DropdownMenu.Item>
-        <DropdownMenu.Item disabled={!node || inheritedFlag(page,node,"locked")} onSelect={action(() => onDuplicate(node.id))}><CopyPlus size={14} /><span>生成副本</span><kbd>{command}D</kbd></DropdownMenu.Item>
+        <DropdownMenu.Item disabled={listItem || !node || inheritedFlag(page,node,"locked")} onSelect={action(() => onDuplicate(node.id))}><CopyPlus size={14} /><span>生成副本</span><kbd>{command}D</kbd></DropdownMenu.Item>
         <DropdownMenu.Item className="delete-menu-item" disabled={deleteDisabled} onSelect={action(() => onDelete(node.id))}><Trash2 size={14} /><span>{multi ? `删除 ${selectedIds.length} 个节点` : `删除${page.nodes.some((item) => item.parentId === node.id) ? "节点及子节点" : "节点"}`}</span><kbd>Delete</kbd></DropdownMenu.Item>
       </> : null}
       <DropdownMenu.Separator className="layer-menu-separator" />
@@ -71,8 +74,8 @@ export function LayerMenu({ page, selectedIds, target, onClose, onAdd, onDelete,
         </DropdownMenu.Sub>
         {onUnbind ? <DropdownMenu.Sub><DropdownMenu.SubTrigger><Package size={14} /><span>原型组件</span><ChevronRight size={14} /></DropdownMenu.SubTrigger>
           <DropdownMenu.Portal><DropdownMenu.SubContent loop sideOffset={2} collisionPadding={6} className="layer-context-menu layer-context-submenu" aria-label="原型组件菜单" onPointerDown={event => event.stopPropagation()} onContextMenu={event => event.preventDefault()} onKeyDown={event => event.stopPropagation()}>
-            <DropdownMenu.Item disabled={multi || !meta?.reference || !!meta.inherited || inheritedFlag(page,node,"locked") || !!meta.added} onSelect={action(() => onUnbind(node.id, false))}>解除当前等级的原型组件绑定</DropdownMenu.Item>
-            <DropdownMenu.Item disabled={multi || !meta?.reference || !!meta.inherited || inheritedFlag(page,node,"locked") || !!meta.added} onSelect={action(() => onUnbind(node.id, true))}>解除全部（包含嵌套）原型组件绑定</DropdownMenu.Item>
+            <DropdownMenu.Item disabled={listItem || multi || !meta?.reference || !!meta.inherited || inheritedFlag(page,node,"locked") || !!meta.added} onSelect={action(() => onUnbind(node.id, false))}>解除当前等级的原型组件绑定</DropdownMenu.Item>
+            <DropdownMenu.Item disabled={listItem || multi || !meta?.reference || !!meta.inherited || inheritedFlag(page,node,"locked") || !!meta.added} onSelect={action(() => onUnbind(node.id, true))}>解除全部（包含嵌套）原型组件绑定</DropdownMenu.Item>
           </DropdownMenu.SubContent></DropdownMenu.Portal>
         </DropdownMenu.Sub> : null}
         {meta?.inherited || meta?.reference || node.prefab ? <DropdownMenu.Item onSelect={action(() => onOpenSource(node.id))}><Package size={14} /><span>编辑源组件</span></DropdownMenu.Item> : <>
@@ -80,8 +83,8 @@ export function LayerMenu({ page, selectedIds, target, onClose, onAdd, onDelete,
           {canvasExtractionIssue(page, node.id, resources.sizes) ? <div className="menu-hint">{canvasExtractionIssue(page, node.id, resources.sizes)}</div> : null}
         </>}
       </> : null}
-      {protectedStructure ? <div className="menu-hint">源组件节点不能删除、剪切、换父或转换类型；可隐藏或编辑源组件。</div> : null}
-      {addDisabled || (node && deleteDisabled && !protectedStructure) ? <div className="menu-hint">已锁定，请先在图层树中解锁</div> : null}
+      {listItem || managedParent ? <div className="menu-hint">{LIST_STRUCTURE_HINT}</div> : protectedStructure ? <div className="menu-hint">源组件节点不能删除、剪切、换父或转换类型；可隐藏或编辑源组件。</div> : null}
+      {lockedParent || (node && deleteDisabled && !protectedStructure && !listItem) ? <div className="menu-hint">已锁定，请先在图层树中解锁</div> : null}
       {children}
     </DropdownMenu.Content></DropdownMenu.Portal>
   </DropdownMenu.Root>;

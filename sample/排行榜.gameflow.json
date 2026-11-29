@@ -84,7 +84,7 @@
     },
     {
       "id": "samples",
-      "text": "每榜保留一个真实纵向 UIList 与条目模板。为在画布评审不同名次，列表上有“首屏数据示例 · 仅画布预览”组，关闭其可见性即可查看原列表。预制体导出会排除此组。",
+      "text": "每榜使用纵向 UIList 和独立条目模板。首屏按列表视口生成实例，分别覆盖第 4 至 8 名的示例数据。",
       "status": "inferred",
       "source": "GameFlow 画布的列表预览重复同一条目模板"
     },
@@ -163,9 +163,9 @@
           "name": "本服",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "yfjnt7vy",
@@ -180,7 +180,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "i5izebwy",
@@ -195,7 +195,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "i5izebwy",
@@ -210,7 +210,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "i5izebwy",
@@ -232,9 +232,9 @@
           "name": "跨服",
           "type": "radio",
           "frame": {
-            "x": 92.0,
+            "x": 92,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "yfjnt7vy",
@@ -249,7 +249,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "lmeshojz",
@@ -264,7 +264,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "lmeshojz",
@@ -279,7 +279,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "lmeshojz",
@@ -528,9 +528,9 @@
           "name": "探索度",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "877lydy0",
@@ -545,7 +545,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "2yu5muu4",
@@ -560,7 +560,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "2yu5muu4",
@@ -593,7 +593,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "2yu5muu4",
@@ -615,9 +615,9 @@
           "name": "主线地图星级",
           "type": "radio",
           "frame": {
-            "x": 158.0,
+            "x": 158,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "877lydy0",
@@ -632,7 +632,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "8h8m657r",
@@ -647,7 +647,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "8h8m657r",
@@ -680,7 +680,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "8h8m657r",
@@ -702,9 +702,9 @@
           "name": "世界首领伤害",
           "type": "radio",
           "frame": {
-            "x": 316.0,
+            "x": 316,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "877lydy0",
@@ -719,7 +719,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "9druc0sf",
@@ -734,7 +734,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "9druc0sf",
@@ -767,7 +767,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "9druc0sf",
@@ -789,9 +789,9 @@
           "name": "地核矿脉",
           "type": "radio",
           "frame": {
-            "x": 474.0,
+            "x": 474,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "877lydy0",
@@ -806,7 +806,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "wpwjbl4c",
@@ -821,7 +821,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "wpwjbl4c",
@@ -854,7 +854,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "wpwjbl4c",
@@ -1105,19 +1105,6 @@
           }
         },
         {
-          "id": "zmlxsngc",
-          "name": "首屏数据示例 · 仅画布预览",
-          "type": "container",
-          "frame": {
-            "x": 0,
-            "y": 0,
-            "width": 694,
-            "height": 500
-          },
-          "parentId": "6bh9lsj4",
-          "exportEnabled": false
-        },
-        {
           "id": "zewfwb6w",
           "name": "第 4 名 · 浮光",
           "type": "container",
@@ -1127,7 +1114,7 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "zmlxsngc",
+          "parentId": "tusl1964",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
@@ -1165,7 +1152,7 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "zmlxsngc",
+          "parentId": "tusl1964",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
@@ -1252,7 +1239,7 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "zmlxsngc",
+          "parentId": "tusl1964",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
@@ -1339,7 +1326,7 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "zmlxsngc",
+          "parentId": "tusl1964",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
@@ -1426,7 +1413,7 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "zmlxsngc",
+          "parentId": "tusl1964",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
@@ -1662,9 +1649,9 @@
           "name": "本服",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "dgsia3na",
@@ -1679,7 +1666,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "b3zxvngm",
@@ -1694,7 +1681,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "b3zxvngm",
@@ -1709,7 +1696,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "b3zxvngm",
@@ -1731,9 +1718,9 @@
           "name": "跨服",
           "type": "radio",
           "frame": {
-            "x": 92.0,
+            "x": 92,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "dgsia3na",
@@ -1748,7 +1735,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "mtyy91lu",
@@ -1763,7 +1750,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "mtyy91lu",
@@ -1778,7 +1765,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "mtyy91lu",
@@ -2027,9 +2014,9 @@
           "name": "探索度",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "3tjgedg6",
@@ -2044,7 +2031,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "3eest14v",
@@ -2059,7 +2046,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "3eest14v",
@@ -2092,7 +2079,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "3eest14v",
@@ -2114,9 +2101,9 @@
           "name": "主线地图星级",
           "type": "radio",
           "frame": {
-            "x": 158.0,
+            "x": 158,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "3tjgedg6",
@@ -2131,7 +2118,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "a9sozk2a",
@@ -2146,7 +2133,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "a9sozk2a",
@@ -2179,7 +2166,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "a9sozk2a",
@@ -2201,9 +2188,9 @@
           "name": "世界首领伤害",
           "type": "radio",
           "frame": {
-            "x": 316.0,
+            "x": 316,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "3tjgedg6",
@@ -2218,7 +2205,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "bonmfi7m",
@@ -2233,7 +2220,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "bonmfi7m",
@@ -2266,7 +2253,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "bonmfi7m",
@@ -2288,9 +2275,9 @@
           "name": "地核矿脉",
           "type": "radio",
           "frame": {
-            "x": 474.0,
+            "x": 474,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "3tjgedg6",
@@ -2305,7 +2292,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "977g9mtj",
@@ -2320,7 +2307,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "977g9mtj",
@@ -2353,7 +2340,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "977g9mtj",
@@ -2769,19 +2756,6 @@
           }
         },
         {
-          "id": "tscqs9so",
-          "name": "首屏数据示例 · 仅画布预览",
-          "type": "container",
-          "frame": {
-            "x": 0,
-            "y": 0,
-            "width": 694,
-            "height": 500
-          },
-          "parentId": "bhieh6z6",
-          "exportEnabled": false
-        },
-        {
           "id": "dn8ipsmn",
           "name": "第 4 名 · 渡鸦",
           "type": "container",
@@ -2791,17 +2765,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "tscqs9so",
+          "parentId": "kpm8hjgw",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "rbu0c3ot"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -2820,6 +2800,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -2834,6 +2820,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -2852,6 +2844,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -2866,6 +2864,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -2893,17 +2897,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "tscqs9so",
+          "parentId": "kpm8hjgw",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "rbu0c3ot"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -2923,6 +2933,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -2937,6 +2953,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -2955,6 +2977,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -2969,6 +2997,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -2996,17 +3030,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "tscqs9so",
+          "parentId": "kpm8hjgw",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "rbu0c3ot"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -3026,6 +3066,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -3040,6 +3086,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -3058,6 +3110,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -3072,6 +3130,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -3099,17 +3163,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "tscqs9so",
+          "parentId": "kpm8hjgw",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "rbu0c3ot"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -3129,6 +3199,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -3143,6 +3219,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -3161,6 +3243,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -3175,6 +3263,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -3202,17 +3296,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "tscqs9so",
+          "parentId": "kpm8hjgw",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "rbu0c3ot"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -3232,6 +3332,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -3246,6 +3352,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -3264,6 +3376,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -3278,6 +3396,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -3470,9 +3594,9 @@
           "name": "本服",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "ecqg0tya",
@@ -3487,7 +3611,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "lmqhz7im",
@@ -3502,7 +3626,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "lmqhz7im",
@@ -3517,7 +3641,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "lmqhz7im",
@@ -3539,9 +3663,9 @@
           "name": "跨服",
           "type": "radio",
           "frame": {
-            "x": 92.0,
+            "x": 92,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "ecqg0tya",
@@ -3556,7 +3680,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "2ydajae4",
@@ -3571,7 +3695,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "2ydajae4",
@@ -3586,7 +3710,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "2ydajae4",
@@ -3835,9 +3959,9 @@
           "name": "探索度",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "fdizsq9k",
@@ -3852,7 +3976,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "kuqik31d",
@@ -3867,7 +3991,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "kuqik31d",
@@ -3900,7 +4024,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "kuqik31d",
@@ -3922,9 +4046,9 @@
           "name": "主线地图星级",
           "type": "radio",
           "frame": {
-            "x": 158.0,
+            "x": 158,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "fdizsq9k",
@@ -3939,7 +4063,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "it9orkis",
@@ -3954,7 +4078,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "it9orkis",
@@ -3987,7 +4111,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "it9orkis",
@@ -4009,9 +4133,9 @@
           "name": "世界首领伤害",
           "type": "radio",
           "frame": {
-            "x": 316.0,
+            "x": 316,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "fdizsq9k",
@@ -4026,7 +4150,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "dyqf9wko",
@@ -4041,7 +4165,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "dyqf9wko",
@@ -4074,7 +4198,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "dyqf9wko",
@@ -4096,9 +4220,9 @@
           "name": "地核矿脉",
           "type": "radio",
           "frame": {
-            "x": 474.0,
+            "x": 474,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "fdizsq9k",
@@ -4113,7 +4237,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "bo51koz7",
@@ -4128,7 +4252,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "bo51koz7",
@@ -4161,7 +4285,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "bo51koz7",
@@ -4577,19 +4701,6 @@
           }
         },
         {
-          "id": "hkjycs5f",
-          "name": "首屏数据示例 · 仅画布预览",
-          "type": "container",
-          "frame": {
-            "x": 0,
-            "y": 0,
-            "width": 694,
-            "height": 500
-          },
-          "parentId": "xw0cumep",
-          "exportEnabled": false
-        },
-        {
           "id": "484vawae",
           "name": "第 4 名 · 流萤",
           "type": "container",
@@ -4599,17 +4710,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "hkjycs5f",
+          "parentId": "xj32vgmx",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "qns4qegc"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4628,6 +4745,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -4642,6 +4765,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4660,6 +4789,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -4674,6 +4809,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4701,17 +4842,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "hkjycs5f",
+          "parentId": "xj32vgmx",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "qns4qegc"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4731,6 +4878,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -4745,6 +4898,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4763,6 +4922,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -4777,6 +4942,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4804,17 +4975,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "hkjycs5f",
+          "parentId": "xj32vgmx",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "qns4qegc"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4834,6 +5011,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -4848,6 +5031,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4866,6 +5055,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -4882,6 +5077,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "l6yvmk52"
@@ -4896,6 +5097,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4925,17 +5132,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "hkjycs5f",
+          "parentId": "xj32vgmx",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "qns4qegc"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4955,6 +5168,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -4969,6 +5188,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -4987,6 +5212,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -5001,6 +5232,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -5028,17 +5265,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "hkjycs5f",
+          "parentId": "xj32vgmx",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "qns4qegc"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -5058,6 +5301,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -5072,6 +5321,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -5090,6 +5345,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -5104,6 +5365,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -5296,9 +5563,9 @@
           "name": "本服",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "97qewlwu",
@@ -5313,7 +5580,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "dhdz6ccz",
@@ -5328,7 +5595,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "dhdz6ccz",
@@ -5343,7 +5610,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "dhdz6ccz",
@@ -5365,9 +5632,9 @@
           "name": "跨服",
           "type": "radio",
           "frame": {
-            "x": 92.0,
+            "x": 92,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "97qewlwu",
@@ -5382,7 +5649,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "lcy97htf",
@@ -5397,7 +5664,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "lcy97htf",
@@ -5412,7 +5679,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "lcy97htf",
@@ -5661,9 +5928,9 @@
           "name": "探索度",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "kx8awjus",
@@ -5678,7 +5945,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "uvu615p4",
@@ -5693,7 +5960,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "uvu615p4",
@@ -5726,7 +5993,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "uvu615p4",
@@ -5748,9 +6015,9 @@
           "name": "主线地图星级",
           "type": "radio",
           "frame": {
-            "x": 158.0,
+            "x": 158,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "kx8awjus",
@@ -5765,7 +6032,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "ozf36a75",
@@ -5780,7 +6047,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "ozf36a75",
@@ -5813,7 +6080,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "ozf36a75",
@@ -5835,9 +6102,9 @@
           "name": "世界首领伤害",
           "type": "radio",
           "frame": {
-            "x": 316.0,
+            "x": 316,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "kx8awjus",
@@ -5852,7 +6119,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "4926zp3y",
@@ -5867,7 +6134,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "4926zp3y",
@@ -5900,7 +6167,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "4926zp3y",
@@ -5922,9 +6189,9 @@
           "name": "地核矿脉",
           "type": "radio",
           "frame": {
-            "x": 474.0,
+            "x": 474,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "kx8awjus",
@@ -5939,7 +6206,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "eoeqo0lh",
@@ -5954,7 +6221,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "eoeqo0lh",
@@ -5987,7 +6254,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "eoeqo0lh",
@@ -6403,19 +6670,6 @@
           }
         },
         {
-          "id": "yx4id7ji",
-          "name": "首屏数据示例 · 仅画布预览",
-          "type": "container",
-          "frame": {
-            "x": 0,
-            "y": 0,
-            "width": 694,
-            "height": 500
-          },
-          "parentId": "5enn5txn",
-          "exportEnabled": false
-        },
-        {
           "id": "eo8r81u9",
           "name": "第 4 名 · 砂砾",
           "type": "container",
@@ -6425,17 +6679,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "yx4id7ji",
+          "parentId": "d9of0tz2",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "4t90li6c"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6454,6 +6714,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -6468,6 +6734,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6486,6 +6758,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -6500,6 +6778,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6527,17 +6811,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "yx4id7ji",
+          "parentId": "d9of0tz2",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "4t90li6c"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6557,6 +6847,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -6571,6 +6867,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6589,6 +6891,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -6603,6 +6911,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6630,17 +6944,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "yx4id7ji",
+          "parentId": "d9of0tz2",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "4t90li6c"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6660,6 +6980,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -6674,6 +7000,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6692,6 +7024,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -6706,6 +7044,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6733,17 +7077,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "yx4id7ji",
+          "parentId": "d9of0tz2",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "4t90li6c"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6763,6 +7113,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -6777,6 +7133,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6795,6 +7157,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -6809,6 +7177,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6836,17 +7210,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "yx4id7ji",
+          "parentId": "d9of0tz2",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "4t90li6c"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6866,6 +7246,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -6880,6 +7266,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -6898,6 +7290,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -6912,6 +7310,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -7104,9 +7508,9 @@
           "name": "本服",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "zja3f603",
@@ -7121,7 +7525,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "m23ynj8a",
@@ -7136,7 +7540,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "m23ynj8a",
@@ -7151,7 +7555,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "m23ynj8a",
@@ -7173,9 +7577,9 @@
           "name": "跨服",
           "type": "radio",
           "frame": {
-            "x": 92.0,
+            "x": 92,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "zja3f603",
@@ -7190,7 +7594,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "bjqptnak",
@@ -7205,7 +7609,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "bjqptnak",
@@ -7220,7 +7624,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "bjqptnak",
@@ -7469,9 +7873,9 @@
           "name": "探索度",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "0fqgm674",
@@ -7486,7 +7890,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "m4uxpa5o",
@@ -7501,7 +7905,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "m4uxpa5o",
@@ -7534,7 +7938,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "m4uxpa5o",
@@ -7556,9 +7960,9 @@
           "name": "主线地图星级",
           "type": "radio",
           "frame": {
-            "x": 158.0,
+            "x": 158,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "0fqgm674",
@@ -7573,7 +7977,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "ad69ppqr",
@@ -7588,7 +7992,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "ad69ppqr",
@@ -7621,7 +8025,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "ad69ppqr",
@@ -7643,9 +8047,9 @@
           "name": "世界首领伤害",
           "type": "radio",
           "frame": {
-            "x": 316.0,
+            "x": 316,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "0fqgm674",
@@ -7660,7 +8064,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "wxcw8bc3",
@@ -7675,7 +8079,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "wxcw8bc3",
@@ -7708,7 +8112,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "wxcw8bc3",
@@ -7730,9 +8134,9 @@
           "name": "地核矿脉",
           "type": "radio",
           "frame": {
-            "x": 474.0,
+            "x": 474,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "0fqgm674",
@@ -7747,7 +8151,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "2k75ha74",
@@ -7762,7 +8166,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "2k75ha74",
@@ -7795,7 +8199,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "2k75ha74",
@@ -8163,19 +8567,6 @@
           }
         },
         {
-          "id": "z9wtyg9e",
-          "name": "首屏数据示例 · 仅画布预览",
-          "type": "container",
-          "frame": {
-            "x": 0,
-            "y": 0,
-            "width": 694,
-            "height": 500
-          },
-          "parentId": "ykurd3xk",
-          "exportEnabled": false
-        },
-        {
           "id": "ry2hbb6i",
           "name": "第 4 名 · 南十字",
           "type": "container",
@@ -8185,7 +8576,7 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "z9wtyg9e",
+          "parentId": "a7m9y49z",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
@@ -8271,7 +8662,7 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "z9wtyg9e",
+          "parentId": "a7m9y49z",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
@@ -8358,7 +8749,7 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "z9wtyg9e",
+          "parentId": "a7m9y49z",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
@@ -8445,7 +8836,7 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "z9wtyg9e",
+          "parentId": "a7m9y49z",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
@@ -8532,7 +8923,7 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "z9wtyg9e",
+          "parentId": "a7m9y49z",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
@@ -8720,9 +9111,9 @@
           "name": "本服",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "msdhve5g",
@@ -8737,7 +9128,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "5tygloni",
@@ -8752,7 +9143,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "5tygloni",
@@ -8767,7 +9158,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "5tygloni",
@@ -8789,9 +9180,9 @@
           "name": "跨服",
           "type": "radio",
           "frame": {
-            "x": 92.0,
+            "x": 92,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "msdhve5g",
@@ -8806,7 +9197,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "jtw4ott6",
@@ -8821,7 +9212,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "jtw4ott6",
@@ -8836,7 +9227,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "jtw4ott6",
@@ -9085,9 +9476,9 @@
           "name": "探索度",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "wek9crk7",
@@ -9102,7 +9493,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "2botwgpt",
@@ -9117,7 +9508,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "2botwgpt",
@@ -9150,7 +9541,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "2botwgpt",
@@ -9172,9 +9563,9 @@
           "name": "主线地图星级",
           "type": "radio",
           "frame": {
-            "x": 158.0,
+            "x": 158,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "wek9crk7",
@@ -9189,7 +9580,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "qcag4u5f",
@@ -9204,7 +9595,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "qcag4u5f",
@@ -9237,7 +9628,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "qcag4u5f",
@@ -9259,9 +9650,9 @@
           "name": "世界首领伤害",
           "type": "radio",
           "frame": {
-            "x": 316.0,
+            "x": 316,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "wek9crk7",
@@ -9276,7 +9667,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "36m33khy",
@@ -9291,7 +9682,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "36m33khy",
@@ -9324,7 +9715,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "36m33khy",
@@ -9346,9 +9737,9 @@
           "name": "地核矿脉",
           "type": "radio",
           "frame": {
-            "x": 474.0,
+            "x": 474,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "wek9crk7",
@@ -9363,7 +9754,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "uagok545",
@@ -9378,7 +9769,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "uagok545",
@@ -9411,7 +9802,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "uagok545",
@@ -9795,19 +10186,6 @@
           }
         },
         {
-          "id": "g6u9uw81",
-          "name": "首屏数据示例 · 仅画布预览",
-          "type": "container",
-          "frame": {
-            "x": 0,
-            "y": 0,
-            "width": 694,
-            "height": 500
-          },
-          "parentId": "7vkxp9i9",
-          "exportEnabled": false
-        },
-        {
           "id": "6ncp58bd",
           "name": "第 4 名 · 流萤",
           "type": "container",
@@ -9817,17 +10195,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "g6u9uw81",
+          "parentId": "jarmzgm5",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "rbu0c3ot"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -9846,6 +10230,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -9860,6 +10250,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -9878,6 +10274,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -9892,6 +10294,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -9919,17 +10327,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "g6u9uw81",
+          "parentId": "jarmzgm5",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "rbu0c3ot"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -9949,6 +10363,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -9963,6 +10383,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -9981,6 +10407,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -9995,6 +10427,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -10022,17 +10460,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "g6u9uw81",
+          "parentId": "jarmzgm5",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "rbu0c3ot"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -10052,6 +10496,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -10066,6 +10516,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -10084,6 +10540,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -10098,6 +10560,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -10125,17 +10593,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "g6u9uw81",
+          "parentId": "jarmzgm5",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "rbu0c3ot"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -10155,6 +10629,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -10169,6 +10649,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -10187,6 +10673,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -10201,6 +10693,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -10228,17 +10726,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "g6u9uw81",
+          "parentId": "jarmzgm5",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "rbu0c3ot"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -10258,6 +10762,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -10272,6 +10782,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -10290,6 +10806,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -10304,6 +10826,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "rbu0c3ot",
+                      "kind": "node",
+                      "nodeId": "vlnt2kfd"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -10496,9 +11024,9 @@
           "name": "本服",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "v97957f6",
@@ -10513,7 +11041,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "d3z6u68r",
@@ -10528,7 +11056,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "d3z6u68r",
@@ -10543,7 +11071,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "d3z6u68r",
@@ -10565,9 +11093,9 @@
           "name": "跨服",
           "type": "radio",
           "frame": {
-            "x": 92.0,
+            "x": 92,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "v97957f6",
@@ -10582,7 +11110,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "2znt9b36",
@@ -10597,7 +11125,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "2znt9b36",
@@ -10612,7 +11140,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "2znt9b36",
@@ -10861,9 +11389,9 @@
           "name": "探索度",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "zwelj8i9",
@@ -10878,7 +11406,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "xtbdhha8",
@@ -10893,7 +11421,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "xtbdhha8",
@@ -10926,7 +11454,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "xtbdhha8",
@@ -10948,9 +11476,9 @@
           "name": "主线地图星级",
           "type": "radio",
           "frame": {
-            "x": 158.0,
+            "x": 158,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "zwelj8i9",
@@ -10965,7 +11493,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "rta7f6x9",
@@ -10980,7 +11508,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "rta7f6x9",
@@ -11013,7 +11541,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "rta7f6x9",
@@ -11035,9 +11563,9 @@
           "name": "世界首领伤害",
           "type": "radio",
           "frame": {
-            "x": 316.0,
+            "x": 316,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "zwelj8i9",
@@ -11052,7 +11580,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "gmnihuz8",
@@ -11067,7 +11595,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "gmnihuz8",
@@ -11100,7 +11628,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "gmnihuz8",
@@ -11122,9 +11650,9 @@
           "name": "地核矿脉",
           "type": "radio",
           "frame": {
-            "x": 474.0,
+            "x": 474,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "zwelj8i9",
@@ -11139,7 +11667,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "b8alpmnq",
@@ -11154,7 +11682,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "b8alpmnq",
@@ -11187,7 +11715,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "b8alpmnq",
@@ -11587,19 +12115,6 @@
           }
         },
         {
-          "id": "x3x7qjwx",
-          "name": "首屏数据示例 · 仅画布预览",
-          "type": "container",
-          "frame": {
-            "x": 0,
-            "y": 0,
-            "width": 694,
-            "height": 500
-          },
-          "parentId": "j9az9xc8",
-          "exportEnabled": false
-        },
-        {
           "id": "0z2ply3p",
           "name": "第 4 名 · 凛川",
           "type": "container",
@@ -11609,17 +12124,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "x3x7qjwx",
+          "parentId": "nov51uer",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "qns4qegc"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -11638,6 +12159,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -11652,6 +12179,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -11670,6 +12203,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -11684,6 +12223,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -11711,17 +12256,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "x3x7qjwx",
+          "parentId": "nov51uer",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "qns4qegc"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -11741,6 +12292,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -11755,6 +12312,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -11773,6 +12336,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -11787,6 +12356,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -11814,17 +12389,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "x3x7qjwx",
+          "parentId": "nov51uer",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "qns4qegc"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -11844,6 +12425,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -11860,6 +12447,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "l6yvmk52"
@@ -11868,6 +12461,50 @@
                 },
                 "set": {
                   "text": "851,400"
+                },
+                "unset": []
+              },
+              {
+                "target": {
+                  "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "9kvop1un",
+                      "kind": "node",
+                      "nodeId": "lpdc2j66"
+                    }
+                  ]
+                },
+                "set": {
+                  "text": "浮光"
+                },
+                "unset": []
+              },
+              {
+                "target": {
+                  "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "9kvop1un",
+                      "kind": "node",
+                      "nodeId": "wxiruj3y"
+                    }
+                  ]
+                },
+                "set": {
+                  "text": "回声同盟  ·  Lv.86"
                 },
                 "unset": []
               }
@@ -11885,17 +12522,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "x3x7qjwx",
+          "parentId": "nov51uer",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "qns4qegc"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -11915,6 +12558,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -11929,6 +12578,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -11947,6 +12602,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -11961,6 +12622,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -11988,17 +12655,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "x3x7qjwx",
+          "parentId": "nov51uer",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "qns4qegc"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -12018,6 +12691,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -12032,6 +12711,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -12050,6 +12735,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -12064,6 +12755,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "qns4qegc",
+                      "kind": "node",
+                      "nodeId": "j1xwo6r7"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -12256,9 +12953,9 @@
           "name": "本服",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "3v9ap666",
@@ -12273,7 +12970,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "cs8nqbg3",
@@ -12288,7 +12985,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "cs8nqbg3",
@@ -12303,7 +13000,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "cs8nqbg3",
@@ -12325,9 +13022,9 @@
           "name": "跨服",
           "type": "radio",
           "frame": {
-            "x": 92.0,
+            "x": 92,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "3v9ap666",
@@ -12342,7 +13039,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "wyb0v5es",
@@ -12357,7 +13054,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "wyb0v5es",
@@ -12372,7 +13069,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "wyb0v5es",
@@ -12621,9 +13318,9 @@
           "name": "探索度",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "di0fwcl7",
@@ -12638,7 +13335,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "8k8zjxjq",
@@ -12653,7 +13350,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "8k8zjxjq",
@@ -12686,7 +13383,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "8k8zjxjq",
@@ -12708,9 +13405,9 @@
           "name": "主线地图星级",
           "type": "radio",
           "frame": {
-            "x": 158.0,
+            "x": 158,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "di0fwcl7",
@@ -12725,7 +13422,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "zumrj0uh",
@@ -12740,7 +13437,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "zumrj0uh",
@@ -12773,7 +13470,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "zumrj0uh",
@@ -12795,9 +13492,9 @@
           "name": "世界首领伤害",
           "type": "radio",
           "frame": {
-            "x": 316.0,
+            "x": 316,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "di0fwcl7",
@@ -12812,7 +13509,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "yusnrrlr",
@@ -12827,7 +13524,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "yusnrrlr",
@@ -12860,7 +13557,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "yusnrrlr",
@@ -12882,9 +13579,9 @@
           "name": "地核矿脉",
           "type": "radio",
           "frame": {
-            "x": 474.0,
+            "x": 474,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "di0fwcl7",
@@ -12899,7 +13596,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "kcjyvmx0",
@@ -12914,7 +13611,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "kcjyvmx0",
@@ -12947,7 +13644,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "kcjyvmx0",
@@ -13363,19 +14060,6 @@
           }
         },
         {
-          "id": "oma7izil",
-          "name": "首屏数据示例 · 仅画布预览",
-          "type": "container",
-          "frame": {
-            "x": 0,
-            "y": 0,
-            "width": 694,
-            "height": 500
-          },
-          "parentId": "5xaxdoqo",
-          "exportEnabled": false
-        },
-        {
           "id": "rxwmcvbo",
           "name": "第 4 名 · 浮光",
           "type": "container",
@@ -13385,17 +14069,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "oma7izil",
+          "parentId": "h7o6xs7d",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "4t90li6c"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13414,6 +14104,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -13430,6 +14126,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "l6yvmk52"
@@ -13438,6 +14140,50 @@
                 },
                 "set": {
                   "text": "182 层"
+                },
+                "unset": []
+              },
+              {
+                "target": {
+                  "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "9kvop1un",
+                      "kind": "node",
+                      "nodeId": "lpdc2j66"
+                    }
+                  ]
+                },
+                "set": {
+                  "text": "浮光"
+                },
+                "unset": []
+              },
+              {
+                "target": {
+                  "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "9kvop1un",
+                      "kind": "node",
+                      "nodeId": "wxiruj3y"
+                    }
+                  ]
+                },
+                "set": {
+                  "text": "回声同盟  ·  Lv.86"
                 },
                 "unset": []
               }
@@ -13455,17 +14201,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "oma7izil",
+          "parentId": "h7o6xs7d",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "4t90li6c"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13485,6 +14237,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -13499,6 +14257,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13517,6 +14281,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -13531,6 +14301,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13558,17 +14334,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "oma7izil",
+          "parentId": "h7o6xs7d",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "4t90li6c"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13588,6 +14370,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -13602,6 +14390,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13620,6 +14414,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -13634,6 +14434,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13661,17 +14467,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "oma7izil",
+          "parentId": "h7o6xs7d",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "4t90li6c"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13691,6 +14503,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -13705,6 +14523,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13723,6 +14547,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -13737,6 +14567,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13764,17 +14600,23 @@
             "width": 694,
             "height": 100
           },
-          "parentId": "oma7izil",
+          "parentId": "h7o6xs7d",
           "prefab": {
             "source": "",
             "documentId": "leaderboards-bd18d8e2c7a6",
-            "pageId": "9kvop1un"
+            "pageId": "4t90li6c"
           },
           "instanceEdits": {
             "overrides": [
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13794,6 +14636,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "lpdc2j66"
@@ -13808,6 +14656,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -13826,6 +14680,12 @@
                   "path": [
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
                       "kind": "node",
                       "nodeId": "h684lbhc"
@@ -13840,6 +14700,12 @@
               {
                 "target": {
                   "path": [
+                    {
+                      "documentId": "leaderboards-bd18d8e2c7a6",
+                      "pageId": "4t90li6c",
+                      "kind": "node",
+                      "nodeId": "khqdjs7c"
+                    },
                     {
                       "documentId": "leaderboards-bd18d8e2c7a6",
                       "pageId": "9kvop1un",
@@ -14032,9 +14898,9 @@
           "name": "本服",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "hk0899hb",
@@ -14049,7 +14915,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "iombnjbl",
@@ -14064,7 +14930,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "iombnjbl",
@@ -14079,7 +14945,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "iombnjbl",
@@ -14101,9 +14967,9 @@
           "name": "跨服",
           "type": "radio",
           "frame": {
-            "x": 92.0,
+            "x": 92,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "hk0899hb",
@@ -14118,7 +14984,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "hjx5g6w8",
@@ -14133,7 +14999,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "hjx5g6w8",
@@ -14148,7 +15014,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 92.0,
+            "width": 92,
             "height": 46
           },
           "parentId": "hjx5g6w8",
@@ -14397,9 +15263,9 @@
           "name": "探索度",
           "type": "radio",
           "frame": {
-            "x": 0.0,
+            "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "lgalcup7",
@@ -14414,7 +15280,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "spa1ra0d",
@@ -14429,7 +15295,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "spa1ra0d",
@@ -14462,7 +15328,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "spa1ra0d",
@@ -14484,9 +15350,9 @@
           "name": "主线地图星级",
           "type": "radio",
           "frame": {
-            "x": 158.0,
+            "x": 158,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "lgalcup7",
@@ -14501,7 +15367,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "9o9wjur9",
@@ -14516,7 +15382,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "9o9wjur9",
@@ -14549,7 +15415,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "9o9wjur9",
@@ -14571,9 +15437,9 @@
           "name": "世界首领伤害",
           "type": "radio",
           "frame": {
-            "x": 316.0,
+            "x": 316,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "lgalcup7",
@@ -14588,7 +15454,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "iylso5by",
@@ -14603,7 +15469,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "iylso5by",
@@ -14636,7 +15502,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "iylso5by",
@@ -14658,9 +15524,9 @@
           "name": "地核矿脉",
           "type": "radio",
           "frame": {
-            "x": 474.0,
+            "x": 474,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "lgalcup7",
@@ -14675,7 +15541,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "3vgmz9mu",
@@ -14690,7 +15556,7 @@
           "frame": {
             "x": 0,
             "y": 0,
-            "width": 158.0,
+            "width": 158,
             "height": 80
           },
           "parentId": "3vgmz9mu",
@@ -14723,7 +15589,7 @@
           "frame": {
             "x": 0,
             "y": 43,
-            "width": 158.0,
+            "width": 158,
             "height": 33
           },
           "parentId": "3vgmz9mu",

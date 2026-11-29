@@ -9,7 +9,7 @@ import { ScrollArea } from "../components/ui/scroll-area";
 import { Field, ColorField, NumericPropertyRow, SliderPropertyRow } from "./fields";
 import { VariableField } from "./variable-field";
 import { LabelProperties, LayoutProperties, PageLayoutProperties, WidgetProperties } from "./ui-properties";
-import { COMPONENTS, flowType, PAGE_ROOTS, PAGE_ROOT_TYPES, pageRootType } from "../../shared/ui-components";
+import { isListContent, COMPONENTS, flowType, PAGE_ROOTS, PAGE_ROOT_TYPES, pageRootType } from "../../shared/ui-components";
 import { resolvePageLayout, constraintsFor, managedAxis } from "../../shared/ui-layout";
 import { editNodeFrame, setNodeAnchor } from "../../shared/ui-edit";
 import { hasNodeSkin, sliderOwner } from "../../shared/ui-parts";
@@ -43,6 +43,7 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
   const geometry = resolvePageLayout(page, resources.sizes);
   const frame = node ? geometry.nodes.get(node.id)!.local : page.frame;
   const parent = page.nodes.find((n) => n.id === node?.parentId);
+  const sampleContent = !!node && isListContent(page, node);
   const identityLabel = node ? `${NODE_LABELS[node.type]}(${COMPONENTS[node.type].laya})` : `${page.kind === "modal" ? "弹窗" : "页面"}(${pageRootType(page)})`;
   const appearance = { ...defaultStyle(node?.type ?? "rectangle"), ...node?.style };
   const setFrame = (key: keyof Frame, value: string) => {
@@ -75,15 +76,15 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
         <label className="property-toggle" title={node.id === page.componentRootId ? "组件根始终导出" :
           referenceMeta?.inherited ? "在源组件中设置导出" : "导出此控件及其子节点到预制体"}>
           <span>导出节点</span>
-          <input type="checkbox" checked={node.exportEnabled !== false || node.id === page.componentRootId}
-            disabled={locked || referenceMeta?.inherited || node.id === page.componentRootId}
+          <input type="checkbox" checked={!sampleContent && (node.exportEnabled !== false || node.id === page.componentRootId)}
+            disabled={locked || sampleContent || referenceMeta?.inherited || node.id === page.componentRootId}
             onChange={event => onNode(node.id, { exportEnabled: event.target.checked ? undefined : false })} />
         </label>
       </> :
         <Field label="导出名称" value={page.exportName ?? ""} onCommit={value => onPage(item => ({ ...item, exportName: value.trim() || undefined }))} />}
       <div className="property-section-title">基础属性</div>
       <NumericPropertyRow label="位置" integer disabled={locked} fields={(["x", "y"] as const).map(key => ({ axis: key.toUpperCase(), ariaLabel: key.toUpperCase(), value: !node && editingPage ? 0 : frame[key], readOnly: !node && editingPage, disabled: !!node && (!!sliderOwner(page, node) || managedAxis(parent, key) || (flowType(parent) !== "free" && node.layout?.crossAxisMode !== "explicit" && !constraintsFor(key).some(k => node.layout?.[k] != null))), onCommit: value => setFrame(key, String(value)) }))} />
-      <NumericPropertyRow label="尺寸" integer disabled={locked} fields={(["width", "height"] as const).map(key => ({ axis: key === "width" ? "W" : "H", ariaLabel: key === "width" ? "W" : "H", value: frame[key], min: 8, onCommit: value => setFrame(key, String(value)) }))} />
+      <NumericPropertyRow label="尺寸" integer disabled={locked || !!parent?.cellPrefab} fields={(["width", "height"] as const).map(key => ({ axis: key === "width" ? "W" : "H", ariaLabel: key === "width" ? "W" : "H", value: frame[key], min: 8, onCommit: value => setFrame(key, String(value)) }))} />
       {node ? <>
         {([{ label: "锚点", keys: ["anchorX", "anchorY"], initial: 0 }, { label: "缩放", keys: ["scaleX", "scaleY"], initial: 1 }, { label: "倾斜", keys: ["skewX", "skewY"], initial: 0 }, { label: "旋转", keys: ["rotation"], initial: 0 }] as const).map(row => <NumericPropertyRow key={row.label} label={row.label} precision={2} disabled={locked} fields={row.keys.map((key, i) => ({ axis: key === "rotation" ? "°" : i ? "Y" : "X", ariaLabel: key === "rotation" ? "旋转角度" : `${row.label} ${i ? "Y" : "X"}`, value: node.transform?.[key] ?? row.initial, ...(row.label === "锚点" ? { min: 0, max: 1 } : {}), onCommit: value => key === "anchorX" || key === "anchorY" ? onPage(item => setNodeAnchor(item, node.id, { [key]: value }, resources.sizes)) : onNode(node.id, { transform: { ...node.transform, [key]: value } }) }))} />)}
         <SliderPropertyRow label="不透明度" value={appearance.opacity} disabled={locked} onCommit={opacity => setStyle({ opacity })} />

@@ -76,6 +76,7 @@ export function psdComponentInstances(composition: CanvasComposition): Map<strin
       inside.add(node.id);
       continue;
     }
+    if (node.cellPrefab) inside.add(node.id);
     const item = composition.info.get(node.id);
     if (item?.reference && item.sourcePageName !== undefined && !composition.errors.has(node.id)) {
       inside.add(node.id);
@@ -85,12 +86,12 @@ export function psdComponentInstances(composition: CanvasComposition): Map<strin
   }
   return components;
 }
-export function prototypeTree(page: GameFlowPage, components?: ReadonlyMap<string, PsdComponentInstance>): SyncNode[] {
+export function prototypeTree(page: GameFlowPage, components?: ReadonlyMap<string, PsdComponentInstance>, includeListItems = false): SyncNode[] {
   const geometry=resolvePageLayout(page);
   const inside = new Set<string>();
   return orderedNodes(page).filter(node => {
     const nested = node.parentId !== undefined && inside.has(node.parentId);
-    if (nested || components?.has(node.id)) inside.add(node.id);
+    if (nested || components?.has(node.id) || (!includeListItems && node.cellPrefab)) inside.add(node.id);
     return !nested;
   }).map(n => ({ id:n.id, name:n.name, type:n.type, parent:n.parentId ?? "", text:n.text ?? "",
     frame:geometry.nodes.get(n.id)?.absolute??n.frame, variable:n.variableName }));
@@ -329,7 +330,7 @@ export function applyPrototypeTree(page:GameFlowPage, tree:SyncNode[], component
   let next=page;
   const ids=new Set(tree.map(n=>n.id));
   const componentContents = new Map<string, string[]>();
-  for (const node of tree) if (components?.has(node.id)) {
+  for (const node of tree) if (components?.has(node.id) || (components && page.nodes.find(item => item.id === node.id)?.cellPrefab)) {
     const children = [...descendants(page, node.id)].filter(id => id !== node.id && !ids.has(id));
     componentContents.set(node.id, children);
     for (const id of children) ids.add(id);

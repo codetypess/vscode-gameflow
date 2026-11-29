@@ -101,6 +101,7 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 - [画布同步菜单](canvas-sync-menu.md) — 「更多」中的 PSD、预制体双向审阅和四个单向操作。
 
+- [列表视口中的示例实例](list-cell-instances.md) — 按视口增删列表子节点与逐行覆盖。
 - [list-cell-prefab.md](list-cell-prefab.md) — UIList 同文件与跨文件列表项模板、视口铺排及 Laya Prefab 同步。
 
 - [webview-typography.md](webview-typography.md) — Done。工作台和 PSD 编辑器使用 VS Code Webview 的字体、字号与基础字重，浏览器预览默认 13 px。生产构建、379 项共享测试和 Chrome 界面回归通过。

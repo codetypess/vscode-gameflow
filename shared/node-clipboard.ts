@@ -1,6 +1,6 @@
 import type { GameFlowNode, GameFlowPage } from "./model";
 import { descendants, inheritedFlag, insertNode, orderedNodes } from "./editor-ops";
-import { canHaveChildren } from "./ui-components";
+import { canInsertChildren } from "./ui-components";
 import { CONSTRAINTS } from "./ui-config";
 import { resolvePageLayout, type ResourceSizes } from "./ui-layout";
 import { allocateVariableName } from "./node-variable";
@@ -25,7 +25,7 @@ export function pasteNode(page: GameFlowPage, clipboard: NodeClipboard, makeId: 
   if (afterId === page.componentRootId && parentId === page.componentRootId) afterId = undefined;
   const parent = page.nodes.find((node) => node.id === parentId);
   const anchor = page.nodes.find((node) => node.id === afterId);
-  if ((parentId && (!parent || !canHaveChildren(parent) || inheritedFlag(page, parent, "locked"))) ||
+  if ((parentId && (!parent || !canInsertChildren(page, parent) || inheritedFlag(page, parent, "locked"))) ||
     (afterId && (!anchor || anchor.parentId !== parentId))) return { page, id: null };
   const mapping = new Map(ownedCanvasNodes(clipboard.nodes).map((node) => [node.id, makeId()]));
   const rootIds = clipboard.rootIds ?? [clipboard.rootId];

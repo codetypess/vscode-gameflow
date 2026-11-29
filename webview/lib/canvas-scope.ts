@@ -1,6 +1,6 @@
 import type { GameFlowNode, GameFlowPage } from "../../shared/model";
 import { inheritedFlag, insertNode, makeComponent, type InsertType } from "../../shared/editor-ops";
-import { canHaveChildren } from "../../shared/ui-components";
+import { canInsertChildren, canHaveChildren } from "../../shared/ui-components";
 import { resolvePageLayout } from "../../shared/ui-layout";
 import { inverse, mapPoint, multiply, translation, type Point } from "../../shared/ui-transform";
 
@@ -10,7 +10,7 @@ export function canvasScopePath(page: GameFlowPage, scopeId: string | null): Gam
   let id = scopeId;
   while (id) {
     const node = page.nodes.find(item => item.id === id);
-    if (!node || !canHaveChildren(node) || visited.has(id)) return [];
+    if (!node || (!canHaveChildren(node) && node.type !== "list") || visited.has(id)) return [];
     visited.add(id); path.unshift(node); id = node.parentId ?? null;
   }
   return path;
@@ -53,14 +53,14 @@ export function reconcileCanvasScope(page: GameFlowPage, previousPath: string[],
 export function canvasPasteTarget(page: GameFlowPage, scopeId: string | null, selectedId: string | null): { parentId?: string; afterId?: string } {
   const selected = page.nodes.find(node => node.id === selectedId);
   if (!selected) return { parentId: scopeId ?? undefined };
-  return canHaveChildren(selected) ? { parentId: selected.id } : { parentId: selected.parentId, afterId: selected.id };
+  return selected.type === "list" || canHaveChildren(selected) ? { parentId: selected.id } : { parentId: selected.parentId, afterId: selected.id };
 }
 
 /** Insert immediately at the center of the current layer, offsetting repeated additions. */
 export function insertCanvasComponent(page: GameFlowPage, parentId: string | undefined, type: InsertType, id: string, makeId: () => string, afterId?: string): { page: GameFlowPage; id: string | null } {
   if (!parentId && page.nodes.some(node => node.id === page.componentRootId)) parentId = page.componentRootId;
   const parent = page.nodes.find(node => node.id === parentId);
-  if (parentId && (!parent || !canHaveChildren(parent) || inheritedFlag(page,parent,"locked"))) return {page,id:null};
+  if (parentId && (!parent || !canInsertChildren(page, parent) || inheritedFlag(page,parent,"locked"))) return {page,id:null};
   const bounds = parent ? resolvePageLayout(page).nodes.get(parent.id)?.local : page.frame;
   if (!bounds) return {page,id:null};
   const offset = page.nodes.filter(node => node.parentId === parentId).length % 4 * 12;
@@ -73,7 +73,7 @@ export function insertCanvasComponent(page: GameFlowPage, parentId: string | und
 export function canvasPlacementPoint(page: GameFlowPage, scopeId: string | null, point: Point): Point | null {
   if (!scopeId) return point;
   const parent = page.nodes.find(node => node.id === scopeId);
-  if (!parent || !canHaveChildren(parent) || inheritedFlag(page, parent, "locked")) return null;
+  if (!parent || !canInsertChildren(page, parent) || inheritedFlag(page, parent, "locked")) return null;
   const geometry = resolvePageLayout(page).nodes.get(parent.id)!;
   const matrix = multiply(geometry.matrix, translation(-(parent.layout?.scrollX ?? 0), -(parent.layout?.scrollY ?? 0)));
   const inv = inverse(matrix);

@@ -15,7 +15,7 @@ import { convertNodeType, editNodeFrame, nodeDragFrame, nodeResizeFrame } from "
 import { mapPoint, type Matrix } from "../shared/ui-transform";
 import { pasteNode, type NodeClipboard } from "../shared/node-clipboard";
 import { resolvePageLayout } from "../shared/ui-layout";
-import { canHaveChildren, COMPONENTS, PAGE_ROOTS, PAGE_ROOT_TYPES } from "../shared/ui-components";
+import { isListContent, canHaveChildren, canInsertChildren, COMPONENTS, PAGE_ROOTS, PAGE_ROOT_TYPES } from "../shared/ui-components";
 import { findCanvasTarget, makeCanvasInstance, type CanvasSources } from "../shared/canvas-references";
 import type { HostToWebviewMessage } from "../shared/protocol";
 import { COMPONENT_TOOLS } from "./editor/component-tools";
@@ -391,6 +391,8 @@ export function App() {
     updatePage(editingId, item => insertCanvasComponent(item,parentId,type,id,makeId,afterId).page);
     selectNode(id);
   };
+  const scopeParent = page?.nodes.find(item => item.id === scopeId);
+  const canAddInScope = !!editingId && (!scopeParent || canInsertChildren(page!, scopeParent));
   const addFromToolbar = (type: InsertType) => {
     if (!editingId) return;
     addLayer(type,scopeId ?? undefined); setInsertOpen(false);
@@ -422,6 +424,7 @@ export function App() {
     const node = currentPage?.nodes.find((item) => item.id === id);
     if (!currentPage || !node || inheritedFlag(currentPage, node, "locked")) return;
     const ids = selectedNodeIds.includes(id) ? selectedNodeIds : [id];
+    if (currentPage.nodes.some(item => ids.includes(item.id) && isListContent(currentPage, item))) return;
     const copies = composition && read() ? copyCanvasSelection(read()!,composition,ids,runtimeResources.sizes) : null;
     const result = copies && copies.nodes.some(node => node.prefab) ? pasteNode(currentPage,copies,newIds(),commonSelectionParent(currentPage,ids) ?? undefined) : duplicateSelection(currentPage,ids,newIds());
     if (result.ids?.length) { updatePage(currentPage.id, () => result.page); selectNodes(result.ids); }
@@ -476,12 +479,16 @@ export function App() {
     if (cellPicker) {
       const node = current.nodes.find(item => item.id === cellPicker.nodeId);
       if (definition.rootType !== "UIBox" || current.id !== cellPicker.pageId || node?.type !== "list" || inheritedFlag(current,node,"locked")) return;
+      const binding = { source, documentId: sourceDocument.documentId, pageId };
+      if (node.cellPrefab && cellKey(node.cellPrefab) === cellKey(binding)) {
+        setCellPicker(null); setPickerSource(null); return;
+      }
       const oldItems = descendants(current,node.id);
       if (current.nodes.some(item=>oldItems.has(item.id) && inheritedFlag(current,item,"locked"))) {setNotice("请先解锁要替换的列表项。"); return;}
       updatePage(current.id, item=>{
         let changed = item;
-        for (const child of item.nodes.filter(n=>n.parentId === node.id)) changed = removeNode(changed,child.id);
-        return {...changed,nodes:changed.nodes.map(n=>n.id===node.id ? {...n,layout:{...n.layout,scrollType:listScrollType(n)},cellPrefab:{source,documentId:sourceDocument.documentId,pageId}} : n)};
+        if (!node.cellPrefab) for (const child of item.nodes.filter(n=>n.parentId === node.id)) changed = removeNode(changed,child.id);
+        return {...changed,nodes:changed.nodes.map(n=>n.id===node.id ? {...n,layout:{...n.layout,scrollType:listScrollType(n)},cellPrefab:binding} : n)};
       });
       setCellPicker(null); setPickerSource(null); return;
     }
@@ -864,7 +871,7 @@ export function App() {
         if (!editingId && id) { const target = canvasDocument?.pages.find((item) => item.id === id); if (target) enter(target); }
         else if (editingId && page) {
           const node = canvasHitNode(page, scopeId, element.closest<HTMLElement>("[data-node-id]")?.dataset.nodeId, directSelection);
-          if (node && canHaveChildren(node)) navigateScope(node.id);
+          if (node && (canHaveChildren(node) || node.type === "list")) navigateScope(node.id);
           else if (node && ["text", "input"].includes(node.type)) viewport.current?.querySelector<HTMLInputElement>('input[aria-label="文字内容"]')?.focus();
           else if (!node && scopeId) { const current = scopePath.at(-1)!; navigateScope(current.parentId ?? null, current.id); }
         }
@@ -936,11 +943,11 @@ export function App() {
           <Separator orientation="vertical" /><Popover open={insertOpen} onOpenChange={setInsertOpen}><PopoverTrigger asChild><Button size="icon" variant="ghost" className="toolbar-button insert-trigger" aria-label="添加页面或控件"><Plus size={20} /><ChevronDown size={9} /></Button></PopoverTrigger><PopoverContent side="top" align="start" collisionPadding={12} className="insert-menu" aria-label="添加页面或控件菜单">
             <div className="menu-heading">添加到画布</div>
             <div className="insert-grid" role="group" aria-label="添加到画布">{PAGE_ROOT_TYPES.map((type) => { const Icon = type === "UIBox" ? LayoutDashboard : LayoutPanelTop; return <button key={type} onClick={() => addPage(type)}><Icon size={16} /><span>{PAGE_ROOTS[type].label} <small className="menu-class">({type})</small></span></button>; })}</div>
-            <Separator /><div className="insert-grid"><button disabled={!editingId} onClick={() => { setInsertOpen(false); setCellPicker(null); setPickerSource(""); }}><Box size={16} /><span>引用画布组件…</span></button></div>
+            <Separator /><div className="insert-grid"><button disabled={!canAddInScope} onClick={() => { setInsertOpen(false); setCellPicker(null); setPickerSource(""); }}><Box size={16} /><span>引用画布组件…</span></button></div>
             <Separator /><div className="menu-heading">{editingId ? "添加到当前层" : "双击进入页面后添加控件"}</div>
-            <div className="insert-grid" role="group" aria-label="添加控件">{TOOLS.map(({ type, icon: Icon }) => <button key={type} disabled={!editingId} onClick={() => addFromToolbar(type)}><Icon size={16} /><span>{NODE_LABELS[type]} <small className="menu-class">({COMPONENTS[type].laya})</small></span></button>)}</div>
+            <div className="insert-grid" role="group" aria-label="添加控件">{TOOLS.map(({ type, icon: Icon }) => <button key={type} disabled={!canAddInScope} onClick={() => addFromToolbar(type)}><Icon size={16} /><span>{NODE_LABELS[type]} <small className="menu-class">({COMPONENTS[type].laya})</small></span></button>)}</div>
           </PopoverContent></Popover>
-          <div className="direct-tools">{TOOLS.filter((item) => item.key).map(({ type, icon: Icon, key }) => <IconTool key={type} label={`${NODE_LABELS[type]} (${key})`} disabled={!editingId} onClick={() => addFromToolbar(type)}><Icon size={19} /></IconTool>)}</div>
+          <div className="direct-tools">{TOOLS.filter((item) => item.key).map(({ type, icon: Icon, key }) => <IconTool key={type} label={`${NODE_LABELS[type]} (${key})`} disabled={!canAddInScope} onClick={() => addFromToolbar(type)}><Icon size={19} /></IconTool>)}</div>
           <Separator orientation="vertical" /><CanvasExportActions sources={sources} document={canvasDocument} page={page} sourcePage={composition?.page}
             bindImages={(doc,target)=>{
               const asset = doc === canvasDocument ? livePageAssets[target.id] : undefined;

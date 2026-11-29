@@ -1,6 +1,6 @@
 import { ownedCanvasNodes, remapCanvasEdits } from "./canvas-instance-data";
 import type { Frame, GameFlowDocument, GameFlowNode, GameFlowPage, NodeStyle, NodeType } from "./model";
-import { canHaveChildren, COMPONENTS } from "./ui-components";
+import { isListContent, canInsertChildren, canHaveChildren, COMPONENTS } from "./ui-components";
 import { resolvePageLayout, type ResourceSizes } from "./ui-layout";
 import { CONSTRAINTS } from "./ui-config";
 import { allocateVariableName } from "./node-variable";
@@ -59,9 +59,9 @@ export function reparentNode(page: GameFlowPage, id: string, parentId?: string, 
   if (page.componentRootId === id && parentId !== undefined) return page;
   if (id !== page.componentRootId && page.nodes.some(node => node.id === page.componentRootId)) parentId ??= page.componentRootId;
   const node = page.nodes.find((item) => item.id === id);
-  if (!node || node.parentId === parentId || inheritedFlag(page, node, "locked") || (parentId && descendants(page, id).has(parentId))) return page;
+  if (!node || isListContent(page, node) || node.parentId === parentId || inheritedFlag(page, node, "locked") || (parentId && descendants(page, id).has(parentId))) return page;
   const parent = page.nodes.find((item) => item.id === parentId);
-  if (parentId && (!parent || !canHaveChildren(parent) || inheritedFlag(page, parent, "locked"))) return page;
+  if (parentId && (!parent || !canInsertChildren(page, parent) || inheritedFlag(page, parent, "locked"))) return page;
   const geometry = resolvePageLayout(page, resourceSizes), resolved = geometry.nodes.get(id)!;
   const parentMatrix = multiply(parent ? geometry.nodes.get(parent.id)!.matrix : IDENTITY, translation(-(parent?.layout?.scrollX ?? 0), -(parent?.layout?.scrollY ?? 0)));
   const parentInverse = inverse(parentMatrix); if (!parentInverse) return page;
@@ -100,7 +100,7 @@ export function insertNode(page: GameFlowPage, node: GameFlowNode, parentId?: st
   if (afterId === page.componentRootId && parentId === page.componentRootId) afterId = undefined;
   if (page.nodes.some((item) => item.id === node.id)) return page;
   const parent = page.nodes.find((item) => item.id === parentId);
-  if (parentId && (!parent || !canHaveChildren(parent) || inheritedFlag(page, parent, "locked"))) return page;
+  if (parentId && (!parent || !canInsertChildren(page, parent) || inheritedFlag(page, parent, "locked"))) return page;
   const next = { ...node, frame: { ...node.frame } };
   if (parentId) next.parentId = parentId; else delete next.parentId;
   const anchor = page.nodes.find((item) => item.id === afterId);
@@ -119,11 +119,11 @@ export function moveNode(page: GameFlowPage, id: string, drop: LayerDrop, resour
   const node = page.nodes.find((item) => item.id === id);
   const target = page.nodes.find((item) => item.id === drop.targetId);
   const moving = descendants(page, id);
-  if (!node || inheritedFlag(page, node, "locked") || (drop.targetId && (!target || moving.has(drop.targetId)))) return page;
+  if (!node || isListContent(page, node) || inheritedFlag(page, node, "locked") || (drop.targetId && (!target || moving.has(drop.targetId)))) return page;
   if (!target && drop.position !== "inside") return page;
   const parentId = drop.position === "inside" ? target?.id : target?.parentId;
   const parent = page.nodes.find((item) => item.id === parentId);
-  if (parentId && (!parent || !canHaveChildren(parent) || inheritedFlag(page, parent, "locked"))) return page;
+  if (parentId && (!parent || !canInsertChildren(page, parent) || inheritedFlag(page, parent, "locked"))) return page;
   const reparented = node.parentId === parentId ? page : reparentNode(page, id, parentId, resourceSizes);
   if (node.parentId !== parentId && reparented === page) return page;
   const ordered = orderedNodes(reparented);

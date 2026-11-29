@@ -602,6 +602,7 @@ export function validateGameFlowDocument(value: unknown): ValidationResult {
           errors.push(`node ${node.id} cannot be its own parent`);
         }
         const visited = new Set([node.id]);
+        let child = node;
         let ancestor = node.parentId;
         while (ancestor && nodeIds.has(ancestor)) {
           if (visited.has(ancestor)) {
@@ -610,10 +611,14 @@ export function validateGameFlowDocument(value: unknown): ValidationResult {
           }
           visited.add(ancestor);
           const parent = page.nodes.find((item) => item.id === ancestor)!;
-          if (!canHaveChildren(parent) && !(parent.type === "list" && !parent.cellPrefab)) {
+          const cell = parent.cellPrefab;
+          const listChild = parent.type === "list" && (!cell || ("source" in cell && child.prefab &&
+            child.prefab.source === cell.source && child.prefab.documentId === cell.documentId && child.prefab.pageId === cell.pageId));
+          if (!canHaveChildren(parent) && !listChild) {
             errors.push(`node ${node.id} parent must support children`);
             break;
           }
+          child = parent;
           ancestor = parent.parentId;
         }
       }

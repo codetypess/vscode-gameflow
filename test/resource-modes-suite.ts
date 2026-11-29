@@ -27,6 +27,8 @@ function memoryDirectory(fail?:string){const files=new Map<string,Uint8Array>();
 const missing=async()=>({status:"error" as const,error:"来源图层已删除"});
 import { initialPrefabBase, inspectPrefab, mergePrefab, prefabTarget } from "../shared/prefab-sync";
 import { readPrefabSnapshot } from "../shared/prefab-export";
+import { reconcileListCellInstances } from "../shared/list-cell-instances";
+import { moveSelection, removeSelection, duplicateSelection } from "../shared/selection-ops";
 import { listCellPositions, resolveCellPage } from "../shared/list-cell";
 import { planListPrefabExport } from "../shared/list-prefab-export";
 import { loadCanvasSources } from "../shared/canvas-references";
@@ -185,6 +187,42 @@ test("UIList repeats UIBox boards from either GameFlow with Laya viewport, spaci
   assert.deepEqual([horizontal.columns,horizontal.rows],[3,2]);
   assert.deepEqual(parseGameFlowDocument(serializeGameFlowDocument(document)).pages[0].nodes[0].cellPrefab,list.cellPrefab);
   assert.throws(()=>resolveCellPage(document,{},list.cellPrefab as typeof ref));
+});
+
+test("list viewport owns real, stable reference rows and keeps only matching instances valid", () => {
+  const list = makeNode("list", "list", 0, 0);
+  list.frame.height = 65;
+  list.layout = { scrollType: 2, paddingTop: 5 };
+  const document = doc(page([list]));
+  const template = { ...page([makeNode("text", "label", 0, 0)]), id: "template", rootType: "UIBox" as const,
+    frame: { x: 0, y: 0, width: 40, height: 20 } };
+  document.pages.push(template);
+  const ref = { documentId: document.documentId, source: "", pageId: template.id };
+  const bound = editCanvasPage(document, "page", {}, p => ({ ...p, nodes: [{ ...p.nodes[0], cellPrefab: ref }] }));
+  const rows = (p: GameFlowPage) => p.nodes.filter(n => n.parentId === list.id);
+  const initial = rows(bound.pages[0]);
+  assert.deepEqual(initial.map(row => row.frame.y), [5,25,45]);
+  const edited = editCanvasPage(bound, "page", {}, p => ({ ...p, nodes: p.nodes.map(n =>
+    n.parentId === initial[1].id ? { ...n, text: "第二行" } : n) }));
+  function resize(height: number) {
+    return editCanvasPage(edited, "page", {}, p => ({...p, nodes: p.nodes.map(n =>
+      n.id === list.id ? {...n, frame: {...n.frame, height}} : n)}));
+  }
+  const larger = rows(resize(66).pages[0]), smaller = rows(resize(45).pages[0]);
+  assert.equal(larger.length,4);
+  assert.deepEqual(larger.slice(0,3).map(n=>n.id),initial.map(n=>n.id));
+  assert.deepEqual(smaller,larger.slice(0,2));
+  assert.equal(smaller[1].instanceEdits?.overrides[0].set.text,"第二行");
+  const loaded = parseGameFlowDocument(serializeGameFlowDocument(edited));
+  assert.strictEqual(reconcileListCellInstances(loaded,{}),loaded);
+  assert.ok(!validateGameFlowDocument({...loaded,pages:[{...loaded.pages[0],nodes:loaded.pages[0].nodes.map(n=>
+    n.id===initial[0].id?{...n,prefab:{...ref,pageId:"wrong"}}:n)}]}).ok);
+  const shown = composeCanvasPage(loaded,loaded.pages[0],{}).page;
+  assert.strictEqual(removeSelection(shown,[initial[0].id]),shown);
+  assert.strictEqual(duplicateSelection(shown,[initial[0].id],id).page,shown);
+  assert.strictEqual(moveSelection(shown,[initial[0].id],{position:"inside"}),shown);
+  assert.throws(()=>editCanvasPage(loaded,"page",{},p=>({...p,nodes:p.nodes.filter(n=>n.id!==initial[0].id)})),/自动管理/);
+  assert.equal(rows(editCanvasPage(loaded,"page",{},p=>({...p,nodes:p.nodes.map(n=>n.id===list.id?{...n,cellPrefab:undefined}:n)})).pages[0]).length,0);
 });
 
 test("CellPrefab export creates a separate external UIBox, respects disk UUID and reviews template changes independently",async()=>{

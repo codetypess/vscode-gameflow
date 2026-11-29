@@ -16,9 +16,14 @@ async function main() {
     await page.goto(process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5191");
     const previewRows = page.locator(".page-surface [data-cell-index]");
     await previewRows.nth(7).waitFor({ state: "attached" });
-    const positions = await previewRows.evaluateAll(rows => rows.map(row => ({
-      x: row.offsetLeft, y: row.offsetTop, height: row.offsetHeight, viewport: row.parentElement.clientHeight
-    })));
+    const positions = await previewRows.evaluateAll(rows => {
+      const list = new DOMMatrix(document.querySelector(".page-surface .node-list").style.transform);
+      return rows.map(row => {
+        const m = new DOMMatrix(row.style.transform);
+        return {x: m.e-list.e, y: m.f-list.f, height: row.offsetHeight,
+          viewport: document.querySelector(".page-surface .node-list").offsetHeight};
+      });
+    });
     const result = await page.evaluate(async ({ root, doc }) => {
       const { composeCanvasPage } = await import("/@fs/" + root + "/shared/canvas-instances.ts");
       const { psdComponentInstances, psdTree } = await import("/@fs/" + root + "/shared/page-sync.ts");
@@ -26,7 +31,6 @@ async function main() {
       const { prepareComponentPsdGeneration } = await import("/runtime/component-psd.ts");
       const { encodePsd } = await import("/runtime/page-psd.ts");
       const { psdTask } = await import("/psd/io.ts");
-      const { applySidecar } = await import("/@fs/" + root + "/shared/psd-meta.ts");
       const { parsePsdBinary, patchPsdMetadata } = await import("/@fs/" + root + "/shared/psd-binary.ts");
       const composition = composeCanvasPage(doc, doc.pages[0], {}), components = psdComponentInstances(composition);
       const generationDoc = structuredClone(doc);
@@ -55,8 +59,7 @@ async function main() {
       const text = Array.from(pixels(230, 576, 210, 40)).some((v,i) => i%4 === 0 && v < 215);
       // Open exactly the same file as the editor and Photoshop, including its saved composite.
       const source = "/@fs/" + root + "/sample/" + doc.pages[0].artPsd.source;
-      const bound = applySidecar(await psdTask("read", await (await fetch(source)).arrayBuffer(), doc.pages[0].artPsd.source),
-        await (await fetch(source.replace(/\.psd$/, ".meta.json"))).json());
+      const bound = await psdTask("read", await (await fetch(source)).arrayBuffer(), doc.pages[0].artPsd.source);
       const boundRows = bound.layers.filter(layer => layer.metadata.listNodeId === list.id);
       if (boundRows.length !== rows.length || boundRows.some((row,i) => row.smartObject?.hash !== boundRows[0].smartObject?.hash ||
           !row.smartObject?.contents || row.left !== rows[i].left || row.top !== rows[i].top || row.height !== rows[i].height))

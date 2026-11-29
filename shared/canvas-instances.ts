@@ -1,12 +1,13 @@
+import { reconcileListCellInstances } from "./list-cell-instances";
 import { stringFingerprint } from "./string-fingerprint";
 import type { ResourceSizes } from "./ui-layout";
 import { GAMEFLOW_SCHEMA_VERSION, validateGameFlowDocument, type CanvasReference, type GameFlowDocument, type GameFlowNode, type GameFlowPage } from "./model";
 import { CANVAS_INSTANCE_LAYOUT_KEYS } from "./model";
 import { extractCanvasComponent, findCanvasTarget, resolveCanvasSource, type CanvasSources } from "./canvas-references";
-import { canHaveChildren } from "./ui-components";
+import { LIST_STRUCTURE_HINT, isListContent, canHaveChildren } from "./ui-components";
 import { inheritedFlag } from "./editor-ops";
 import { copySelection } from "./selection-ops";
-import { descendants } from "./editor-ops";
+import { descendants, orderedNodes } from "./editor-ops";
 import type { NodeClipboard } from "./node-clipboard";
 import { validateControlReferences, remapControlReferences } from "./ui-parts";
 import { ROOT_TARGET, isCanvasProperty, nodeProperties, ownedCanvasNodes, readProperty, sameTarget, targetKey, writeProperty, remapCanvasEdits, type CanvasAddition, type CanvasAddressPart, type CanvasOverride, type CanvasTarget } from "./canvas-instance-data";
@@ -213,6 +214,7 @@ function encodeValue(field: string, value: unknown, ownerId: string, composition
   return Array.isArray(value) ? value.map(id => id === null ? null : encode(id)) : encode(value as string);
 }
 export function canvasStructureIssue(composition: CanvasComposition, ids: string[], action: "delete" | "convert" | "move"): string | null {
+  if (composition.page.nodes.some(node => ids.includes(node.id) && isListContent(composition.page, node))) return LIST_STRUCTURE_HINT;
   return ids.some(id => composition.info.get(id)?.inherited) ? `源组件节点不能在实例中${action === "delete" ? "删除或剪切，可隐藏或编辑源组件" : action === "move" ? "换父或排序" : "转换类型"}。` : null;
 }
 
@@ -223,6 +225,15 @@ export function editCanvasPage(document: GameFlowDocument, pageId: string, sourc
   const composition = composeCanvasPage(document, canonical, sources), before = composition.page, after = transform(before);
   if (equal(before, after)) return document;
   const byId = new Map(after.nodes.map(node => [node.id, node]));
+  for (const list of before.nodes.filter(node => node.type === "list")) {
+    const updated = byId.get(list.id);
+    if (!updated || updated.type !== "list" || !equal(list.cellPrefab, updated.cellPrefab)) continue;
+    const structure = (page: GameFlowPage) => {
+      const members = descendants(page, list.id);
+      return orderedNodes(page).filter(node => members.has(node.id) && node.id !== list.id).map(node => [node.id, node.parentId, node.type]);
+    };
+    if (!equal(structure(before), structure(after))) throw new Error(LIST_STRUCTURE_HINT);
+  }
   for (const old of before.nodes) {
     const meta = composition.info.get(old.id)!, next = byId.get(old.id);
     if (meta.inherited && meta.ownerId && byId.has(meta.ownerId)) {
@@ -340,11 +351,12 @@ export function editCanvasPage(document: GameFlowDocument, pageId: string, sourc
     if (!equal(previous, siblings.map(node => node.id)) || !oldAddition(document, owner.id, addition.node.id)) addition.before = anchor ? addressFor(anchor.id, owner.id) : undefined;
   }
   nextPage.nodes.sort((a,b) => after.nodes.findIndex(n => n.id === a.id) - after.nodes.findIndex(n => n.id === b.id));
-  const validation = validateGameFlowDocument(nextDocument);
+  const reconciled = reconcileListCellInstances(nextDocument, sources, document);
+  const validation = validateGameFlowDocument(reconciled);
   if (!validation.ok) throw new Error(validation.errors.join("；"));
-  const composedAfter = composeCanvasPage(nextDocument, nextPage, sources);
+  const composedAfter = composeCanvasPage(reconciled, reconciled.pages.find(item => item.id === pageId)!, sources);
   for (const [id, issue] of composedAfter.errors) if ((issue.includes("循环") || issue.includes("超过")) && composition.errors.get(id) !== issue) throw new Error(issue);
-  return nextDocument;
+  return reconciled;
 }
 function oldAddition(document: GameFlowDocument, ownerId: string, id: string) { return findOwnedCanvasNode(document, ownerId)?.instanceEdits?.additions.find(item => item.node.id === id); }
 
@@ -352,6 +364,7 @@ function oldAddition(document: GameFlowDocument, ownerId: string, id: string) { 
 export function unbindCanvasInstance(document: GameFlowDocument, pageId: string, sources: CanvasSources, id: string, recursive: boolean, makeId: () => string): GameFlowDocument {
   const composition = composeCanvasPage(document, document.pages.find(page => page.id === pageId)!, sources);
   const root = composition.page.nodes.find(node => node.id === id), meta = composition.info.get(id);
+  if (root && isListContent(composition.page, root)) throw new Error(LIST_STRUCTURE_HINT);
   if (!root || !meta?.reference || meta.inherited || inheritedFlag(composition.page, root, "locked")) throw new Error("请选择未锁定的本地原型组件引用根。");
   const subtree = descendants(composition.page, id);
   if ([...composition.errors.keys()].some(key => subtree.has(key)) || composition.orphans.some(orphan => subtree.has(orphan.ownerId))) throw new Error("请先修复源组件或失效的实例编辑，再解除绑定。");
@@ -521,6 +534,8 @@ export function extractCanvasSelection(document: GameFlowDocument, pageId: strin
   const page = document.pages.find(page=>page.id===pageId);
   if (!page) throw new Error("页面不存在。");
   const composition = composeCanvasPage(document,page,sources), meta=composition.info.get(id);
+  const selected = composition.page.nodes.find(node => node.id === id);
+  if (selected && isListContent(composition.page, selected)) throw new Error(LIST_STRUCTURE_HINT);
   if (meta?.inherited || meta?.reference) throw new Error("源节点和引用实例不能存到画布。");
   if (!meta?.ownerId) return extractCanvasComponent(document,pageId,id,makeId,resourceSizes);
   const snapshot = copyCanvasSelection(document,composition,[id],resourceSizes);

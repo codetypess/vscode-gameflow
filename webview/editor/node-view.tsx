@@ -71,9 +71,9 @@ export function NodeView({ page, node, geometry, hitId, referenceError, cellTrai
     ...(!resolved.inverse || (clipped && clipped.length < 3) ? { visibility: "hidden" } : {})
   };
   return <>{effects && effects.length > 0 && <EffectFilter id={filterId} effects={effects}/>}
-  <div className={`node-body node-${node.type}${referenceError ? " reference-broken" : ""}`} data-node-id={hitId ?? node.id} data-reference-error={referenceError} data-locked={inheritedFlag(page, node, "locked")} style={style}>
+  <div className={`node-body node-${node.type}${referenceError ? " reference-broken" : ""}`} data-node-id={hitId ?? node.id} data-cell-index={page.nodes.find(item => item.id === node.parentId)?.cellPrefab ? page.nodes.filter(item => item.parentId === node.parentId).indexOf(node) : undefined} data-reference-error={referenceError} data-locked={inheritedFlag(page, node, "locked")} style={style}>
     {referenceError ? <span className="reference-error-label" role="status">组件引用失效<br />{referenceError}</span> : null}
-    {node.type === "list" && node.cellPrefab && <ListCellPreview list={node} bounds={bounds} trail={cellTrail} budget={previewBudget} />}
+    {node.type === "list" && node.cellPrefab && !page.nodes.some(item => item.parentId === node.id) && <ListCellPreview list={node} bounds={bounds} trail={cellTrail} budget={previewBudget} />}
     {node.type === "image" || node.type === "button" ? node.type === "button" || node.image !== undefined && !useImportedImage
       ? <SlotImage slot={nodeImageSlot(node, resources.mode)} width={bounds.width} height={bounds.height} label={node.name} fit={widget.imageFit ?? "fill"} progress={progress} />
       : resource ? resource.status === "ready" ? <ResourceCanvas resource={resource} width={bounds.width} height={bounds.height} fit={widget.imageFit ?? "fill"} label={node.name} progress={progress} />

@@ -4,6 +4,9 @@ import { migrateDocumentElementIds } from "../shared/document-id-migration";
 import type { HostToWebviewMessage, WebviewToHostMessage } from "../shared/protocol";
 import type { CanvasApplyRequest } from "../shared/canvas-instances";
 
+import { reconcileListCellInstances } from "../shared/list-cell-instances";
+import type { CanvasSources } from "../shared/canvas-references";
+
 type Transform = (document: GameFlowDocument) => GameFlowDocument;
 type Action = "save" | "undo" | "redo" | { type: "applyCanvas"; requestId: string; request: CanvasApplyRequest; expectedSources: Record<string,string> };
 export interface DocumentState {
@@ -18,6 +21,7 @@ const same = (a: GameFlowDocument | null, b: GameFlowDocument | null) => JSON.st
 /** Serializes UI transactions against the host's document version. */
 export class DocumentSession {
   state: DocumentState = { document: null, resourceName: "", dirty: false, pending: false, error: null };
+  private sources: CanvasSources = {};
   private version = 0;
   private inFlight: GameFlowDocument | null = null;
   private queued: GameFlowDocument | null = null;
@@ -48,7 +52,14 @@ export class DocumentSession {
 
   receive(message: HostToWebviewMessage) {
     if (message.type === "workbenchFlush") { this.flushRequests.push(message.requestId); this.nextAction(); return; }
-    if (message.type === "psdOutputResult" || message.type === "psdResourceExportResult" || message.type === "canvasSources") return;
+    if (message.type === "psdOutputResult" || message.type === "psdResourceExportResult") return;
+    if (message.type === "canvasSources") {
+      if (JSON.stringify(this.sources) !== JSON.stringify(message.sources)) {
+        this.sources = message.sources;
+        this.edit(document => document);
+      }
+      return;
+    }
     if (message.type === "documentError") {
       this.reset(); this.refreshing = true;
       this.publish({ document: null, pending: false, error: [message.message, ...message.details].join("\n") });
@@ -92,7 +103,7 @@ export class DocumentSession {
   edit(transform: Transform) {
     if (!this.state.document || this.refreshing) return;
     if (this.action) { this.deferred.push(transform); return; }
-    const candidate = transform(this.state.document);
+    const candidate = reconcileListCellInstances(transform(this.state.document), this.sources, this.state.document);
     if (same(candidate, this.state.document)) return;
     const next = { ...candidate, schemaVersion: GAMEFLOW_SCHEMA_VERSION };
     this.publish({ document: next, dirty: true });

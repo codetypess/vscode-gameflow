@@ -32,6 +32,23 @@ export const COMPONENT_TYPES = Object.keys(COMPONENTS) as NodeType[];
 export function canHaveChildren(node: Pick<GameFlowNode, "type" | "prefab" | "cellPrefab" | "layout">): boolean {
   return !node.prefab && COMPONENTS[node.type].children && !(node.type === "list" && (node.cellPrefab || node.layout?.scrollType !== undefined));
 }
+export const LIST_STRUCTURE_HINT = "列表子节点由原型编辑器根据视口和渲染项自动管理。";
+
+export function isListContent(page: GameFlowPage, node: GameFlowNode): boolean {
+  let parentId = node.parentId;
+  while (parentId) {
+    const parent = page.nodes.find(item => item.id === parentId);
+    if (!parent) return false;
+    if (parent.type === "list") return true;
+    parentId = parent.parentId;
+  }
+  return false;
+}
+
+export function canInsertChildren(page: GameFlowPage, parent: GameFlowNode) {
+  return parent.type !== "list" && canHaveChildren(parent) && !isListContent(page, parent);
+}
+
 export function flowType(node?: Pick<GameFlowNode, "type">): "free" | "hbox" | "vbox" | "grid" {
   return node?.type === "list" ? "grid" : node && ["hbox", "vbox", "grid"].includes(node.type) ? node.type as "hbox" | "vbox" | "grid" : "free";
 }

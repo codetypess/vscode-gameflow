@@ -7,7 +7,7 @@ import { controlSelected, reconcileControlReferences, remapControlReferences, sl
 import { allocateVariableName } from "./node-variable";
 import { copyNode, type NodeClipboard } from "./node-clipboard";
 import { decomposeNode, IDENTITY, inverse, multiply, translation } from "./ui-transform";
-import { canHaveChildren, flowType } from "./ui-components";
+import { canInsertChildren, isListContent, flowType } from "./ui-components";
 
 export function selectionRoots(page: GameFlowPage, ids: string[]): GameFlowNode[] {
   const selected = new Set(ids), byId = new Map(page.nodes.map(node => [node.id, node]));
@@ -32,7 +32,7 @@ export function commonSelectionParent(page: GameFlowPage, ids: string[]): string
 
 export function removeSelection(page: GameFlowPage, ids: string[]): GameFlowPage {
   const roots = selectionRoots(page, ids);
-  if (!roots.length || roots.some(node => inheritedFlag(page, node, "locked"))) return page;
+  if (!roots.length || roots.some(node => isListContent(page, node) || inheritedFlag(page, node, "locked"))) return page;
   const removed = new Set(roots.flatMap(node => [...descendants(page, node.id)]));
   return reconcileControlReferences(page, { ...page, nodes: page.nodes.filter(node => !removed.has(node.id)) });
 }
@@ -73,12 +73,12 @@ export function translateSelection(page: GameFlowPage, ids: string[], dx: number
 
 export function moveSelection(page: GameFlowPage, ids: string[], drop: LayerDrop, resourceSizes?: ResourceSizes): GameFlowPage {
   const roots = selectionRoots(page, ids), all = new Set(roots.flatMap(node => [...descendants(page, node.id)]));
-  if (!roots.length || roots.some(node => inheritedFlag(page, node, "locked")) || (drop.targetId && all.has(drop.targetId))) return page;
+  if (!roots.length || roots.some(node => isListContent(page, node) || inheritedFlag(page, node, "locked")) || (drop.targetId && all.has(drop.targetId))) return page;
   const target = page.nodes.find(node => node.id === drop.targetId);
   if ((!target && (drop.targetId || drop.position !== "inside"))) return page;
   const parentId = drop.position === "inside" ? target?.id : target?.parentId;
   const parent = page.nodes.find(node => node.id === parentId);
-  if (parent && (!canHaveChildren(parent) || !inverse(resolvePageLayout(page, resourceSizes).nodes.get(parent.id)!.matrix) || inheritedFlag(page, parent, "locked"))) return page;
+  if (parent && (!canInsertChildren(page, parent) || !inverse(resolvePageLayout(page, resourceSizes).nodes.get(parent.id)!.matrix) || inheritedFlag(page, parent, "locked"))) return page;
   // Validate all reparentings against the original snapshot, including locked reference owners.
   if (roots.some(node => node.parentId !== parentId && moveNode(page, node.id, drop, resourceSizes) === page)) return page;
   const ordered = drop.position === "after" ? [...roots].reverse() : roots;
@@ -106,7 +106,7 @@ export function copySelection(page: GameFlowPage, ids: string[], resourceSizes?:
 
 export function duplicateSelection(page: GameFlowPage, ids: string[], makeId: () => string): { page: GameFlowPage; ids: string[] } {
   const roots = selectionRoots(page, ids);
-  if (!roots.length || roots.some(node => inheritedFlag(page, node, "locked"))) return { page, ids: [] };
+  if (!roots.length || roots.some(node => isListContent(page, node) || inheritedFlag(page, node, "locked"))) return { page, ids: [] };
   const rootIds = new Set(roots.map(node => node.id)), selected = new Set(roots.flatMap(node => [...descendants(page, node.id)]));
   const source = orderedNodes(page).filter(node => selected.has(node.id)), mapping = new Map(ownedCanvasNodes(source).map(node => [node.id, makeId()]));
   const variables = new Set(page.nodes.flatMap(node => node.variableName ? [node.variableName] : []));
