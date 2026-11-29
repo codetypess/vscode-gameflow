@@ -67,6 +67,9 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
       <div className="component-identity"><span title={identityLabel}>{identityLabel}</span><code title="稳定节点 ID">{referenceMeta?.target.path.at(-1)?.nodeId ?? node?.id ?? page.id}</code></div>
       {referenceMeta?.ownerId ? <ReferenceBar key={node?.id} meta={referenceMeta} name={referenceName} error={referenceError} manager={overrideManager} onOpenSource={onOpenSource} /> : null}
       {geometry.issues.length ? <div className="layout-diagnostics" role="status"><strong>布局需要调整</strong>{geometry.issues.slice(0, 4).map((issue, i) => <p key={i}>{issue.message}</p>)}<p>暂用原始位置/尺寸显示，可继续修改。</p></div> : null}
+      {!node ? <label className="property-field"><span>页面类型</span><select aria-label="页面类型" value={pageRootType(page)} onChange={(event) => { const rootType = event.target.value as PageRootType; onPage((item) => ({ ...item, rootType })); }}>
+        {PAGE_ROOT_TYPES.map((type) => <option key={type} value={type}>{PAGE_ROOTS[type].label} ({type})</option>)}
+      </select></label> : null}
       <Field label={node ? "名称" : "页面名称"} value={node?.name ?? page.name} disabled={locked} validate={(name) => !!name.trim()} onCommit={(name) => {
         if (!name.trim()) return;
         if (node) onNode(node.id, { name: name.trim() }); else onPage((item) => ({ ...item, name: name.trim() }));
@@ -108,10 +111,6 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
         })}><ImagePlus size={14} />添加背景图片</Button></> : null}
 
       </> : <>
-        <label className="property-field"><span>页面类型</span><select aria-label="页面类型" value={pageRootType(page)} onChange={(event) => { const rootType = event.target.value as PageRootType; onPage((item) => ({ ...item, rootType })); }}>
-          {PAGE_ROOT_TYPES.map((type) => <option key={type} value={type}>{PAGE_ROOTS[type].label} ({type})</option>)}
-        </select></label>
-        <label className="property-field"><span>页面形式</span><select aria-label="页面形式" value={page.kind} onChange={(event) => { const kind = event.target.value as "screen" | "modal"; onPage((item) => ({ ...item, kind })); }}><option value="screen">页面</option><option value="modal">弹窗</option></select></label>
         <ColorField label="页面背景" value={page.background ?? "#ffffff"} onPreview={value => previewColor("background", value)} onCommit={(background) => onPage((item) => ({ ...item, background }))} />
         <PageLayoutProperties page={page} onPage={onPage} />
         <Button size="sm" variant="outline" onClick={onEnter}>进入页面编辑</Button>

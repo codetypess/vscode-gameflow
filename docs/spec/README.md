@@ -34,6 +34,8 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 ## Active Work Items
 
+- [页面属性字段精简](page-inspector-fields.md) — Done：页面类型移到页面名称上方，移除页面形式编辑入口，保留旧形式数据兼容；完整构建、主题及字段顺序/切换/历史/重载浏览器验证通过。
+
 - [自定义图片资源目录](custom-image-library.md) — Done：设置本机图库目录，在“自定义”分类浏览与选择；快照随原型保存并用于 PSD / Prefab。新增 7 项共享测试、浏览器专项与生产构建通过；全量仅有 HEAD 同样失败的既有排行榜用例。
 
 - [canvas-zoom-presets.md](canvas-zoom-presets.md) — Done：原型与 PSD 切图点击百分比选择常用缩放比例；构建和浏览器验证通过，433 项共享测试通过，1 项既有导出测试失败已对照原版确认。

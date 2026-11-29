@@ -15,7 +15,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const row = tree.getByRole("treeitem").first();
     const inspector = page.locator(".inspector");
     const input = inspector.getByRole("textbox", { name: "页面名称", exact: true });
-    const select = inspector.getByRole("combobox", { name: "页面形式", exact: true });
+    const select = inspector.getByRole("combobox", { name: "页面类型", exact: true });
     const root = tree.locator(".tree-root");
 
     async function setTheme(values) {
@@ -58,7 +58,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await select.click();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    assert.equal(await select.inputValue(), "modal");
+    assert.equal(await select.inputValue(), "UITop");
     assert.ok(await select.evaluate(el => el === document.activeElement));
     await page.getByRole("button", { name: /^工作台模式/ }).click();
     await page.getByRole("menuitem", { name: "PSD 切图", exact: true }).click();
