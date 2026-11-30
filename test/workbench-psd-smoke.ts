@@ -7,6 +7,7 @@ import type { GameFlowEditorProvider } from "../src/gameflow-editor-provider";
 import type { PsdEditorProvider } from "../src/psd-editor-provider";
 import { createDefaultGameFlowDocument, parseGameFlowDocument, serializeGameFlowDocument } from "../shared/model";
 import { makePsdDraft } from "../shared/psd-draft";
+import { removePage } from "../shared/editor-ops";
 
 async function until(predicate: () => boolean, label: string) {
   const end = Date.now() + 20000;
@@ -60,6 +61,32 @@ export async function workbenchChecks(api: { workbench: GameFlowEditorProvider; 
   await until(() => !!tab()?.isActive && !!api.workbench.activeDocument, "closing JSON reveals original canvas");
   assert.ok(doc.panels.has(originalPanel));
   checks.push("separate canvas and JSON tabs preserve edits, reuse the open editors and close independently");
+  const baseline = parseGameFlowDocument(doc.getText());
+  const [removed, other] = baseline.pages;
+  const deleted = removePage(baseline, removed.id);
+  const store = (document: typeof baseline, scope: string | null) =>
+    api.workbench.apply(doc, [{ document: doc, version: doc.version, text: serializeGameFlowDocument(document) }], scope);
+  await store(deleted, null);
+  await api.workbench.scopedHistory(doc, other.id, "undo");
+  assert.deepEqual(parseGameFlowDocument(doc.getText()), deleted);
+  await api.workbench.scopedHistory(doc, null, "undo");
+  await until(() => !tab()?.isDirty, "native undo of the overview deletion clears dirty");
+  await api.workbench.scopedHistory(doc, null, "redo");
+  const editOther = (current: typeof baseline) => ({ ...current, pages: current.pages.map(page =>
+    page.id === other.id ? { ...page, name: "edited B" } : page) });
+  await store(editOther(deleted), other.id);
+  await api.workbench.scopedHistory(doc, null, "undo");
+  assert.deepEqual(parseGameFlowDocument(doc.getText()), editOther(baseline));
+  await vscode.commands.executeCommand("undo");
+  assert.deepEqual(parseGameFlowDocument(doc.getText()), editOther(deleted));
+  await vscode.commands.executeCommand("redo");
+  assert.deepEqual(parseGameFlowDocument(doc.getText()), editOther(baseline));
+  await api.workbench.scopedHistory(doc, other.id, "undo");
+  assert.deepEqual(parseGameFlowDocument(doc.getText()), baseline);
+  await vscode.commands.executeCommand("workbench.action.files.save");
+  await until(() => !tab()?.isDirty, "save after scoped history");
+  assert.deepEqual(parseGameFlowDocument(readFileSync(file, "utf8")), baseline);
+  checks.push("scoped board deletion and page edits interoperate with native undo, redo, dirty state and save");
   const panel = [...doc.panels][0], sent: { type: string }[] = [];
   const originalPost = panel.webview.postMessage;
   panel.webview.postMessage = message => { sent.push(message); return originalPost.call(panel.webview, message); };

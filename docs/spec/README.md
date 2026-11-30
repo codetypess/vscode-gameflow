@@ -34,6 +34,8 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 ## Active Work Items
 
+- [总览与画板编辑的独立历史](scoped-prototype-history.md) — 总览和各画板分别处理撤销与重做。
+
 - [原型块引用、缓存同步与多源 PSD 合并](prototype-block-sync.md) — Draft：引入页内容器级块引用（本地实体缓存节点 + `blockSync` 三方同步），对删除/改型/换父等结构变更提供强风险感知与审阅，并基于块来源整组合并多份美术 PSD 生成工程页唯一 PSD。
 
 - [原型图层树粘性滚动](layer-tree-sticky-scroll.md) — Done。展开的父组随滚动吸顶，离开子树时推走。浏览器专项和生产构建通过。

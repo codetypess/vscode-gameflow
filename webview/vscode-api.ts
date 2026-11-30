@@ -8,6 +8,7 @@ import sharedSample from "../sample/shared-components.gameflow.json";
 import starSeaSample from "../sample/star-sea-login.gameflow.json";
 import { loadCanvasSources, type CanvasSources } from "../shared/canvas-references";
 import { planCanvasApply } from "../shared/canvas-instances";
+import { CanvasHistory, replayCanvasChange } from "../shared/canvas-history";
 import { PrototypeNavigation } from "../shared/prototype-navigation";
 import type { PsdEditorRequest } from "../shared/psd-editor-protocol";
 import { browserSettings } from "./browser-directories";
@@ -27,8 +28,7 @@ function createBrowserPreviewApi(): VsCodeApi {
     if (saved) document = parseGameFlowDocument(saved);
   } catch { /* Preserve invalid stored content until the next explicit edit. */ }
   let version = 1;
-  const past: GameFlowDocument[] = [];
-  const future: GameFlowDocument[] = [];
+  const history = new CanvasHistory<{ before: GameFlowDocument; after: GameFlowDocument }>();
   let state: unknown;
   const imported: Record<string, GameFlowDocument> = sampleName === "canvas-instances" ? {"shared-components.gameflow.json":parseGameFlowDocument(JSON.stringify(sharedSample))} : {};
   try {
@@ -78,7 +78,7 @@ function createBrowserPreviewApi(): VsCodeApi {
     let dirty = false;
     try { localStorage.setItem(storageKey, serializeGameFlowDocument(document)); }
     catch { dirty = true; }
-    send({ type: "documentChanged", document, documentVersion: version, dirty });
+    send({ type: "documentChanged", document, documentVersion: version, dirty, history: history.availability() });
     void refreshSources();
   };
   return {
@@ -87,7 +87,7 @@ function createBrowserPreviewApi(): VsCodeApi {
       if (raw.type === "workbenchSettings") {
         void browserSettings(raw).then(send);
       } else if (raw.type === "ready") {
-        send({ type: "init", document, documentVersion: version, resourceName: "策划原型.gameflow.json", dirty: false });
+        send({ type: "init", document, documentVersion: version, resourceName: "策划原型.gameflow.json", dirty: false, history: history.availability() });
         void refreshSources();
       } else if (raw.type === "chooseCanvasSource") {
         chooseSource();
@@ -103,7 +103,8 @@ function createBrowserPreviewApi(): VsCodeApi {
           if (raw.baseVersion !== version) throw new Error("文档已变化，请重试。");
           const plan = planCanvasApply(document, sources, raw.request);
           if (plan.source) throw new Error("浏览器源文件是导入快照，请在 VS Code 中应用到源文件。");
-          past.push(document); future.length = 0; document = plan.document; version++; snapshot();
+          history.record(raw.request.pageId, { before: document, after: plan.document });
+          document = plan.document; version++; snapshot();
           send({ type: "commandCompleted", action: "applyCanvas", requestId: raw.requestId });
         } catch (error) { send({ type: "updateRejected", reason: String(error), currentVersion: version }); }
       } else if (raw.type === "replaceDocument") {
@@ -111,17 +112,22 @@ function createBrowserPreviewApi(): VsCodeApi {
           send({ type: "updateRejected", reason: "文档版本变化，请重新操作。", currentVersion: version });
           return;
         }
-        past.push(document);
-        if (past.length > 80) past.shift();
-        future.length = 0;
+        history.record(raw.scope ?? null, { before: document, after: raw.document });
         document = raw.document;
         version++;
         snapshot();
       } else if (raw.type === "history") {
-        const source = raw.action === "undo" ? past : future;
-        const target = raw.action === "undo" ? future : past;
-        const next = source.pop();
-        if (next) { target.push(document); document = next; version++; }
+        const entry = history.peek(raw.scope ?? null, raw.action);
+        if (entry) {
+          const { before, after } = entry.change, undo = raw.action === "undo";
+          try {
+            const next = replayCanvasChange(document, undo ? after : before, undo ? before : after);
+            entry.change = undo ? { before: next, after: document } : { before: document, after: next };
+            document = next; version++; history.moved(entry, raw.action);
+          } catch (error) {
+            send({ type: "historyError", reason: error instanceof Error ? error.message : String(error) });
+          }
+        }
         snapshot();
         send({ type: "commandCompleted", action: raw.action });
       } else { snapshot(); send({ type: "commandCompleted", action: "save" }); }

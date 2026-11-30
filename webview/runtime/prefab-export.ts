@@ -60,7 +60,7 @@ export async function inspectPrefabTarget(target:PrefabTarget,images:ImageMetaTa
   return reply.snapshot;
 }
 const writing=new Set<BrowserDirectory>();
-export async function commitPrefab(batch:PrefabExportBatch,snapshot:BrowserSnapshot,guard:PrefabWriteGuard,document:GameFlowDocument,apply:()=>void) {
+export async function commitPrefab(batch:PrefabExportBatch,snapshot:BrowserSnapshot,guard:PrefabWriteGuard,document:GameFlowDocument,apply:()=>void,scope:string|null) {
   if(isBrowserPreview) {
     const resources=browserDirectory("resources"),prefabs=browserDirectory("prefabs");
     if(!prefabs || !resources && guard.source!=="prefab" || resources!==snapshot.resources || prefabs!==snapshot.directory) throw new Error("导出目录已变化，请重新比较。");
@@ -71,5 +71,5 @@ export async function commitPrefab(batch:PrefabExportBatch,snapshot:BrowserSnaps
       {decode:value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0)),hash:browserHash},guard,async()=>apply());}
     finally {writing.delete(prefabs);writing.delete(resourceRoot);}
   }
-  return (await request({type:"prefabCommit",requestId:crypto.randomUUID(),batch,guard,document,root:snapshot.root,baseVersion:snapshot.version},"prefabExportResult")).count??0;
+  return (await request({type:"prefabCommit",requestId:crypto.randomUUID(),batch,guard,document,root:snapshot.root,baseVersion:snapshot.version,scope},"prefabExportResult")).count??0;
 }

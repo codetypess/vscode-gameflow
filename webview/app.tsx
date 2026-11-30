@@ -101,7 +101,8 @@ export function App() {
   const [openingSlice, setOpeningSlice] = useState(false);
   const settings = useWorkbenchSettings();
   const [documentActions, setDocumentActions] = useState<HTMLDivElement | null>(null);
-  const { document: canvasDocument, resourceName, dirty, pending, error, edit, read, history, save, applyCanvas } = useDocument();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const { document: canvasDocument, resourceName, dirty, pending, error, edit, read, history, availableHistory, save, applyCanvas } = useDocument(editingId);
   const viewport = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const psdImportInput = useRef<HTMLInputElement>(null);
@@ -112,7 +113,6 @@ export function App() {
   const gesture = useRef<Gesture | null>(null);
   const overviewCamera = useRef<Camera>({ x: 80, y: 80, zoom: 0.6 });
   const [camera, setCamera] = useState<Camera>(overviewCamera.current);
-  const [editingId, setEditingId] = useState<string | null>(null);
   const [canReturn, setCanReturn] = useState(false);
   const [requestedReveal, setRequestedReveal] = useState<PrototypeReveal | null>(null);
   const [sourcesReady, setSourcesReady] = useState(false);
@@ -149,7 +149,7 @@ export function App() {
   }), []);
   const compositions = useMemo(() => new Map(canvasDocument?.pages.map(p => [p.id, composeCanvasPage(canvasDocument, p, sources)])), [canvasDocument, sources]);
   const updatePage = (id: string, transform: (page: GameFlowPage) => GameFlowPage) => edit(document => { try { return editCanvasPage(document, id, sources, transform); } catch (error) { setNotice(error instanceof Error ? error.message : String(error)); return document; } });
-  const loadedPsds = usePagePsds(canvasDocument, read, edit, observePsd, setNotice, (document, page) => composeCanvasPage(document, page, sources), sources);
+  const loadedPsds = usePagePsds(canvasDocument, read, edit, observePsd, setNotice, (document, page) => composeCanvasPage(document, page, sources), sources, editingId);
   const editedPsd = psdEditor.binding?.loaded.asset;
   const livePageAssets = useMemo(() => Object.fromEntries(Object.entries(loadedPsds.assets).map(([pageId, bound]) => {
     const draft = isBrowserPreview ? psdAssets.find(asset => asset.sourceUri === bound.sourceUri) : editedPsd;
@@ -303,7 +303,7 @@ export function App() {
     const listener = (event: MessageEvent<HostToWebviewMessage>) => {
       const message = event.data;
       if (message?.type === "revealPrototype") setRequestedReveal(message);
-      if (message?.type === "prototypeNavigationError") setNotice(message.reason);
+      if (message?.type === "prototypeNavigationError" || message?.type === "historyError") setNotice(message.reason);
       if (message?.type === "commandCompleted" && message.action === "applyCanvas") setNotice(isBrowserPreview ? "已应用到源组件。" : "已应用到源组件，源文件待保存。");
       if (message?.type !== "canvasSources") return;
       setSources(message.sources);
@@ -381,7 +381,7 @@ export function App() {
     const x = canvasDocument.pages.length ? Math.round(Math.max(...canvasDocument.pages.map((item) => item.frame.x + item.frame.width)) + 80) : 0;
     const size = rootType === "UIBox" ? { width: 320, height: 240 } : { width: 750, height: 1334 };
     const next: GameFlowPage = { id, name: `${PAGE_ROOTS[rootType].label} ${canvasDocument.pages.length + 1}`, kind: "screen", rootType, frame: { x, y: 0, ...size }, nodes: [] };
-    edit((document) => ({ ...document, pages: [...document.pages, next] }));
+    edit((document) => ({ ...document, pages: [...document.pages, next] }), null);
     setSelectedPageId(id); setSelectedNodeId(null); setInspectorOpen(true); setInsertOpen(false);
   };
   const addLayer = (type: InsertType, parentId?: string, afterId?: string) => {
@@ -741,7 +741,7 @@ export function App() {
           failed(error);
           return current;
         }
-      });
+      }, null);
     } catch (error) {
       failed(error);
     } finally {
@@ -834,8 +834,8 @@ export function App() {
       </DropdownMenu.Content></DropdownMenu.Portal>
     </DropdownMenu.Root>}<Separator orientation="vertical" className="topbar-separator" />
       <div ref={setDocumentActions} className="workbench-document-actions" role="group" aria-label="文档操作">{mode === "prototype" ? <>
-        <IconTool label="撤销 (Ctrl+Z)" disabled={pending || !canvasDocument} onClick={() => history("undo")}><Undo2 size={15} /></IconTool>
-        <IconTool label="重做 (Ctrl+Shift+Z)" disabled={pending || !canvasDocument} onClick={() => history("redo")}><Redo2 size={15} /></IconTool>
+        <IconTool label="撤销 (Ctrl+Z)" disabled={pending || !canvasDocument || availableHistory?.undo.includes(editingId) === false} onClick={() => history("undo")}><Undo2 size={15} /></IconTool>
+        <IconTool label="重做 (Ctrl+Shift+Z)" disabled={pending || !canvasDocument || availableHistory?.redo.includes(editingId) === false} onClick={() => history("redo")}><Redo2 size={15} /></IconTool>
         <IconTool label="保存 (Ctrl+S)" disabled={pending || !canvasDocument} onClick={save}><Save size={15} /></IconTool>
       </> : null}{mode !== "slice" ? <WorkbenchSettingsButton settings={settings} /> : null}</div>
       <Separator orientation="vertical" className="topbar-separator" />
@@ -861,7 +861,7 @@ export function App() {
       </> : <span className="document-title">{mode === "prototype" ? canvasDocument?.title ?? "正在打开画布" : "美术工作区"}</span>}
       <WorkbenchVersion />
     </header>
-    <WorkbenchSettingsPanel settings={settings} file={canvasDocument ? { directory: canvasDocument.exportDirectory, name: resourceName || canvasDocument.title, change: exportDirectory => edit(document => ({ ...document, exportDirectory })) } : undefined} />
+    <WorkbenchSettingsPanel settings={settings} file={canvasDocument ? { directory: canvasDocument.exportDirectory, name: resourceName || canvasDocument.title, change: exportDirectory => edit(document => ({ ...document, exportDirectory }), null) } : undefined} />
     <div ref={viewport} tabIndex={-1} hidden={mode !== "prototype"} className={cn("canvas-viewport", (tool === "hand" || spaceHand) && "hand-tool", preview?.kind === "pan" && "is-panning", (preview?.kind === "node" || preview?.kind === "page") && "is-moving")} aria-label={editingId ? "页面编辑画布" : "页面总览画布"}
       onContextMenu={canvasContextMenu}
       onPointerDown={startGesture} onPointerMove={moveGesture} onPointerUp={(event) => finishGesture(event)} onPointerCancel={(event) => finishGesture(event, true)}
@@ -949,7 +949,7 @@ export function App() {
             <div className="insert-grid" role="group" aria-label="添加控件">{TOOLS.map(({ type, icon: Icon }) => <button key={type} disabled={!canAddInScope} onClick={() => addFromToolbar(type)}><Icon size={16} /><span>{NODE_LABELS[type]} <small className="menu-class">({COMPONENTS[type].laya})</small></span></button>)}</div>
           </PopoverContent></Popover>
           <div className="direct-tools">{TOOLS.filter((item) => item.key).map(({ type, icon: Icon, key }) => <IconTool key={type} label={`${NODE_LABELS[type]} (${key})`} disabled={!canAddInScope} onClick={() => addFromToolbar(type)}><Icon size={19} /></IconTool>)}</div>
-          <Separator orientation="vertical" /><CanvasExportActions sources={sources} document={canvasDocument} page={page} sourcePage={composition?.page}
+          <Separator orientation="vertical" /><CanvasExportActions sources={sources} document={canvasDocument} page={page} sourcePage={composition?.page} historyScope={editingId}
             bindImages={(doc,target)=>{
               const asset = doc === canvasDocument ? livePageAssets[target.id] : undefined;
               return asset && asset.documentId === target.artPsd?.documentId ? bindPrototypePsd(target,doc.documentId,asset) : target;
@@ -960,7 +960,7 @@ export function App() {
               const next=editCanvasPage(current,source.id,sources,()=>updated), valid=validateGameFlowDocument(next);
               if(!valid.ok) throw new Error(valid.errors.join("；"));
               return next;
-            }} applyBrowser={(expected,next)=>{if(JSON.stringify(read())!==JSON.stringify(expected)) throw new Error("原型已变化，请重新比较。");if(next!==expected) edit(()=>next);}}
+            }} applyBrowser={(expected,next,scope)=>{if(JSON.stringify(read())!==JSON.stringify(expected)) throw new Error("原型已变化，请重新比较。");if(next!==expected) edit(()=>next,scope);}}
             resources={runtimeResources} settings={settings} disabled={prefabActionDisabled} psdDisabled={psdActionDisabled} mappingError={!!page && !!mappingErrors[page.id]} onNotice={setNotice} onPsdSync={()=>openPsdSync()} onPushPsd={()=>openPsdSync("proto")} onPullPsd={()=>openPsdSync("psd")}
             importPsdItem={importPsdItem}
             psdItems={<>

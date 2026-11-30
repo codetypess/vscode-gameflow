@@ -13,6 +13,7 @@ import { absoluteFrame, duplicateNode, duplicatePage, inheritedFlag, insertNode,
 import type { GameFlowDocument, GameFlowPage } from "../shared/model";
 import type { WebviewToHostMessage } from "../shared/protocol";
 import { DocumentSession } from "../webview/document-session";
+import { replayCanvasChange } from "../shared/canvas-history";
 import { allocateElementId, reserveDocumentElementIds } from "../shared/element-id";
 import { migrateDocumentElementIds } from "../shared/document-id-migration";
 import { psdTests } from "./psd-suite";
@@ -525,6 +526,37 @@ test("workbench flush can acknowledge the currently executing save command", () 
   session.receive({ type: "workbenchFlush", requestId: "save-command" });
   assert.deepEqual(sent.at(-1), { type: "workbenchFlushed", requestId: "save-command" });
   assert.equal(session.state.pending, true);
+});
+
+test("queued scoped edits remain separate and history keeps the scope at keypress", () => {
+  const { session, sent, document, snapshot } = sessionFixture();
+  const [a, b] = document.pages, edited = { ...document, title: "before deletes" };
+  session.edit(() => edited, null);
+  session.edit(doc => removePage(doc, a.id), null);
+  session.edit(doc => removePage(doc, b.id), null);
+  session.command({ type: "history", action: "undo", scope: null });
+  session.edit(doc => ({ ...doc, title: "next page edit" }), b.id);
+  session.receive({ type: "workbenchFlush", requestId: "queued" });
+  const first = removePage(edited, a.id), second = removePage(first, b.id);
+  snapshot(edited, 4); snapshot(first, 5); snapshot(second, 6);
+  assert.deepEqual(sent.slice(1), [
+    { type: "replaceDocument", baseVersion: 4, document: first, scope: null },
+    { type: "replaceDocument", baseVersion: 5, document: second, scope: null },
+    { type: "history", action: "undo", scope: null }
+  ]);
+  snapshot(first, 7);
+  session.receive({ type: "commandCompleted", action: "undo" });
+  assert.deepEqual(sent.at(-1), { type: "replaceDocument", baseVersion: 7, document: { ...first, title: "next page edit" }, scope: b.id });
+  snapshot({ ...first, title: "next page edit" }, 8);
+  assert.deepEqual(sent.at(-1), { type: "workbenchFlushed", requestId: "queued" });
+});
+
+test("overview history replays page placement beside page edits and rejects conflicting fields", () => {
+  const doc = createDefaultGameFlowDocument(), original = doc.pages[0];
+  const resize = (width: number, x: number) => ({ ...doc, pages: [{ ...original, frame: { ...original.frame, x, width } }, ...doc.pages.slice(1)] });
+  const w = original.frame.width, x = original.frame.x;
+  assert.deepEqual(replayCanvasChange(resize(w + 20, x + 40), resize(w, x + 40), doc), resize(w + 20, x));
+  assert.throws(() => replayCanvasChange(resize(w, x + 50), resize(w, x + 40), doc), /其他编辑范围/);
 });
 
 test("editor initialization migrates legacy IDs once in a save-ordered, undoable transaction", () => {

@@ -9,7 +9,7 @@ import { canvasFingerprint, findOwnedCanvasNode, planCanvasApply, type CanvasApp
 export type CanvasText = Pick<vscode.TextDocument, "uri" | "version" | "getText">;
 export interface CanvasDocumentAccess {
   open(uri: vscode.Uri): Promise<CanvasText>;
-  apply(updates: { document: CanvasText; version: number; text: string }[]): Promise<void>;
+  apply(updates: { document: CanvasText; version: number; text: string }[], pageId?: string): Promise<void>;
   onDidChange: vscode.Event<vscode.Uri>;
 }
 
@@ -126,7 +126,7 @@ export class CanvasReferenceController implements vscode.Disposable {
     if (this.access) {
       const updates = [{ document: this.document, version: baseVersion, text: serializeGameFlowDocument(plan.document) }];
       if (plan.source) { const source = opened.get(plan.source); if (!source) throw new Error("源文档尚未就绪。"); updates.push({ ...source, text: serializeGameFlowDocument(plan.sourceDocument) }); }
-      await this.access.apply(updates); await this.refresh(); return;
+      await this.access.apply(updates, request.pageId); await this.refresh(); return;
     }
     const edit = new vscode.WorkspaceEdit();
     const replace = (document: vscode.TextDocument, candidate: GameFlowDocument) => edit.replace(document.uri, new vscode.Range(document.positionAt(0), document.positionAt(document.getText().length)), serializeGameFlowDocument(candidate));

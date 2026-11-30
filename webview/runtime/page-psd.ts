@@ -101,10 +101,10 @@ export async function requestPsd(request: Omit<PagePsdRequest, "type" | "request
 export function usePagePsds(document: GameFlowDocument | null, read: () => GameFlowDocument | null,
   update: (transform: (document: GameFlowDocument) => GameFlowDocument) => void, observe: (asset: PsdAsset) => void,
   notice: (message: string) => void, project: (document: GameFlowDocument, page: GameFlowPage) => CanvasComposition,
-  sources: CanvasSources): PagePsdActions {
+  sources: CanvasSources, scope: string | null): PagePsdActions {
   const [assets, setAssets] = useState<Record<string, PsdAsset>>({});
   const [states, setStates] = useState<Record<string, PagePsdState>>({}), [busy, setBusy] = useState<Set<string>>(new Set()), [revision, bump] = useState(0);
-  const latest = useRef({ read, update, observe, notice, project, sources }); latest.current = { read, update, observe, notice, project, sources };
+  const latest = useRef({ read, observe, notice, project, sources }); latest.current = { read, observe, notice, project, sources };
   const loads = useRef(new Map<string, { key: string; token: object }>()), actions = useRef(new Map<string, object>());
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; loads.current.clear(); actions.current.clear(); }; }, []);
@@ -160,7 +160,7 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
       if (action === "generate" && JSON.stringify(latest.current.read()) !== JSON.stringify(current))
         throw new Error("画布已变化，请重新生成 PSD。");
       const name = pagePsdFileName(page.name);
-      const result = await requestPsd({ pageId, action, expected: page.artPsd, name,
+      const result = await requestPsd({ pageId, action, scope, expected: page.artPsd, name,
         ...(generated && { componentOutputs: generated.outputs, componentChecks: generated.checks }) }, bytes);
       if (!result || !alive.current || actions.current.get(pageId) !== token) return;
       const now = latest.current.read(), target = now?.pages.find(page => page.id === pageId);
@@ -181,7 +181,7 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
       }
       const base=generatedBase;
       const componentBindings = new Map(result.componentBindings?.filter(item => !item.canvas).map(item => [item.pageId, item.binding]));
-      latest.current.update(document => ({ ...document, pages: document.pages.map(page => {
+      update(document => ({ ...document, pages: document.pages.map(page => {
         if (page.id === pageId) return { ...bindPagePsd(page, current.documentId, result.source, result.asset),
           psdSync: base ?? (pagePsdKey(page.artPsd) === pagePsdKey({ source: result.source, documentId: result.asset.documentId }) ? page.psdSync : undefined) };
         const binding = componentBindings.get(page.id);

@@ -21,10 +21,11 @@ import {Button} from "../components/ui/button";
 import {Tooltip,TooltipContent,TooltipTrigger} from "../components/ui/tooltip";
 
 interface ExportProps {
+  historyScope: string | null;
   sources:CanvasSources;document:GameFlowDocument;page:GameFlowPage|null;sourcePage?:GameFlowPage;resources:Resources;settings:WorkbenchSettingsUI;disabled:boolean;psdDisabled:boolean;mappingError:boolean;
   prepare:(expected:GameFlowDocument,source:GameFlowPage,next:GameFlowPage)=>GameFlowDocument;
   bindImages:(document:GameFlowDocument,page:GameFlowPage)=>GameFlowPage;
-  applyBrowser:(expected:GameFlowDocument,next:GameFlowDocument)=>void;
+  applyBrowser:(expected:GameFlowDocument,next:GameFlowDocument,scope:string|null)=>void;
   onNotice:(message:string)=>void;
   onPsdSync:()=>void;
   onPushPsd:()=>void;
@@ -36,6 +37,7 @@ interface ExportProps {
 type Snapshot=Awaited<ReturnType<typeof inspectPrefabTarget>>;
 type ArtSource=Awaited<ReturnType<typeof readPsdPrefabSource>>;
 interface PrefabOperation {
+  historyScope: string | null;
   mode:PrefabSyncMode;source:GameFlowPage;doc:GameFlowDocument;snapshot:Snapshot;art?:ArtSource;
 }
 interface ReviewSession extends PrefabOperation {
@@ -62,7 +64,7 @@ function useSyncPin(action:"psd"|"prefab") {
   }
   return {pinned,setPin};
 }
-export function CanvasExportActions({document,sources,page,sourcePage,resources,settings,onNotice,disabled,psdDisabled,mappingError,prepare,bindImages,applyBrowser,onPsdSync,onPushPsd,onPullPsd,importPsdItem,psdItems,renderPageMenu}:ExportProps){
+export function CanvasExportActions({document,sources,page,sourcePage,historyScope,resources,settings,onNotice,disabled,psdDisabled,mappingError,prepare,bindImages,applyBrowser,onPsdSync,onPushPsd,onPullPsd,importPsdItem,psdItems,renderPageMenu}:ExportProps){
   const [busy,setBusy]=useState(false),[session,setSession]=useState<ReviewSession|null>(null);
   const [missing,setMissing]=useState<{plan:PrefabPlan;finish:()=>Promise<void>}|null>(null);
   const [targetChoice,setTargetChoice]=useState<PrefabSyncMode|null>(null);
@@ -76,7 +78,7 @@ export function CanvasExportActions({document,sources,page,sourcePage,resources,
     const composedUpdated=art ? updated : composeCanvasPage(doc,updated,sources).page;
     const prepared=prepare(doc,source,composedUpdated), next=art ? doc : prepared;
     const guard={hash:snapshot.hash,writePrefab:write,added,source:art?"psd" as const:mode==="pull"?"prefab" as const:undefined};
-    await commitPrefab(batch,snapshot,guard,next,()=>applyBrowser(doc,next));
+    await commitPrefab(batch,snapshot,guard,next,()=>applyBrowser(doc,next,operation.historyScope),operation.historyScope);
     setSession(null);setMissing(null);resources.refresh();
     onNotice(mode==="pull"?"已从预制体更新原型。":(snapshot.prefab?"已同步 ":"已导出 ")+batch.name);
   }
@@ -97,7 +99,7 @@ export function CanvasExportActions({document,sources,page,sourcePage,resources,
       const snapshot=await inspectPrefabTarget(chosen,images);
       Object.assign(plan.batch,{directory:chosen.directory,name:chosen.name});
       const path=prefabTarget(chosen);
-      const operation={mode,doc:document,source:sourcePage,snapshot,art};
+      const operation={mode,doc:document,source:sourcePage,snapshot,art,historyScope};
       if(snapshot.prefab) {
         await cellPlan.locateDiskBindings(snapshot.prefab);
         const comparison=inspectPrefab(document,art?.page??canonical,path,snapshot.prefab,snapshot.metadata,cellPlan.refs,mode,{batch:plan.batch,skins:snapshot.skins,overrides:plan.overrides});

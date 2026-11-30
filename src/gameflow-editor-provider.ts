@@ -9,7 +9,8 @@ import { configureGameFlowWebview } from "./webview-html";
 import { CanvasReferenceController, type CanvasDocumentAccess, type CanvasText } from "./canvas-reference-controller";
 import { PsdEditorProvider, type PsdDocument } from "./psd-editor-provider";
 import { bytesHash } from "./psd-document-model";
-import { WorkbenchDocument } from "./workbench-document";
+import { WorkbenchDocument, type WorkbenchChange } from "./workbench-document";
+import { opposite, replayCanvasChange, type HistoryAction, type HistoryEntry, type HistoryScope } from "../shared/canvas-history";
 import { PrototypeEditorNavigation } from "./prototype-editor-navigation";
 import { readWorkbenchSlices } from "./slice-resource-controller";
 import { saveWorkbenchOutput } from "./psd-file-io";
@@ -81,7 +82,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
     context.subscriptions.push(this.changes, this.uriChanges, psd.onDidChangeCustomDocument(event => {
       const owner = [...this.documents.values()].find(doc => doc.psds.get(event.document.uri.toString()) === event.document);
       if (!owner) return;
-      this.changes.fire({ document: owner, label: event.label,
+      this.nativeEdit({ document: owner, label: event.label,
         undo: async () => { await event.undo(); for (const panel of owner.panels) void panel.webview.postMessage({ type: "pagePsdChanged", documentId: event.document.model.asset.documentId } satisfies HostToWebviewMessage); await owner.refresh(); this.checkpoint(owner); },
         redo: async () => { await event.redo(); for (const panel of owner.panels) void panel.webview.postMessage({ type: "pagePsdChanged", documentId: event.document.model.asset.documentId } satisfies HostToWebviewMessage); await owner.refresh(); this.checkpoint(owner); }
       });
@@ -111,6 +112,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
       parseGameFlowDocument(value.text); recovery = value;
     }
     const doc = new WorkbenchDocument(uri, recovery?.text ?? await read(uri), cache);
+    doc.announced = !recovery;
     if (recovery) { doc.baseline = recovery.baseline; doc.diskHash = recovery.diskHash; }
     this.documents.set(uri.toString(), doc);
     doc.onDispose = () => { if (this.documents.get(uri.toString()) === doc) this.documents.delete(uri.toString()); };
@@ -129,11 +131,44 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
     } catch (error) { doc.dispose(); throw error; }
   }
   private access(owner: WorkbenchDocument): CanvasDocumentAccess {
-    return { onDidChange: this.uriChanges.event, open: async uri => this.documents.get(uri.toString()) ?? vscode.workspace.openTextDocument(uri), apply: updates => this.apply(owner, updates) };
+    return { onDidChange: this.uriChanges.event, open: async uri => this.documents.get(uri.toString()) ?? vscode.workspace.openTextDocument(uri), apply: (updates, pageId) => this.apply(owner, updates, pageId) };
   }
-  async apply(owner: WorkbenchDocument, updates: { document: CanvasText; version: number; text: string }[]) {
+  private nativeEdit(event: vscode.CustomDocumentEditEvent<WorkbenchDocument>, id = Symbol()) {
+    const doc = event.document, previous = doc.nativeUndo;
+    let next: symbol | undefined;
+    doc.nativeUndo = id; doc.nativeRedo = undefined;
+    this.changes.fire({ ...event,
+      undo: async () => { await event.undo(); next = doc.nativeRedo; doc.nativeUndo = previous; doc.nativeRedo = id; },
+      redo: async () => { await event.redo(); doc.nativeUndo = id; doc.nativeRedo = next; }
+    });
+  }
+  async scopedHistory(doc: WorkbenchDocument, scope: HistoryScope, action: HistoryAction) {
+    const entry = doc.history.peek(scope, action);
+    if (!entry) return;
+    const change = entry.change;
+    // Use the native cursor when it points to this edit, including its saved/clean marker.
+    const native = action === change.forward ? "redo" : "undo";
+    if (this.activeDocument === doc && change.nativeId === (native === "undo" ? doc.nativeUndo : doc.nativeRedo)) {
+      await vscode.commands.executeCommand(native);
+      return;
+    }
+    const updates = change.updates.map(({ document, before, after }) => {
+      const current = document.getText(), from = action === "undo" ? after : before, to = action === "undo" ? before : after;
+      const text = current === from ? to : serializeGameFlowDocument(replayCanvasChange(
+        parseGameFlowDocument(current), parseGameFlowDocument(from), parseGameFlowDocument(to)));
+      return { document, version: document.version, text };
+    });
+    await this.apply(doc, updates, scope, { entry, action });
+  }
+  async apply(owner: WorkbenchDocument, updates: { document: CanvasText; version: number; text: string }[], scope: HistoryScope = null,
+    replay?: { entry: HistoryEntry<WorkbenchChange>; action: HistoryAction }) {
     const changes = updates.filter(update => update.text !== update.document.getText()).map(update => ({ ...update, before: update.document.getText() }));
     if (!changes.length) return;
+    const history = owner.history;
+    const forward = replay?.action ?? "redo";
+    const change: WorkbenchChange = { nativeId: Symbol(), forward, updates: changes.map(change => ({
+      document: change.document, before: forward === "redo" ? change.before : change.text, after: forward === "redo" ? change.text : change.before
+    })) };
     const set = async (forward: boolean, initial = false) => {
       const desired = (change: typeof changes[number]) => forward ? change.text : change.before;
       if (!initial && changes.every(change => change.document.getText() === desired(change))) return;
@@ -148,14 +183,23 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
       if (edit.size && !await vscode.workspace.applyEdit(edit)) throw new Error("未能应用到源组件，本地覆盖已保留。");
       for (const change of changes) if (change.document instanceof WorkbenchDocument) {
         change.document.replace(desired(change)); this.uriChanges.fire(change.document.uri);
-        if (!initial) { await change.document.refresh(); this.checkpoint(change.document); }
       }
     };
     await set(true, true);
-    this.changes.fire({ document: owner, label: "修改工作台", undo: () => set(false), redo: () => set(true) });
-    for (const change of changes) if (change.document instanceof WorkbenchDocument && change.document !== owner) this.changes.fire({ document: change.document, label: "应用源组件修改", undo: () => set(false), redo: () => set(true) });
-    for (const change of changes) if (change.document instanceof WorkbenchDocument) { await change.document.refresh(); this.checkpoint(change.document); }
-    this.checkpoint(owner);
+    const entry = replay?.entry ?? history.record(scope, change);
+    if (replay) { entry.change = change; history.moved(entry, forward); }
+    const affected = new Set([owner, ...changes.map(update => update.document).filter((doc): doc is WorkbenchDocument => doc instanceof WorkbenchDocument)]);
+    const refresh = async () => {
+      for (const doc of affected) { await doc.refresh(); this.checkpoint(doc); }
+    };
+    const travel = async (redo: boolean) => {
+      await set(redo);
+      entry.change = change; history.moved(entry, redo ? forward : opposite(forward));
+      await refresh();
+    };
+    for (const doc of affected) this.nativeEdit({ document: doc, label: doc === owner ? "修改工作台" : "应用源组件修改",
+      undo: () => travel(false), redo: () => travel(true) }, change.nativeId);
+    await refresh();
   }
   private async finishPsdEdits(current: PsdDocument, reloading: boolean, token: vscode.CancellationToken, checkBinding?: () => void) {
     await this.psd.flush(current);
@@ -240,7 +284,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
       try {
         const document = parseGameFlowDocument(doc.getText());
         boundPsds.update(document.pages);
-        await panel.webview.postMessage({ type: kind, document, documentVersion: doc.version, dirty: doc.dirty, ...(kind === "init" ? { resourceName: doc.uri.path.split("/").pop()! } : {}) } as HostToWebviewMessage);
+        await panel.webview.postMessage({ type: kind, document, documentVersion: doc.version, dirty: doc.dirty, history: doc.history.availability(), ...(kind === "init" ? { resourceName: doc.uri.path.split("/").pop()! } : {}) } as HostToWebviewMessage);
         void references.refresh(document);
       } catch (error) { await panel.webview.postMessage({ type: "documentError", message: "当前文档不是有效的 GameFlow 文档。", details: [explain(error)] } satisfies HostToWebviewMessage); }
     };
@@ -250,13 +294,20 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
       if (isPsdEditorRequest(raw) || !isWebviewToHostMessage(raw)) return;
       try {
         if (raw.type === "ready") {
+          if (doc.canvasDirty && !doc.announced) {
+            doc.announced = true;
+            const before = doc.baseline, after = doc.getText(), nativeId = Symbol();
+            const history = doc.history;
+            const change: WorkbenchChange = { nativeId, forward: "redo", updates: [{ document: doc, before, after }] };
+            const entry = history.record(null, change);
+            const restore = async (action: HistoryAction) => {
+              doc.replace(action === "undo" ? before : after);
+              entry.change = change; history.moved(entry, action); await doc.refresh(); this.checkpoint(doc);
+            };
+            this.nativeEdit({ document: doc, label: "恢复工作台草稿", undo: () => restore("undo"), redo: () => restore("redo") }, nativeId); this.checkpoint(doc);
+          }
           await snapshot("init");
           this.navigation.ready(doc.uri, panel);
-          if (doc.canvasDirty && !doc.announced) {
-            doc.announced = true; const recovered = doc.getText();
-            const restore = async (text: string) => { doc.replace(text); await doc.refresh(); this.checkpoint(doc); };
-            this.changes.fire({ document: doc, label: "恢复工作台草稿", undo: () => restore(doc.baseline), redo: () => restore(recovered) }); this.checkpoint(doc);
-          }
           for (const psd of doc.psds.values()) if (psd !== doc.currentPsd) this.psd.announce(psd);
         } else if (raw.type === "revealPageBinding") {
           try {
@@ -293,7 +344,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
             const text=serializeGameFlowDocument(raw.document);
             const count=await exportPrefab(this.psd.settings,raw.batch,raw.guard,raw.root,async()=>{
               check();
-              if(raw.guard.source!=="psd") await this.apply(doc,[{document:doc,version:raw.baseVersion,text}]);
+              if(raw.guard.source!=="psd") await this.apply(doc,[{document:doc,version:raw.baseVersion,text}],raw.scope);
             });
             await panel.webview.postMessage({type:"prefabExportResult",requestId:raw.requestId,count} satisfies HostToWebviewMessage);
           } catch(error) {await panel.webview.postMessage({type:"prefabExportResult",requestId:raw.requestId,error:explain(error)} satisfies HostToWebviewMessage);}
@@ -320,13 +371,16 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
           await references.apply(raw.request, raw.expectedSources, raw.baseVersion); await snapshot();
           await panel.webview.postMessage({ type: "commandCompleted", action: "applyCanvas", requestId: raw.requestId } satisfies HostToWebviewMessage);
         } else if (raw.type === "save" || raw.type === "history") {
-          await vscode.commands.executeCommand(raw.type === "save" ? "workbench.action.files.save" : raw.action);
+          if (raw.type === "history" && raw.scope !== undefined) {
+            try { await this.scopedHistory(doc, raw.scope, raw.action); }
+            catch (error) { await panel.webview.postMessage({ type: "historyError", reason: explain(error) } satisfies HostToWebviewMessage); }
+          } else await vscode.commands.executeCommand(raw.type === "save" ? "workbench.action.files.save" : raw.action);
           await snapshot(); await panel.webview.postMessage({ type: "commandCompleted", action: raw.type === "save" ? "save" : raw.action } satisfies HostToWebviewMessage);
         } else if (raw.type === "replaceDocument") {
           if (raw.baseVersion !== doc.version) throw new Error("文档已在其他位置更新，画布已刷新到最新版本。");
           const validation = validateGameFlowDocument(raw.document);
           if (!validation.ok) throw new Error(validation.errors.join("；"));
-          await this.apply(doc, [{ document: doc, version: raw.baseVersion, text: serializeGameFlowDocument(validation.document) }]); await snapshot();
+          await this.apply(doc, [{ document: doc, version: raw.baseVersion, text: serializeGameFlowDocument(validation.document) }], raw.scope); await snapshot();
         }
       } catch (error) {
         await panel.webview.postMessage({ type: "updateRejected", reason: explain(error), currentVersion: doc.version } satisfies HostToWebviewMessage);
@@ -338,7 +392,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
       try {
         const text = await read(doc.uri), hash = bytesHash(new TextEncoder().encode(text));
         if (hash === doc.diskHash) return;
-        if (!doc.canvasDirty) { doc.replace(text); doc.baseline = text; doc.diskHash = hash; this.uriChanges.fire(doc.uri); await doc.refresh(); }
+        if (!doc.canvasDirty) { doc.resetHistory(); doc.replace(text); doc.baseline = text; doc.diskHash = hash; this.uriChanges.fire(doc.uri); await doc.refresh(); }
       } catch { /* Save reports conflicts without replacing the in-memory draft. */ }
     });
     panel.onDidDispose(() => { this.navigation.close(doc.uri, panel); exports.dispose(); boundPsds.dispose(); updates.dispose(); settings.dispose(); subscription.dispose(); watcher.dispose(); changed.dispose(); references.dispose(); doc.refreshers.delete(snapshot); doc.panels.delete(panel); });
@@ -379,7 +433,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
   }
   async revertCustomDocument(doc: WorkbenchDocument, cancellation: vscode.CancellationToken): Promise<void> {
     await doc.enqueue(async () => {
-      const text = await optional(doc.uri) ?? doc.baseline; doc.replace(text); doc.baseline = text; doc.diskHash = bytesHash(new TextEncoder().encode(text));
+      const text = await optional(doc.uri) ?? doc.baseline; doc.resetHistory(); doc.replace(text); doc.baseline = text; doc.diskHash = bytesHash(new TextEncoder().encode(text));
       for (const psd of doc.psds.values()) await this.psd.revertCustomDocument(psd, cancellation);
       await remove(doc.cache); this.uriChanges.fire(doc.uri); await doc.refresh();
     });

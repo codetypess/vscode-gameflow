@@ -1,6 +1,14 @@
 import * as vscode from "vscode";
 import type { PsdDocument } from "./psd-editor-provider";
 import { bytesHash } from "./psd-document-model";
+import { CanvasHistory, type HistoryAction } from "../shared/canvas-history";
+import type { CanvasText } from "./canvas-reference-controller";
+
+export interface WorkbenchChange {
+  nativeId: symbol;
+  forward: HistoryAction;
+  updates: { document: CanvasText; before: string; after: string }[];
+}
 
 export class WorkbenchDocument implements vscode.CustomDocument {
   version = 1;
@@ -14,6 +22,10 @@ export class WorkbenchDocument implements vscode.CustomDocument {
   readonly flushes = new Map<string, () => void>();
   disposed = false;
   announced = false;
+  history = new CanvasHistory<WorkbenchChange>();
+  nativeUndo?: symbol;
+  nativeRedo?: symbol;
+  resetHistory() { this.history = new CanvasHistory(); this.nativeUndo = this.nativeRedo = undefined; }
   private operations: Promise<unknown> = Promise.resolve();
   onDispose?: () => void;
   constructor(readonly uri: vscode.Uri, private text: string, readonly cache: vscode.Uri) {

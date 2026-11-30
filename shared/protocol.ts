@@ -17,6 +17,7 @@ import { isPrefabExportBatch, validPrefabTarget, type ImageMetaTarget, type Pref
 import { validGrid } from "./psd-meta";
 import { isPanelWidthMessage, type PanelWidthMessage } from "./panel-width";
 import { isExtensionUpdateRequest, type ExtensionUpdateRequest, type ExtensionUpdateMessage } from "./extension-update";
+import type { HistoryAvailability, HistoryScope } from "./canvas-history";
 
 export type OutputKind = "psd" | "meta" | "png";
 export type RevealPageBindingRequest = { type: "revealPageBinding"; pageId: string; kind: "psd" | "prefab"; expectedPath: string };
@@ -30,7 +31,7 @@ export type WebviewToHostMessage =
   | PagePsdRequest
   | RevealPageBindingRequest
   | { type:"prefabInspect";requestId:string;target:PrefabTarget;images?:ImageMetaTarget[] }
-  | { type:"prefabCommit";requestId:string;batch:PrefabExportBatch;guard:PrefabWriteGuard;root:string;baseVersion:number;document:GameFlowDocument }
+  | { type:"prefabCommit";requestId:string;batch:PrefabExportBatch;guard:PrefabWriteGuard;root:string;baseVersion:number;document:GameFlowDocument;scope?:HistoryScope }
   | { type: "prefabExport"; requestId: string; batch: PrefabExportBatch }
   | WorkbenchSettingsRequest
   | { type: "sliceResources"; requestId: string; paths: string[] }
@@ -38,7 +39,7 @@ export type WebviewToHostMessage =
   | { type: "openPsdEditor" }
   | { type: "psdResourceExport"; requestId: string; action: "choose" | "export"; batch?: SliceExportBatch }
   | { type: "ready" }
-  | { type: "history"; action: "undo" | "redo" }
+  | { type: "history"; action: "undo" | "redo"; scope?: HistoryScope }
   | { type: "save" }
   | { type: "applyCanvasOverrides"; requestId: string; baseVersion: number; request: CanvasApplyRequest; expectedSources: Record<string, string> }
   | { type: "chooseCanvasSource" }
@@ -48,11 +49,13 @@ export type WebviewToHostMessage =
   | { type: "psdOutput"; requestId: string; name: string; kind: OutputKind; base64: string }
   | {
       type: "replaceDocument";
+      scope?: HistoryScope;
       baseVersion: number;
       document: GameFlowDocument;
     };
 
 export type HostToWebviewMessage =
+  | { type: "historyError"; reason: string }
   | PrototypeReveal
   | { type: "prototypeNavigationError"; reason: string }
   | ExtensionUpdateMessage
@@ -73,6 +76,7 @@ export type HostToWebviewMessage =
   | { type: "commandCompleted"; action: "save" | "undo" | "redo" | "applyCanvas"; requestId?: string }
   | {
       type: "init";
+      history?: HistoryAvailability;
       document: GameFlowDocument;
       documentVersion: number;
       resourceName: string;
@@ -80,6 +84,7 @@ export type HostToWebviewMessage =
     }
   | {
       type: "documentChanged";
+      history?: HistoryAvailability;
       document: GameFlowDocument;
       documentVersion: number;
       dirty: boolean;
@@ -108,6 +113,8 @@ export function isWebviewToHostMessage(
   if (!isRecord(value) || typeof value.type !== "string") {
     return false;
   }
+  if (["history", "replaceDocument", "prefabCommit", "pagePsd"].includes(value.type) && value.scope !== undefined && value.scope !== null &&
+      !(typeof value.scope === "string" && value.scope.length > 0 && value.scope.length <= 128)) return false;
   if (value.type === "extensionUpdateReady" || value.type === "installExtensionUpdate") return isExtensionUpdateRequest(value);
   if (value.type === "psdImportSource") return typeof value.requestId === "string" && value.requestId.length <= 80 &&
     typeof value.pageId === "string" && value.pageId.length > 0 && value.pageId.length <= 128;

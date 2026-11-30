@@ -4,7 +4,7 @@ export type ComponentPage = { canvas: string; documentId: string; pageId: string
 export type ComponentPsdCheck = ComponentPage & { binding: PagePsdBinding; hash: string };
 export type ComponentPsdOutput = ComponentPage & { name: string; base64: string; missingBinding?: PagePsdBinding };
 export type ComponentPsdBinding = ComponentPage & { binding: PagePsdBinding };
-export type PagePsdRequest = { type: "pagePsd"; requestId: string; pageId: string; action: "choose" | "load" | "slice" | "review" | "generate" | "syncCopy"; reviewStamp?: string; sourceHash?: string; expected?: PagePsdBinding; name?: string; base64?: string; component?: ComponentPage; componentChecks?: ComponentPsdCheck[]; componentOutputs?: ComponentPsdOutput[] };
+export type PagePsdRequest = { type: "pagePsd"; requestId: string; pageId: string; scope?: string | null; action: "choose" | "load" | "slice" | "review" | "generate" | "syncCopy"; reviewStamp?: string; sourceHash?: string; expected?: PagePsdBinding; name?: string; base64?: string; component?: ComponentPage; componentChecks?: ComponentPsdCheck[]; componentOutputs?: ComponentPsdOutput[] };
 export type PagePsdResult = { type: "pagePsdResult"; requestId: string; sourceUri?: string; source?: string; name?: string; base64?: string; draft?: PsdDraft; cancelled?: boolean; error?: string; missingComponent?: true; componentBindings?: ComponentPsdBinding[] };
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);

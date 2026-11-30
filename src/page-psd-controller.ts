@@ -470,7 +470,7 @@ export class PagePsdController {
       if (boundFile && psd.model.asset.documentId !== page.artPsd!.documentId) throw new Error("PSD 身份与页面关联不一致，请重新绑定。");
       if (external.size) await access!.apply([...external.values()].map(item => ({
         document: item.document, version: item.version, text: serializeGameFlowDocument(item.draft),
-      })));
+      })), request.scope ?? undefined);
       created.clear();
       this.rememberRenderSource(doc, psd.model.asset.sourceHash, uri);
       return { ...result, sourceUri: uri.toString(), source, name: uri.path.split("/").pop()!, base64: Buffer.from(psd.bytes).toString("base64"),
