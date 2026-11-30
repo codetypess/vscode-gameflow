@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type * as vscode from "vscode";
 import { createDefaultGameFlowDocument, isPagePsdBinding, isPagePsdSource, parseGameFlowDocument, serializeGameFlowDocument, validateGameFlowDocument, type GameFlowPage } from "../shared/model";
-import { bindPagePsd, pagePsdKey } from "../shared/page-psd";
+import { bindPagePsd, pagePsdKey, unbindPagePsd } from "../shared/page-psd";
 import { isWebviewToHostMessage } from "../shared/protocol";
 import { effectiveExportName, makeSliceExportBatch } from "../shared/psd-export";
 import type { PsdAsset, PsdLayer } from "../shared/psd-meta";
@@ -186,6 +186,37 @@ test("explicit binding maps stable slots, preserves builtins and does not guess 
   const replacement = bindPagePsd(bound, f.document.documentId, "new.psd", { ...f.asset, documentId: "new", layers: [] });
   assert.equal(replacement.nodes[0].normalSkin?.art, undefined); assert.equal(replacement.nodes[0].normalSkin?.builtin, "button/gray");
   assert.deepEqual(bindPagePsd(bound, f.document.documentId, "moved.psd", { ...f.asset, layers: [] }).nodes, f.page.nodes, "removed layers release their derived slots");
+});
+test("detaching a page PSD clears only its own art and preserves prototype images and instance data", () => {
+  const { page, document, asset } = fixture();
+  const bound = bindPagePsd(page, document.documentId, "login.psd", asset);
+  const art = bound.nodes[0].normalSkin!.art!;
+  const custom = { id: "0".repeat(64), name: "icon.png", width: 1, height: 1,
+    dataUri: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=" };
+  const independent = { art: { ...art, source: { documentId: "other", layerId: "normal" } } };
+  bound.psdSync = { version: 1, documentId: document.documentId, pageId: page.id, psdId: asset.documentId, nodes: [] };
+  bound.prefabSync = { version: 1, documentId: document.documentId, pageId: page.id, target: "ui/login.lh", nodes: [] };
+  bound.nodes[0].selectedSkin = { art, custom };
+  bound.nodes[0].disabledSkin = independent;
+  const imported = { ...makeNode("image", "imported", 0, 0), imageData: custom.dataUri, image: { art } };
+  const target = { path: [] };
+  const instance = { ...makeNode("container", "instance", 0, 0), prefab: { source: "source.gameflow.json", documentId: "source", pageId: "template" },
+    instanceEdits: { additions: [{ parent: target, node: imported }], overrides: [{ target, set: { image: { art }, text: "local" }, unset: [] }] } };
+  bound.nodes.push(instance);
+  const before = structuredClone(bound);
+  const next = unbindPagePsd(bound);
+  assert.equal(next.artPsd, undefined);
+  assert.equal(next.psdSync, undefined);
+  assert.deepEqual(next.prefabSync, bound.prefabSync);
+  assert.deepEqual(next.nodes[0].normalSkin, page.nodes[0].normalSkin);
+  assert.deepEqual(next.nodes[0].selectedSkin, { custom });
+  assert.deepEqual(next.nodes[0].disabledSkin, independent);
+  assert.deepEqual(next.nodes[1].instanceEdits?.overrides[0].set, { text: "local" });
+  const addition = next.nodes[1].instanceEdits!.additions[0].node;
+  assert.equal(addition.image, undefined);
+  assert.equal(addition.imageData, imported.imageData);
+  assert.deepEqual(bound, before);
+  assert.equal(unbindPagePsd(next), next);
 });
 test("composite artwork binds a button state as a single image and hides its internal slots", () => {
   const { page, asset, document } = fixture();

@@ -69,7 +69,7 @@ import { sliceGenerationStamp } from "./psd/slice-render";
 import { useRuntimeResources } from "./runtime/resources";
 import { SliceResourcesProvider } from "./runtime/resource-context";
 import { bindPrototypePsd } from "../shared/psd-prototype";
-import { pageImageFileName, pagePsdKey } from "../shared/page-psd";
+import { pageImageFileName, pagePsdKey, unbindPagePsd } from "../shared/page-psd";
 import { requestPsd, sourceBytes, usePagePsds } from "./runtime/page-psd";
 import { PageSyncDialog, type SyncSession } from "./editor/page-sync-dialog";
 import { componentPsdTargets } from "./runtime/component-psd";
@@ -850,6 +850,16 @@ export function App() {
   } : undefined;
 
   const pageActionBusy = importingPsd || openingSlice || pending || pagePsds.busy.size > 0;
+  function unbindPageArtifact(kind: "psd" | "prefab") {
+    if (!canonicalPage || pageActionBusy) return;
+    edit(document => ({ ...document, pages: document.pages.map(target => {
+      if (target.id !== canonicalPage.id) return target;
+      if (kind === "psd") return unbindPagePsd(target);
+      const { prefabSync, ...unbound } = target;
+      return unbound;
+    }) }));
+    setNotice(kind === "psd" ? "已解除 PSD 绑定。" : "已解除预制体绑定。");
+  }
   async function savePageSnapshot(target: GameFlowPage) {
     if (savingSnapshot) return;
     flushSync(() => { setSavingSnapshot(true); setSnapshotPage(target.id); });
@@ -1040,6 +1050,7 @@ export function App() {
             }} applyBrowser={(expected,next,scope)=>{if(JSON.stringify(read())!==JSON.stringify(expected)) throw new Error("原型已变化，请重新比较。");if(next!==expected) edit(()=>next,scope);}}
             resources={runtimeResources} settings={settings} disabled={prefabActionDisabled} psdDisabled={psdActionDisabled} mappingError={!!page && !!mappingErrors[page.id]} onNotice={setNotice} onPsdSync={()=>openPsdSync()} onPushPsd={()=>openPsdSync("proto")} onPullPsd={()=>openPsdSync("psd")}
             importPsdItem={importPsdItem}
+            pageActionBusy={pageActionBusy} onUnbind={unbindPageArtifact}
             psdItems={<>
               <DropdownMenu.Item disabled={!canonicalPage?.artPsd || pageActionBusy} onSelect={() => void openPageSlice()}><Scissors size={15} /><span>PSD 切图</span></DropdownMenu.Item>
               <DropdownMenu.Item disabled={psdActionDisabled} onSelect={() => { if (page && !psdActionDisabled) void pagePsds.run(page.id, "generate"); }}><FileImage size={15} /><span>生成 PSD</span></DropdownMenu.Item>

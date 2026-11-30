@@ -3,7 +3,7 @@ import { PrefabSyncIcon, PsdSyncIcon } from "../components/sync-icons";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {createPortal} from "react-dom";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import {ArrowRight, ChevronRight, MoreHorizontal, Pin} from "lucide-react";
+import {ArrowRight, ChevronRight, MoreHorizontal, Pin, Unlink2} from "lucide-react";
 import type {GameFlowDocument,GameFlowPage} from "../../shared/model";
 import type {CanvasSources} from "../../shared/canvas-references";
 import {planListPrefabExport} from "../../shared/list-prefab-export";
@@ -32,6 +32,8 @@ interface ExportProps {
   onPullPsd:()=>void;
   importPsdItem: ReactNode;
   psdItems: ReactNode;
+  pageActionBusy: boolean;
+  onUnbind: (kind: "psd" | "prefab") => void;
   renderPageMenu: (pageActions: ReactNode) => ReactNode;
 }
 type Snapshot=Awaited<ReturnType<typeof inspectPrefabTarget>>;
@@ -64,10 +66,18 @@ function useSyncPin(action:"psd"|"prefab") {
   }
   return {pinned,setPin};
 }
-export function CanvasExportActions({document,sources,page,sourcePage,historyScope,resources,settings,onNotice,disabled,psdDisabled,mappingError,prepare,bindImages,applyBrowser,onPsdSync,onPushPsd,onPullPsd,importPsdItem,psdItems,renderPageMenu}:ExportProps){
+export function CanvasExportActions({document,sources,page,sourcePage,historyScope,resources,settings,onNotice,disabled,psdDisabled,mappingError,prepare,bindImages,applyBrowser,onPsdSync,onPushPsd,onPullPsd,importPsdItem,psdItems,pageActionBusy,onUnbind,renderPageMenu}:ExportProps){
   const [busy,setBusy]=useState(false),[session,setSession]=useState<ReviewSession|null>(null);
   const [missing,setMissing]=useState<{plan:PrefabPlan;finish:()=>Promise<void>}|null>(null);
   const [targetChoice,setTargetChoice]=useState<PrefabSyncMode|null>(null);
+  const [unbind, setUnbind] = useState<{ kind: "psd" | "prefab"; documentId: string; pageId: string; path: string; psdId?: string } | null>(null);
+  const unbindCurrent = unbind && unbind.documentId === document.documentId && unbind.pageId === sourcePage?.id &&
+    (unbind.kind === "psd" ? unbind.path === sourcePage.artPsd?.source && unbind.psdId === sourcePage.artPsd?.documentId : unbind.path === sourcePage.prefabSync?.target);
+  useEffect(() => { if (unbind && !unbindCurrent) setUnbind(null); }, [unbind, unbindCurrent]);
+  function requestUnbind(kind: "psd" | "prefab") {
+    const path = kind === "psd" ? sourcePage?.artPsd?.source : sourcePage?.prefabSync?.target;
+    if (sourcePage && path) setUnbind({ kind, documentId: document.documentId, pageId: sourcePage.id, path, psdId: sourcePage.artPsd?.documentId });
+  }
   const [recreate,setRecreate]=useState<{path:string;source:string;run:()=>Promise<void>}|null>(null);
   const saved=sourcePage?.prefabSync?.target;
   const target={name:page?prefabFileName(page):"",directory:document.exportDirectory};
@@ -153,7 +163,16 @@ export function CanvasExportActions({document,sources,page,sourcePage,historySco
   ];
   const syncItem = ({label,Icon,disabled,run}: (typeof syncActions)[number]) =>
     <DropdownMenu.Item key={label} disabled={disabled} onSelect={run}><Icon size={15} aria-hidden="true"/><span>{label}</span></DropdownMenu.Item>;
-  const pageActions = <>{psdItems}{syncActions.map(syncItem)}</>;
+  const unbindItems = <>
+    <DropdownMenu.Separator className="layer-menu-separator" />
+    <DropdownMenu.Item disabled={busy || pageActionBusy || !sourcePage?.artPsd} onSelect={() => requestUnbind("psd")}>
+      <Unlink2 size={15} /><span>解除 PSD 绑定</span>
+    </DropdownMenu.Item>
+    <DropdownMenu.Item disabled={busy || pageActionBusy || !sourcePage?.prefabSync} onSelect={() => requestUnbind("prefab")}>
+      <Unlink2 size={15} /><span>解除预制体绑定</span>
+    </DropdownMenu.Item>
+  </>;
+  const pageActions = <>{psdItems}{syncActions.map(syncItem)}{unbindItems}</>;
   return <>
     {syncActions.filter(action=>action.pinned).map(({label,Icon,disabled,run})=>
       <Tooltip key={label}><TooltipTrigger asChild>
@@ -183,10 +202,17 @@ export function CanvasExportActions({document,sources,page,sourcePage,historySco
             <DropdownMenu.Item disabled={psdUnavailable || !sourcePage?.artPsd} onSelect={onPullPsd}>PSD → 原型</DropdownMenu.Item>
           </DropdownMenu.SubContent></DropdownMenu.Portal>
         </DropdownMenu.Sub>
+        {unbindItems}
       </DropdownMenu.Content></DropdownMenu.Portal>
     </DropdownMenu.Root>
     {createPortal(<>
     {renderPageMenu(pageActions)}
+    {unbind && unbindCurrent && <ExportDialog title={unbind.kind === "psd" ? "解除 PSD 绑定" : "解除预制体绑定"} close={() => setUnbind(null)} actions={<>
+      <Button variant="outline" onClick={() => setUnbind(null)}>取消</Button>
+      <Button disabled={busy || pageActionBusy} onClick={() => { onUnbind(unbind.kind); setUnbind(null); }}>确认解除</Button>
+    </>}>
+      <p>确定解除画板「{sourcePage?.name}」与以下文件的绑定吗？</p><p>{unbind.path}</p>
+    </ExportDialog>}
     {session && <PrefabSyncDialog mode={session.mode} asset={session.art?.asset} cells={session.cells} review={session.comparison} plan={session.plan} skins={session.snapshot.skins} resourceRoot={settings.settings.resourceDirectory} close={()=>setSession(null)} commit={applyMerge} reload={async()=>{setSession(null);await load(session.plan.batch,session.mode,true);}}/>}
     {recreate && <MissingTarget path={recreate.path} source={recreate.source} cancel={()=>setRecreate(null)} generate={()=>{setRecreate(null);setBusy(true);void recreate.run().catch(e=>onNotice(String(e))).finally(()=>setBusy(false));}}/>}
     {missing && <MissingResourcesDialog plan={missing.plan} onCancel={()=>setMissing(null)} onContinue={()=>{const action=missing.finish;setMissing(null);setBusy(true);void action().catch(e=>onNotice(String(e))).finally(()=>setBusy(false));}}/>}

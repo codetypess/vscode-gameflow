@@ -30,6 +30,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       assert.equal(await moreMenu.getByRole("menuitem", { name: /^(重新)?绑定 PSD$/ }).isDisabled(), !enabled);
       assert.equal(await sliceItem.isVisible(), true);
       assert.equal(await sliceItem.isDisabled(), true);
+      assert(await moreMenu.getByRole("menuitem", { name: "解除 PSD 绑定", exact: true }).isDisabled());
+      assert(await moreMenu.getByRole("menuitem", { name: "解除预制体绑定", exact: true }).isDisabled());
       await page.keyboard.press("Escape"); await moreMenu.waitFor({ state: "hidden" });
     };
     assert.equal(await page.locator(".canvas-toolbar").getByRole("button", { name: /^(生成 PSD|绑定 PSD|重新绑定 PSD)$/ }).count(), 0);
@@ -61,8 +63,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.equal(await page.evaluate(() => localStorage.getItem("gameflow.prototype.v1")), beforeViewing);
     await checkMore(false);
     await openBoardMenu("pagea001");
-    assert.deepEqual((await boardMenu.getByRole("menuitem").allTextContents()).slice(1, 8),
-      ["重命名画板", "另存为 PNG 快照…", "PSD 切图", "生成 PSD", "绑定 PSD", "PSD 同步", "预制体同步"]);
+    assert.deepEqual((await boardMenu.getByRole("menuitem").allTextContents()).slice(1, 10),
+      ["重命名画板", "另存为 PNG 快照…", "PSD 切图", "生成 PSD", "绑定 PSD", "PSD 同步", "预制体同步", "解除 PSD 绑定", "解除预制体绑定"]);
     assert(await boardAction("PSD 切图").isDisabled());
     assert(await boardAction("PSD 同步").isDisabled());
     assert(await boardAction("生成 PSD").isEnabled());
@@ -79,8 +81,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await page.locator('[data-page-id="pageb001"] .page-caption').dblclick();
     await page.locator('.canvas-viewport[aria-label="页面编辑画布"]').waitFor();
     await openEditingBackground();
-    assert.deepEqual((await editingMenu.getByRole("menuitem").allTextContents()).slice(2, 7),
-      ["PSD 切图", "生成 PSD", "绑定 PSD", "PSD 同步", "预制体同步"]);
+    assert.deepEqual((await editingMenu.getByRole("menuitem").allTextContents()).slice(2, 9),
+      ["PSD 切图", "生成 PSD", "绑定 PSD", "PSD 同步", "预制体同步", "解除 PSD 绑定", "解除预制体绑定"]);
     assert(await editingAction("PSD 切图").isDisabled());
     assert(await editingAction("PSD 同步").isDisabled());
     assert(await editingAction("生成 PSD").isEnabled());
@@ -275,6 +277,23 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await expectMode("原型");
     // Right-clicking A targets A even though B is currently selected.
     await openBoardMenu("pagea001");
+    assert.equal(await boardMenu.locator(".menu-heading").first().textContent(), "绿色页");
+    await boardAction("解除 PSD 绑定").click();
+    const unbindPsd = page.getByRole("dialog", { name: "解除 PSD 绑定", exact: true });
+    await unbindPsd.getByText(/画板「绿色页」/).waitFor();
+    await unbindPsd.getByText(saved.pages[0].artPsd.source, { exact: true }).waitFor();
+    await unbindPsd.getByRole("button", { name: "取消", exact: true }).click();
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1"))), saved);
+    await openBoardMenu("pagea001");
+    await boardAction("解除 PSD 绑定").click();
+    await unbindPsd.getByRole("button", { name: "确认解除", exact: true }).click();
+    await page.locator('[data-page-id="pagea001"] [data-art-state="unbound"]').waitFor();
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[0].artPsd), undefined);
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[1]), saved.pages[1]);
+    await page.getByRole("button", { name: "撤销 (Ctrl+Z)", exact: true }).click();
+    await page.locator('[data-page-id="pagea001"] [data-art-state="error"]').waitFor();
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1"))), saved);
+    await openBoardMenu("pagea001");
     const choose = page.waitForEvent("filechooser"); await boardAction("重新绑定 PSD").click();
     await (await choose).setFiles(path.join(output, "pagea001.psd"));
     await page.locator('[data-page-id="pagea001"] [data-preview-mode="art"][data-preview-ready="true"] canvas').waitFor();
@@ -308,7 +327,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       await openMore();
       const menuBounds = await moreMenu.boundingBox();
       assert.ok(menuBounds && menuBounds.x >= 0 && menuBounds.x + menuBounds.width <= width && menuBounds.y >= 0 && menuBounds.y + menuBounds.height <= 760, "More menu stays in the narrow viewport");
-      assert.equal(await moreMenu.getByRole("menuitem").count(), 7);
+      assert.equal(await moreMenu.getByRole("menuitem").count(), 9);
       assert.deepEqual((await moreMenu.getByRole("menuitem").allTextContents()).slice(0, 2), ["从 PSD 导入原型…", "PSD 切图"]);
       assert.equal(await moreMenu.getByRole("menuitem", {name:"PSD 同步"}).isEnabled(), true);
       await page.screenshot({ path: path.join(output, "narrow-" + width + ".png") });
@@ -321,6 +340,12 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.match(await sync.getByText(/红色页 \/ /).innerText(), /红色页/);
     await sync.getByRole("button", { name: "关闭同步窗", exact: true }).click();
     await page.locator('[data-page-id="pageb001"] .page-caption').dblclick();
+    await openEditingBackground();
+    await editingAction("解除 PSD 绑定").click();
+    await unbindPsd.getByText(/画板「红色页」/).waitFor();
+    await page.keyboard.press("Escape");
+    await unbindPsd.waitFor({ state: "hidden" });
+    assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[1].artPsd));
     await openEditingBackground();
     await editingAction("PSD 同步").click();
     assert.match(await sync.getByText(/红色页 \/ /).innerText(), /红色页/);
