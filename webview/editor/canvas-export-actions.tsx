@@ -3,7 +3,7 @@ import { PrefabSyncIcon, PsdSyncIcon } from "../components/sync-icons";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {createPortal} from "react-dom";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import {ArrowRight, ChevronRight, MoreHorizontal, Pin, Unlink2} from "lucide-react";
+import {ArrowRight, ChevronRight, Link2Off, MoreHorizontal, Pin} from "lucide-react";
 import type {GameFlowDocument,GameFlowPage} from "../../shared/model";
 import type {CanvasSources} from "../../shared/canvas-references";
 import {planListPrefabExport} from "../../shared/list-prefab-export";
@@ -166,10 +166,10 @@ export function CanvasExportActions({document,sources,page,sourcePage,historySco
   const unbindItems = <>
     <DropdownMenu.Separator className="layer-menu-separator" />
     <DropdownMenu.Item disabled={busy || pageActionBusy || !sourcePage?.artPsd} onSelect={() => requestUnbind("psd")}>
-      <Unlink2 size={15} /><span>解除 PSD 绑定</span>
+      <Link2Off size={15} /><span>解除 PSD 绑定</span>
     </DropdownMenu.Item>
     <DropdownMenu.Item disabled={busy || pageActionBusy || !sourcePage?.prefabSync} onSelect={() => requestUnbind("prefab")}>
-      <Unlink2 size={15} /><span>解除预制体绑定</span>
+      <Link2Off size={15} /><span>解除预制体绑定</span>
     </DropdownMenu.Item>
   </>;
   const pageActions = <>{psdItems}{syncActions.map(syncItem)}{unbindItems}</>;
