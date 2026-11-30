@@ -3,6 +3,7 @@
 !package.json
 !README.md
 !LICENSE
+!assets/extension-icon.png
 !schemas/**
 !dist/extension.js
 !dist/gameflow.js

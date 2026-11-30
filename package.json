@@ -5,6 +5,7 @@
   "version": "0.1.19",
   "publisher": "codetypess",
   "license": "MIT",
+  "icon": "assets/extension-icon.png",
   "engines": {
     "node": ">=20.19",
     "vscode": "^1.105.0"
