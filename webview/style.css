@@ -463,6 +463,9 @@ label.dialog-body > input { margin-top: 0; }
 .property-details { border-top: 1px solid var(--vscode-panel-border, #353535); padding-top: 8px; }
 .property-details summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
 .property-details summary small { float: right; font-weight: 400; opacity: .6; }
+.binding-path-row { position: relative; margin-bottom: 8px; }
+.binding-path-row input { padding-right: 28px; }
+.binding-path-row button { position: absolute; inset: 2px 2px 2px auto; width: 22px; min-height: 0; padding: 0; }
 .property-details > .property-field, .property-details > .property-toggle, .property-details > .numeric-property-row { margin-bottom: 8px; }
 .constraint-control { margin: 10px 0; }
 .constraint-title { display: flex; justify-content: space-between; color: var(--muted-foreground); margin-bottom: 6px; }

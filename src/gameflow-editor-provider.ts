@@ -258,6 +258,12 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
             this.changes.fire({ document: doc, label: "恢复工作台草稿", undo: () => restore(doc.baseline), redo: () => restore(recovered) }); this.checkpoint(doc);
           }
           for (const psd of doc.psds.values()) if (psd !== doc.currentPsd) this.psd.announce(psd);
+        } else if (raw.type === "revealPageBinding") {
+          try {
+            const page = parseGameFlowDocument(doc.getText()).pages.find(item => item.id === raw.pageId);
+            if (!page) throw new Error("找不到所选页面。");
+            await this.psd.settings.revealPageBinding(doc.uri, page, raw);
+          } catch (error) { void vscode.window.showErrorMessage(explain(error)); }
         } else if (raw.type === "psdImportSource") {
           const source = await this.pagePsds.importSource(doc, raw.pageId);
           await panel.webview.postMessage({ type: "psdImportSourceResult", requestId: raw.requestId, ...source } satisfies HostToWebviewMessage);

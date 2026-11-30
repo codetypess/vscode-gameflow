@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, ImagePlus, LockKeyhole, X } from "lucide-react"
 import type { Frame, GameFlowNode, GameFlowPage, NodeStyle, PageRootType } from "../../shared/model";
 import { addBackgroundImage, defaultStyle, inheritedFlag, NODE_LABELS } from "../../shared/editor-ops";
 import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
 import { ScrollArea } from "../components/ui/scroll-area";
 import { Field, ColorField, NumericPropertyRow, SliderPropertyRow } from "./fields";
 import { VariableField } from "./variable-field";
@@ -21,11 +22,40 @@ import { TextControls } from "./text-controls";
 import { ReferenceBar } from "./reference-bar";
 import type { CanvasOverrideManager } from "./override-panel";
 import { useSliceResources } from "../runtime/resource-context";
+import { isBrowserPreview, postHostMessage } from "../vscode-api";
 
-export function Inspector({ makeId, page, variablePage = page, node, selectedNodes = [], editingPage, onNode, onPage, onColorPreview, onClose, onEnter, onImport, onCreateParts, panelRef, panelStyle, resizeHandles, referenceError, referenceName, overrideManager, onOpenSource, onOpenCell, referenceMeta, overrideActions }: {
+function PageBindings({ page, hasPrefabDirectory }: { page: GameFlowPage; hasPrefabDirectory: boolean }) {
+  const bindings = [
+    { kind: "psd", label: "PSD", path: page.artPsd?.source },
+    { kind: "prefab", label: "预制体", path: page.prefabSync?.target }
+  ] as const;
+  return <details className="property-details" open>
+    <summary>绑定关系</summary>
+    {bindings.map(({ kind, label, path }) => {
+      const action = `在文件资源管理器中显示${label}文件`;
+      const unavailable = !path ? `尚未绑定${label}` : isBrowserPreview ? "仅 VS Code 支持定位文件" :
+        kind === "prefab" && !hasPrefabDirectory ? "请先设置预制体导出根目录" : undefined;
+      return <div className="binding-path-row" key={kind} title={unavailable}>
+        <label className="property-field">
+          <span>{label}</span>
+          <Input readOnly value={path ?? ""} title={path} placeholder="—" />
+        </label>
+        <Button type="button" variant="ghost" size="icon" aria-label={action} title={unavailable ?? action} disabled={!!unavailable}
+          onClick={() => { if (path) postHostMessage({ type: "revealPageBinding", pageId: page.id, kind, expectedPath: path }); }}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z" />
+          </svg>
+        </Button>
+      </div>;
+    })}
+  </details>;
+}
+
+export function Inspector({ makeId, page, variablePage = page, node, selectedNodes = [], editingPage, hasPrefabDirectory, onNode, onPage, onColorPreview, onClose, onEnter, onImport, onCreateParts, panelRef, panelStyle, resizeHandles, referenceError, referenceName, overrideManager, onOpenSource, onOpenCell, referenceMeta, overrideActions }: {
   makeId?: () => string;
   variablePage?: GameFlowPage;
   page: GameFlowPage; node: GameFlowNode | null; editingPage: boolean;
+  hasPrefabDirectory: boolean;
   selectedNodes?: GameFlowNode[];
   panelRef?: (element: HTMLElement | null) => void; panelStyle?: CSSProperties; resizeHandles?: ReactNode;
   onNode: (id: string, patch: Partial<GameFlowNode>) => void;
@@ -113,6 +143,7 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
       </> : <>
         <ColorField label="页面背景" value={page.background ?? "#ffffff"} onPreview={value => previewColor("background", value)} onCommit={(background) => onPage((item) => ({ ...item, background }))} />
         <PageLayoutProperties page={page} onPage={onPage} />
+        <PageBindings page={page} hasPrefabDirectory={hasPrefabDirectory} />
         <Button size="sm" variant="outline" onClick={onEnter}>进入页面编辑</Button>
       </>}
     </div>}

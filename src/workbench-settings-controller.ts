@@ -4,6 +4,8 @@ import { EXPORT_SETTINGS_KEY, LEGACY_RESOURCE_DIRECTORY_KEY, isWorkbenchSettings
 import { readProject, relativeRoot, resolveRoot, WORKSPACE_SUFFIX, workspaceFilters, writeProject } from "./gameflow-workspace";
 import { CUSTOM_IMAGE_DIRECTORY_KEY, customImageMime, listCustomImages } from "../shared/custom-images";
 import { customImageReader } from "./custom-image-directory";
+import type { GameFlowPage } from "../shared/model";
+import type { RevealPageBindingRequest } from "../shared/protocol";
 
 const ACTIVE_PROJECT_KEY = "gameflow.activeProject";
 const directoryLabels = { resources: "资源导出根目录", prefabs: "预制体导出根目录", customImages: "自定义图片目录" };
@@ -21,7 +23,7 @@ export class WorkbenchSettingsController implements vscode.Disposable {
   constructor(
     private readonly context: Pick<vscode.ExtensionContext, "workspaceState" | "globalState">,
     private readonly pickDirectory: typeof vscode.window.showOpenDialog = options => vscode.window.showOpenDialog(options),
-    private readonly revealDirectory: (uri: vscode.Uri) => Thenable<unknown> = uri => vscode.commands.executeCommand("revealFileInOS", uri)
+    private readonly revealInFileManager: (uri: vscode.Uri) => Thenable<unknown> = uri => vscode.commands.executeCommand("revealFileInOS", uri)
   ) {}
   private get project() {
     const value = this.context.workspaceState.get<string>(ACTIVE_PROJECT_KEY);
@@ -138,7 +140,23 @@ export class WorkbenchSettingsController implements vscode.Disposable {
       throw error;
     }
     if (!(stat.type & vscode.FileType.Directory)) throw new Error(`${label}不是文件夹，请重新选择。`);
-    await this.revealDirectory(uri);
+    await this.revealInFileManager(uri);
+  }
+  async revealPageBinding(canvas: vscode.Uri, page: GameFlowPage, request: RevealPageBindingRequest) {
+    const isPsd = request.kind === "psd";
+    const path = isPsd ? page.artPsd?.source : page.prefabSync?.target;
+    if (!path || path !== request.expectedPath) throw new Error("页面绑定已变化，请重新定位文件。");
+    const root = isPsd ? vscode.Uri.joinPath(canvas, "..") : (await this.directories()).prefabs;
+    if (!root) throw new Error("请先在工作台设置中选择预制体导出根目录。");
+    const uri = vscode.Uri.joinPath(root, path);
+    let stat: vscode.FileStat;
+    try { stat = await vscode.workspace.fs.stat(uri); }
+    catch (error) {
+      if (error instanceof vscode.FileSystemError && error.code === "FileNotFound") throw new Error("找不到绑定文件：" + path);
+      throw error;
+    }
+    if (!(stat.type & vscode.FileType.File)) throw new Error("绑定路径未指向文件：" + path);
+    await this.revealInFileManager(uri);
   }
   private imageReader() {
     const directory = this.customDirectory();

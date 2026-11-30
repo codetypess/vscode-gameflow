@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { mock } from "node:test";
 import type * as vscode from "vscode";
 import { readProject, relativeRoot, resolveRoot, writeProject } from "../src/gameflow-workspace";
 import { WorkbenchSettingsController } from "../src/workbench-settings-controller";
-import { referenceHost, Uri, TestTextDocument, workspace } from "./vscode-reference-host";
+import { FileSystemError, referenceHost, Uri, TestTextDocument, workspace } from "./vscode-reference-host";
 import { EXPORT_SETTINGS_KEY, isWorkbenchSettingsRequest, readExportSettings } from "../shared/workbench-settings";
 import { isWebviewToHostMessage } from "../shared/protocol";
+import type { GameFlowPage } from "../shared/model";
 
 const uri = (path: string) => new Uri(path) as unknown as vscode.Uri;
 function contextWith(values: Map<string, unknown>) {
@@ -17,6 +19,37 @@ function contextWith(values: Map<string, unknown>) {
 }
 
 export const workbenchSettingsTests = [
+  { name: "binding buttons reveal each file against its own root and reject stale bindings", async run() {
+    referenceHost.reset();
+    const context = contextWith(new Map([[EXPORT_SETTINGS_KEY, { version: 1, prefabs: "file:///project/prefabs" }]]));
+    const controller = new WorkbenchSettingsController(context);
+    const canvas = uri("/project/design/pages/login.gameflow.json");
+    const page: GameFlowPage = {
+      id: "page0001", name: "Login", kind: "screen", frame: { x: 0, y: 0, width: 100, height: 100 }, nodes: [],
+      artPsd: { source: "../art/Login.psd", documentId: "art" },
+      prefabSync: { version: 1, documentId: "design", pageId: "page0001", target: "ui/Login.lh", nodes: [] }
+    };
+    const psd = { type: "revealPageBinding", pageId: page.id, kind: "psd", expectedPath: "../art/Login.psd" } as const;
+    const prefab = { ...psd, kind: "prefab", expectedPath: "ui/Login.lh" } as const;
+    for (const request of [psd, prefab]) {
+      assert.ok(isWebviewToHostMessage(request));
+      await controller.revealPageBinding(canvas, page, request);
+    }
+    assert.equal(isWebviewToHostMessage({ ...psd, kind: "other" }), false);
+    await assert.rejects(controller.revealPageBinding(canvas, page, { ...psd, expectedPath: "other.psd" }), /绑定已变化/);
+    await assert.rejects(controller.revealPageBinding(canvas, { ...page, prefabSync: undefined }, prefab), /绑定已变化/);
+    await context.workspaceState.update(EXPORT_SETTINGS_KEY, { version: 1 });
+    await assert.rejects(controller.revealPageBinding(canvas, page, prefab), /预制体导出根目录/);
+    referenceHost.directories.add("/project/design/art/Login.psd");
+    await assert.rejects(controller.revealPageBinding(canvas, page, psd), /未指向文件/);
+    const missing = mock.method(workspace.fs, "stat", async () => { throw new FileSystemError("FileNotFound", "missing"); });
+    try { await assert.rejects(controller.revealPageBinding(canvas, page, psd), /找不到绑定文件.*Login\.psd/); }
+    finally { missing.mock.restore(); }
+    assert.deepEqual(referenceHost.commands.map(({ command, uri }) => [command, uri.path]), [
+      ["revealFileInOS", "/project/design/art/Login.psd"], ["revealFileInOS", "/project/prefabs/ui/Login.lh"]
+    ]);
+    controller.dispose();
+  } },
   { name: "workbench settings adopt legacy resources only before new settings exist", run() {
     assert.deepEqual(readExportSettings(undefined, "file:///legacy"), { version: 1, resources: "file:///legacy" });
     const stored = { version: 1, resources: "file:///new", prefabs: "file:///prefabs" };
