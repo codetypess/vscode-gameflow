@@ -5,7 +5,7 @@ import { ArrowRightLeft, Check, ChevronRight, Copy, CopyPlus, Package, Pencil, C
 import type { GameFlowPage } from "../../shared/model";
 import { inheritedFlag, NODE_LABELS, type InsertType } from "../../shared/editor-ops";
 import { COMPONENT_TOOLS } from "./component-tools";
-import { LIST_STRUCTURE_HINT, isListContent, canInsertChildren, canHaveChildren, COMPONENTS } from "../../shared/ui-components";
+import { isListContent, canInsertChildren, canHaveChildren, COMPONENTS } from "../../shared/ui-components";
 import { canConvertNodeType } from "../../shared/ui-edit";
 import { selectionRoots } from "../../shared/selection-ops";
 import { canvasExtractionIssue } from "../../shared/canvas-references";
@@ -78,12 +78,11 @@ export function LayerMenu({ page, selectedIds, target, onClose, onAdd, onDelete,
             <DropdownMenu.Item disabled={listItem || multi || !meta?.reference || !!meta.inherited || inheritedFlag(page,node,"locked") || !!meta.added} onSelect={action(() => onUnbind(node.id, true))}>解除全部（包含嵌套）原型组件绑定</DropdownMenu.Item>
           </DropdownMenu.SubContent></DropdownMenu.Portal>
         </DropdownMenu.Sub> : null}
-        {meta?.inherited || meta?.reference || node.prefab ? <DropdownMenu.Item onSelect={action(() => onOpenSource(node.id))}><Package size={14} /><span>编辑源组件</span></DropdownMenu.Item> : <>
+        {meta?.inherited || meta?.reference || node.prefab ? <DropdownMenu.Item onSelect={action(() => onOpenSource(node.id))}><Package size={14} /><span>编辑源组件</span></DropdownMenu.Item> :
           <DropdownMenu.Item disabled={multi || !!meta?.inherited || !!canvasExtractionIssue(page, node.id, resources.sizes)} title={canvasExtractionIssue(page, node.id, resources.sizes) ?? "保存为组件并保留关联引用"} onSelect={action(() => onSaveToCanvas(node.id))}><Package size={14} /><span>存到画布</span></DropdownMenu.Item>
-          {canvasExtractionIssue(page, node.id, resources.sizes) ? <div className="menu-hint">{canvasExtractionIssue(page, node.id, resources.sizes)}</div> : null}
-        </>}
+        }
       </> : null}
-      {listItem || managedParent ? <div className="menu-hint">{LIST_STRUCTURE_HINT}</div> : protectedStructure ? <div className="menu-hint">源组件节点不能删除、剪切、换父或转换类型；可隐藏或编辑源组件。</div> : null}
+      {protectedStructure && !listItem && !managedParent ? <div className="menu-hint">源组件节点不能删除、剪切、换父或转换类型；可隐藏或编辑源组件。</div> : null}
       {lockedParent || (node && deleteDisabled && !protectedStructure && !listItem) ? <div className="menu-hint">已锁定，请先在图层树中解锁</div> : null}
       {children}
     </DropdownMenu.Content></DropdownMenu.Portal>
