@@ -75,7 +75,7 @@ async function run(job: ArtifactJob): Promise<ArtifactResult> {
     const geometry = resolvePageLayout(page);
     const resources: Resources = {mode:"prototype",entries:new Map(),sizes:new Map(),refresh(){},resolve:ref=>({status:"error",error:ref.path})};
     flushSync(()=>root.render(<ListCells.Provider value={{resolve(ref){if ("uuid" in ref) throw new Error("列表项模板不可用 " + ref.uuid); return resolveCellPage(doc,sources,ref).page;}}}>
-      <SliceResourcesProvider value={resources}><ImportedPageSurface page={page} mode="prototype" blocked={false}>
+      <SliceResourcesProvider value={resources}><ImportedPageSurface page={page} mode="prototype">
         <PaintedNodes nodes={orderedNodes(page)} usesArt={false} draw={node=><NodeView key={node.id} node={node} page={page} geometry={geometry.nodes.get(node.id)}/>}/>
       </ImportedPageSurface></SliceResourcesProvider></ListCells.Provider>));
     const nextFrame = () => new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));

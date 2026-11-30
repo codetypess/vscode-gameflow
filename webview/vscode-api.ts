@@ -1,6 +1,6 @@
 import { createDefaultGameFlowDocument, parseGameFlowDocument, serializeGameFlowDocument } from "../shared/model";
 import type { GameFlowDocument } from "../shared/model";
-import { isWebviewToHostMessage, type HostToWebviewMessage, type WebviewToHostMessage } from "../shared/protocol";
+import { isPrototypeCamera, isWebviewToHostMessage, type HostToWebviewMessage, type WebviewToHostMessage } from "../shared/protocol";
 import componentSample from "../sample/ui-components.gameflow.json";
 import localInstanceSample from "../sample/canvas-instance-local-demo.gameflow.json";
 import instanceSample from "../sample/canvas-instance-demo.gameflow.json";
@@ -86,8 +86,15 @@ function createBrowserPreviewApi(): VsCodeApi {
       if (!isWebviewToHostMessage(raw)) return;
       if (raw.type === "workbenchSettings") {
         void browserSettings(raw).then(send);
+      } else if (raw.type === "rememberOverviewCamera") {
+        try { localStorage.setItem(`${storageKey}.overviewCamera`, JSON.stringify(raw.camera)); }
+        catch { /* The current view is still usable when storage is unavailable. */ }
       } else if (raw.type === "ready") {
-        send({ type: "init", document, documentVersion: version, resourceName: "策划原型.gameflow.json", dirty: false, history: history.availability() });
+        let savedCamera: unknown;
+        try { savedCamera = JSON.parse(localStorage.getItem(`${storageKey}.overviewCamera`) ?? "null"); }
+        catch { /* Fit the overview when a saved view cannot be read. */ }
+        send({ type: "init", document, documentVersion: version, resourceName: "策划原型.gameflow.json", dirty: false, history: history.availability(),
+          overviewCamera: isPrototypeCamera(savedCamera) ? savedCamera : undefined });
         void refreshSources();
       } else if (raw.type === "chooseCanvasSource") {
         chooseSource();

@@ -1,0 +1,136 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import type { Frame } from "../../shared/model";
+import type { ResourceMode } from "../../shared/image-slots";
+import { bitmapSize, maxPreviewEdge, rasterizePage, waitForPageArtwork } from "./page-snapshot";
+import type { PagePreviewQueue } from "./page-preview-queue";
+import { encodePreview, readPreview, writePreview } from "./page-preview-cache";
+
+interface BoardProps {
+  id: string;
+  frame: Frame;
+  editing: boolean;
+  selected: boolean;
+  inactive: boolean;
+  live: boolean;
+  queue: PagePreviewQueue;
+  mode: ResourceMode;
+  version: string;
+  pixels: number;
+  zoom: number;
+  digest: () => Promise<string | undefined>;
+  checkerboard: boolean;
+  caption: ReactNode;
+  status: ReactNode;
+  children: ReactNode;
+}
+
+interface Bitmap { version: string; canvas: HTMLCanvasElement; fullImage?: string; checkerboard: boolean }
+
+function makeThumbnail(source: HTMLImageElement | HTMLCanvasElement, size: { width: number; height: number }) {
+  if (source instanceof HTMLCanvasElement && source.width === size.width && source.height === size.height) return source;
+  const canvas = document.createElement("canvas");
+  canvas.width = size.width; canvas.height = size.height;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, size.width, size.height);
+  return canvas;
+}
+
+export function CanvasBoard({ id, frame, editing, selected, inactive, live, queue, mode, version, pixels, zoom, digest, checkerboard, caption, status, children }: BoardProps) {
+  const board = useRef<HTMLElement>(null);
+  const holder = useRef<HTMLDivElement>(null);
+  const cache = useRef(new Map<ResourceMode, Bitmap>());
+  const [rendering, setRendering] = useState<AbortSignal | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [, showCached] = useState(0);
+  const picture = cache.current.get(mode);
+  const enabled = !live && !inactive && !editing && !status;
+  const ready = picture?.version === version;
+  const fallback = failed === version;
+  const { width, height } = frame;
+
+  useLayoutEffect(() => {
+    for (const [key, entry] of cache.current) {
+      if (entry.canvas.width * entry.canvas.height > pixels) cache.current.delete(key);
+    }
+  }, [pixels]);
+
+  useLayoutEffect(() => {
+    if (!enabled || ready || fallback || !board.current) return;
+    return queue.enqueue(board.current, async signal => {
+      try {
+        const key = await digest();
+        signal.throwIfAborted();
+        const fullSize = bitmapSize({ width, height }, maxPreviewEdge ** 2);
+        const smallSize = bitmapSize({ width, height }, pixels);
+        const needsFullImage = smallSize.width < fullSize.width || smallSize.height < fullSize.height;
+        const cached = key ? await readPreview(key, fullSize) : undefined;
+        signal.throwIfAborted();
+        if (cached) {
+          const canvas = makeThumbnail(cached, smallSize);
+          canvas.dataset.previewSource = "disk";
+          cache.current.set(mode, { canvas, fullImage: needsFullImage ? cached.src : undefined, version, checkerboard });
+          flushSync(() => showCached(n => n + 1));
+          return;
+        }
+        flushSync(() => setRendering(signal));
+        const surface = board.current!.querySelector<HTMLElement>(".preview-stage > .page-surface")!;
+        await waitForPageArtwork(surface, signal);
+        const original = await rasterizePage(surface, { width, height }, maxPreviewEdge ** 2);
+        signal.throwIfAborted();
+        const persist = key && !surface.querySelector('[data-resource-status="error"], .reference-error-label, .slice-resource-error');
+        const src = needsFullImage || persist ? await encodePreview(original) : undefined;
+        if (!signal.aborted) {
+          const canvas = makeThumbnail(original, smallSize);
+          canvas.dataset.previewSource = "render";
+          cache.current.set(mode, { version, canvas, fullImage: needsFullImage ? src : undefined, checkerboard: surface.classList.contains("checkerboard") });
+          if (key && persist && src) void writePreview(key, src).catch(() => {});
+        }
+      } catch {
+        if (!signal.aborted) setFailed(version);
+      } finally {
+        if (!signal.aborted) flushSync(() => setRendering(null));
+      }
+    });
+  }, [queue, enabled, ready, fallback, version, width, height, mode, pixels]);
+
+  const displayScale = zoom * window.devicePixelRatio;
+  const showFullImage = picture?.fullImage && (width * displayScale > picture.canvas.width + 1 || height * displayScale > picture.canvas.height + 1);
+  useLayoutEffect(() => {
+    const el = holder.current;
+    if (!el || !picture) return;
+    el.replaceChildren(picture.canvas);
+    if (!showFullImage || !picture.fullImage) return;
+    const src = picture.fullImage;
+    let image: HTMLImageElement | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) {
+        image = undefined;
+        el.replaceChildren(picture.canvas);
+      } else if (!image) {
+        const next = new Image();
+        image = next;
+        next.alt = "";
+        next.draggable = false;
+        next.dataset.previewSource = picture.canvas.dataset.previewSource;
+        next.src = src;
+        void next.decode().then(() => { if (image === next) el.replaceChildren(next); }, () => {});
+      }
+    }, { root: el.closest(".canvas-viewport"), rootMargin: "160px" });
+    observer.observe(el);
+    return () => { image = undefined; observer.disconnect(); };
+  }, [picture, enabled, fallback, showFullImage]);
+  const drawing = rendering && !rendering.aborted;
+  return <article ref={board} data-page-id={id} hidden={inactive} data-preview-blocked={status ? true : undefined}
+    className={`page-group${editing ? " page-editing" : ""}${selected ? " page-selected" : ""}`}
+    style={{ left: editing ? 0 : frame.x, top: editing ? 0 : frame.y, width, height }}>
+    {caption}
+    {!inactive && (editing || live || fallback ? children : enabled && <>
+      {picture && <div ref={holder} aria-hidden="true" data-preview-mode={mode} data-preview-ready={ready} className={"page-preview-image" + (picture.checkerboard ? " checkerboard" : "")} />}
+      {!ready && <div className={"page-preview-loading" + (picture ? " updating" : "")} role="img" aria-label={picture ? "正在更新画板预览" : "正在生成画板预览"} />}
+      {drawing && <div className="preview-stage" aria-hidden="true">{children}</div>}
+    </>)}
+    {!inactive && status}
+  </article>;
+}

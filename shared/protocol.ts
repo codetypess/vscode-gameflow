@@ -5,7 +5,7 @@ import {
 import { validComponentPsdFields, validPsdBase64, validPsdFilename, type PagePsdRequest, type PagePsdResult } from "./page-psd-protocol";
 import { isPagePsdBinding } from "./model";
 import { isCanvasReferenceSource } from "./model";
-import type { PrototypeLocation, PrototypeReveal } from "./prototype-navigation";
+import type { PrototypeCamera, PrototypeLocation, PrototypeReveal } from "./prototype-navigation";
 import type { CanvasSources } from "./canvas-references";
 import type { CanvasApplyRequest } from "./canvas-instances";
 import { validCanvasTarget, validCanvasSelections, isCanvasProperty } from "./canvas-instance-data";
@@ -24,6 +24,8 @@ export type RevealPageBindingRequest = { type: "revealPageBinding"; pageId: stri
 export const MAX_OUTPUT_BASE64_LENGTH = 48 * 1024 * 1024;
 
 export type WebviewToHostMessage =
+  | { type: "rememberOverviewCamera"; camera: PrototypeCamera }
+  | { type: "pagePreviewCache"; requestId: string; digest: string; png?: string }
   | PanelWidthMessage
   | ExtensionUpdateRequest
   | { type: "psdRenderSlice" | "psdRenderVisibility"; requestId: string; sourceHash: string; keys: number[]; base64?: string }
@@ -56,6 +58,7 @@ export type WebviewToHostMessage =
 
 export type HostToWebviewMessage =
   | { type: "historyError"; reason: string }
+  | { type: "pagePreviewCacheResult"; requestId: string; png?: string }
   | PrototypeReveal
   | { type: "prototypeNavigationError"; reason: string }
   | ExtensionUpdateMessage
@@ -76,6 +79,7 @@ export type HostToWebviewMessage =
   | { type: "commandCompleted"; action: "save" | "undo" | "redo" | "applyCanvas"; requestId?: string }
   | {
       type: "init";
+      overviewCamera?: PrototypeCamera;
       history?: HistoryAvailability;
       document: GameFlowDocument;
       documentVersion: number;
@@ -100,11 +104,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+export function isPrototypeCamera(value: unknown): value is PrototypeCamera {
+  return isRecord(value) && Number.isFinite(value.x) && Number.isFinite(value.y) &&
+    typeof value.zoom === "number" && value.zoom >= 0.1 && value.zoom <= 3;
+}
+
 function isPrototypeLocation(value: unknown): value is PrototypeLocation {
   if (!isRecord(value) || typeof value.documentId !== "string" || !value.documentId || typeof value.pageId !== "string" || !value.pageId ||
       (value.nodeId !== undefined && typeof value.nodeId !== "string")) return false;
-  const c = value.camera;
-  return c === undefined || (isRecord(c) && Number.isFinite(c.x) && Number.isFinite(c.y) && typeof c.zoom === "number" && c.zoom >= 0.1 && c.zoom <= 3);
+  return value.camera === undefined || isPrototypeCamera(value.camera);
 }
 
 export function isWebviewToHostMessage(
@@ -113,9 +121,13 @@ export function isWebviewToHostMessage(
   if (!isRecord(value) || typeof value.type !== "string") {
     return false;
   }
+  if (value.type === "rememberOverviewCamera") return isPrototypeCamera(value.camera);
   if (["history", "replaceDocument", "prefabCommit", "pagePsd"].includes(value.type) && value.scope !== undefined && value.scope !== null &&
       !(typeof value.scope === "string" && value.scope.length > 0 && value.scope.length <= 128)) return false;
   if (value.type === "extensionUpdateReady" || value.type === "installExtensionUpdate") return isExtensionUpdateRequest(value);
+  if (value.type === "pagePreviewCache") return typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 &&
+    typeof value.digest === "string" && /^[a-f0-9]{64}$/.test(value.digest) &&
+    (value.png === undefined || typeof value.png === "string" && value.png.length <= 16 * 1024 * 1024 && value.png.startsWith("iVBORw0KGgo"));
   if (value.type === "psdImportSource") return typeof value.requestId === "string" && value.requestId.length <= 80 &&
     typeof value.pageId === "string" && value.pageId.length > 0 && value.pageId.length <= 128;
   if (value.type === "psdRenderSlice" || value.type === "psdRenderVisibility") return typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 &&

@@ -3,6 +3,7 @@ import { GAMEFLOW_SCHEMA_VERSION } from "../shared/model";
 import { migrateDocumentElementIds } from "../shared/document-id-migration";
 import type { HostToWebviewMessage, WebviewToHostMessage } from "../shared/protocol";
 import type { CanvasApplyRequest } from "../shared/canvas-instances";
+import type { PrototypeCamera } from "../shared/prototype-navigation";
 
 import { reconcileListCellInstances } from "../shared/list-cell-instances";
 import type { CanvasSources } from "../shared/canvas-references";
@@ -12,6 +13,7 @@ type Transform = (document: GameFlowDocument) => GameFlowDocument;
 type Action = "save" | HistoryAction | { type: "history"; action: HistoryAction; scope: HistoryScope } | { type: "applyCanvas"; requestId: string; request: CanvasApplyRequest; expectedSources: Record<string,string> };
 interface Candidate { document: GameFlowDocument; scope?: HistoryScope }
 export interface DocumentState {
+  initialOverviewCamera?: PrototypeCamera | null;
   document: GameFlowDocument | null;
   resourceName: string;
   dirty: boolean;
@@ -96,7 +98,7 @@ export class DocumentSession {
     if (message.type !== "init" && message.documentVersion === this.version && this.inFlight && !ownAck) return;
     this.version = message.documentVersion;
     this.refreshing = false;
-    if (message.type === "init") this.publish({ resourceName: message.resourceName });
+    if (message.type === "init") this.publish({ resourceName: message.resourceName, initialOverviewCamera: message.overviewCamera ?? null });
     if (message.history) this.state = { ...this.state, availableHistory: message.history };
     while (ownAck && this.queued.length) {
       const next = this.queued.shift()!;
@@ -106,8 +108,10 @@ export class DocumentSession {
     if (this.action) {
       this.publish({ document: message.document, dirty: message.dirty, error: null }); return;
     }
+    // An exact host acknowledgement can retain the already-rendered immutable document.
+    const confirmed = ownAck ? this.inFlight! : message.document;
     this.inFlight = null; this.queued = [];
-    this.publish({ document: message.document, dirty: message.dirty, error: null });
+    this.publish({ document: confirmed, dirty: message.dirty, error: null });
     if (message.type === "init" && !this.initialized) {
       this.initialized = true;
       try { this.edit(migrateDocumentElementIds); }

@@ -44,7 +44,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await page.reload();
     assert.equal(await direct.getAttribute("aria-pressed"), "true");
     assert.equal(await outlines.getAttribute("aria-pressed"), "true");
-    await page.locator(".container-outlines polygon").first().waitFor();
+    await page.locator('[data-preview-mode="prototype"][data-preview-ready="true"] canvas').first().waitFor();
     await direct.click();
     for (const name of ["美术 PSD资源", "预制体资源", "原型资源"]) {
       await toolbarButton(name).click();
@@ -52,7 +52,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       assert.equal(await toolbarButton(name).getAttribute("aria-pressed"), "true");
       assert.equal(await direct.getAttribute("aria-pressed"), "false");
       assert.equal(await outlines.getAttribute("aria-pressed"), "true");
-      await page.locator(name === "原型资源" ? ".container-outlines polygon" : '[data-art-state="unbound"]').first().waitFor();
+      await page.locator(name === "原型资源" ? '[data-preview-mode="prototype"][data-preview-ready="true"] canvas' : '[data-art-state="unbound"]').first().waitFor();
     }
     await outlines.click();
     await page.reload();
@@ -122,7 +122,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await pageMenu.waitFor({ state: "hidden" });
     assert.equal(await selectedRow.getAttribute("aria-selected"), "true");
     await switchPage.press("ArrowDown");
-    await pageMenu.getByRole("menuitem", { name: "绿色页" }).press("Enter");
+    await pageMenu.getByRole("menuitem", { name: "绿色页" }).focus();
+    await page.keyboard.press("Enter");
     await page.locator('.page-editing[data-page-id="pagea001"]').waitFor();
     assert.equal(await switchPage.textContent(), "绿色页");
     assert.equal(await page.locator('[data-layer-id="nodea001"]').getAttribute("aria-selected"), "false");
@@ -139,10 +140,11 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
     assert.equal(await page.locator('[data-art-state="unbound"]').count(), 2);
     for (const id of ["pagea001", "pageb001"]) {
-      const surface = page.locator('[data-page-id="' + id + '"] .page-surface');
-      assert.equal(await surface.locator("[data-node-id]").count(), 1, "unbound overview keeps hidden node hit targets");
-      assert.equal(await surface.getByRole("button", { name: "生成 PSD", exact: true }).count(), 1);
-      assert.equal(await surface.getByRole("button", { name: "绑定 PSD", exact: true }).count(), 1);
+      const board = page.locator('[data-page-id="' + id + '"]');
+      const surface = board.locator(".page-surface");
+      assert.equal(await surface.locator("[data-node-id]").count(), 0, "unbound overview displays its resource status directly");
+      assert.equal(await board.getByRole("button", { name: "生成 PSD", exact: true }).count(), 1);
+      assert.equal(await board.getByRole("button", { name: "绑定 PSD", exact: true }).count(), 1);
     }
     await page.screenshot({ path: path.join(output, "unbound-pages.png") });
     const cancelled = page.waitForEvent("filechooser");
@@ -186,18 +188,29 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       const chooser = await choose;
       if (index === 0) await page.locator('[data-page-id="pageb001"] .page-caption').click();
       await chooser.setFiles(file);
-      await page.locator('[data-page-id="' + id + '"] canvas[data-resource-path="unclassified/login_qran_normal.png"]').waitFor();
+      await page.locator('[data-page-id="' + id + '"] [data-preview-mode="art"][data-preview-ready="true"] canvas').waitFor();
     }
     await page.getByRole("button", { name: "撤销 (Ctrl+Z)", exact: true }).click();
     await page.locator('[data-page-id="pageb001"] [data-art-state="unbound"]').waitFor();
     const captionIcons = page.locator(".page-caption").getByRole("img");
     assert.deepEqual(await captionIcons.evaluateAll(icons => icons.map(icon => icon.title)), ["已绑定 PSD · pagea001.psd"]);
-    assert.equal(await page.locator('[data-page-id="pagea001"] canvas[data-resource-path="unclassified/login_qran_normal.png"]').count(), 1);
+    await page.locator('[data-page-id="pagea001"] [data-preview-mode="art"][data-preview-ready="true"] canvas').waitFor();
     await page.getByRole("button", { name: "重做 (Ctrl+Shift+Z)", exact: true }).click();
-    await page.locator('[data-page-id="pageb001"] canvas[data-resource-path="unclassified/login_qran_normal.png"]').waitFor();
+    await page.locator('[data-page-id="pageb001"] [data-preview-mode="art"][data-preview-ready="true"] canvas').waitFor();
     assert.deepEqual(await captionIcons.evaluateAll(icons => icons.map(icon => icon.title)), ["已绑定 PSD · pagea001.psd", "已绑定 PSD · pageb001.psd"]);
-    const pixels = await page.locator('.page-surface canvas[data-resource-path="unclassified/login_qran_normal.png"]').evaluateAll(canvases => canvases.map(canvas => Array.from(canvas.getContext("2d").getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data)));
+    const artCanvases = page.locator('[data-preview-mode="art"][data-preview-ready="true"] canvas');
+    await artCanvases.nth(1).waitFor();
+    const readPixels = () => artCanvases.evaluateAll(canvases => canvases.map(canvas => Array.from(canvas.getContext("2d").getImageData(150, 110, 1, 1).data)));
+    const pixels = await readPixels();
     assert.equal(pixels.length, 2); assert.notDeepEqual(pixels[0], pixels[1], "same output names retain each page's own art pixels");
+    await toolbarButton("预制体资源").click();
+    await page.locator('[data-preview-mode="prefab"][data-preview-ready="true"] canvas').first().waitFor();
+    assert.equal(await artCanvases.count(), 0, "missing disk exports must not reuse PSD pixels");
+    await toolbarButton("原型资源").click();
+    await page.locator('.page-preview-image[data-preview-mode="prototype"] canvas').first().waitFor();
+    await toolbarButton("美术 PSD资源").click();
+    await artCanvases.nth(1).waitFor();
+    assert.deepEqual(await readPixels(), pixels, "switching back restores each board's own PSD artwork");
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1")));
     assert.equal(saved.pages[0].artPsd.source, "pagea001.psd"); assert.equal(saved.pages[1].artPsd.source, "pageb001.psd");
     assert.notEqual(saved.pages[0].artPsd.documentId, saved.pages[1].artPsd.documentId);
@@ -264,16 +277,16 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await openBoardMenu("pagea001");
     const choose = page.waitForEvent("filechooser"); await boardAction("重新绑定 PSD").click();
     await (await choose).setFiles(path.join(output, "pagea001.psd"));
-    await page.locator('[data-page-id="pagea001"] canvas[data-resource-path="unclassified/login_qran_normal.png"]').waitFor();
+    await page.locator('[data-page-id="pagea001"] [data-preview-mode="art"][data-preview-ready="true"] canvas').waitFor();
     assert.equal(await page.locator('[data-art-state="error"]').count(), 1);
     await page.getByRole("button", { name: "原型资源", exact: true }).click();
-    assert.equal(await page.locator(".page-art-state").count(), 0); await page.locator('canvas[data-resource-path="builtin/button/_builtin_red.png"]').waitFor();
+    assert.equal(await page.locator(".page-art-state").count(), 0); await page.locator('.page-preview-image[data-preview-ready="true"] canvas').first().waitFor();
     // Generation saves and binds the targeted page, independent of selection.
     await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
     const download = page.waitForEvent("download"); await openBoardMenu("pageb001");
     await boardAction("生成 PSD").click(); await download;
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[1].artPsd.source !== "pageb001.psd");
-    await page.locator('[data-page-id="pageb001"] canvas[data-resource-path="builtin/button/_builtin_red.png"]').waitFor();
+    await page.locator('[data-page-id="pageb001"] .page-preview-image[data-preview-ready="true"] canvas').waitFor();
     await openMore();
     await page.screenshot({ path: path.join(output, "bottom-more-menu.png") });
     await page.keyboard.press("Escape");

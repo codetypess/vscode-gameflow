@@ -8,8 +8,8 @@ import { readImportSource } from "../psd/import-source";
 import { isBrowserPreview } from "../vscode-api";
 import { ImportedImageCorrections, ImportedPaint } from "./psd-paint";
 
-export function ImportedPageSurface({ page, source, mode, blocked, children }: {
-  page: GameFlowPage; source?: PsdAsset; mode: ResourceMode; blocked: boolean; children: ReactNode;
+export function ImportedPageSurface({ page, source, mode, children }: {
+  page: GameFlowPage; source?: PsdAsset; mode: ResourceMode; children: ReactNode;
 }) {
   const embedded = page.psdImportPreview;
   const legacy = !!embedded && !page.nodes.some(n => n.psdPaint);
@@ -18,7 +18,7 @@ export function ImportedPageSurface({ page, source, mode, blocked, children }: {
   useEffect(() => {
     if (source || !legacy || isBrowserPreview || mode === "prefab") return;
     let active = true;
-    void readImportSource(page.id).then(asset => { if (active) setSibling({ key, asset }); }, () => {});
+    void readImportSource(page.id).then(asset => { if (active) setSibling({ key, asset }); }, () => { if (active) setSibling({ key }); });
     return () => { active = false; };
   }, [key, source, legacy, mode]);
   const candidate = source ?? (sibling?.key === key ? sibling.asset : undefined);
@@ -40,7 +40,8 @@ export function ImportedPageSurface({ page, source, mode, blocked, children }: {
     return { parts, corrections };
   }, [page.nodes, asset, mode]);
   const checkerboard = (!!embedded || !!asset?.importSignature) && (!page.background || page.background === "transparent") && mode !== "prefab";
-  return <div className={`page-surface${blocked ? " page-art-blocked" : ""}${checkerboard ? " checkerboard" : ""}`}
+  return <div className={`page-surface${checkerboard ? " checkerboard" : ""}`}
+    data-preview-loading={!source && legacy && !isBrowserPreview && mode !== "prefab" && sibling?.key !== key || undefined}
     data-psd-components={art.parts.size || undefined} style={checkerboard ? undefined : {background: page.background ?? "#ffffff"}}>
     <ImportedPaint.Provider value={art.parts}><ImportedImageCorrections.Provider value={art.corrections}>
       {children}

@@ -6,9 +6,9 @@ import type { CanvasOverrideGroup, CanvasOverrideManager } from "./editor/overri
 import { sliderOwner } from "../shared/ui-parts";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { ArrowLeft, Box, Check, ChevronDown, ChevronRight, Focus, FileImage, FileInput, GitMerge, Layers3, LayoutDashboard, LayoutPanelTop, Link2, Minus, MousePointerClick, Plus, Redo2, Save, Scissors, SquareDashed, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { CanvasReference, Frame, GameFlowNode, GameFlowPage, PageRootType } from "../shared/model";
-import type { PrototypeReveal } from "../shared/prototype-navigation";
+import type { PrototypeCamera as Camera, PrototypeReveal } from "../shared/prototype-navigation";
 import { allocateElementId, reserveDocumentElementIds } from "../shared/element-id";
 import { createControlParts, descendants, duplicatePage, inheritedFlag, insertNode, NODE_LABELS, removeNode, removePage, type Handle, type InsertType, type LayerDrop } from "../shared/editor-ops";
 import { convertNodeType, editNodeFrame, nodeDragFrame, nodeResizeFrame } from "../shared/ui-edit";
@@ -21,6 +21,7 @@ import type { HostToWebviewMessage } from "../shared/protocol";
 import { COMPONENT_TOOLS } from "./editor/component-tools";
 import { Button } from "./components/ui/button";
 import { CanvasDots } from "./components/canvas-dots";
+import { beginCanvasDragPreview } from "./editor/canvas-drag-preview";
 import { CanvasZoomMenu } from "./components/canvas-zoom-menu";
 import { PrototypeIcon } from "./components/prototype-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "./components/ui/popover";
@@ -35,11 +36,15 @@ import { CanvasReferencePicker } from "./editor/canvas-reference-picker";
 import { LayerTree, NodeIcon } from "./editor/layer-tree";
 import { LayerMenu, type LayerMenuTarget } from "./editor/layer-menu";
 import { CanvasOverviewMenu, CanvasViewItems } from "./editor/canvas-menu";
-import { renderPageSnapshot } from "./editor/page-snapshot";
+import { renderPageSnapshot, waitForPageArtwork } from "./editor/page-snapshot";
+import { PagePreviewQueue, pagePreviewVersions, previewIdentity } from "./editor/page-preview-queue";
+import { previewDigest } from "./editor/page-preview-cache";
+import { flushSync } from "react-dom";
 import { excludedPrefabNodeIds } from "../shared/prefab-node-export";
 import { RenameDialog } from "./editor/rename-dialog";
-import { NodeView, orderedNodes } from "./editor/node-view";
-import { ContainerOutlines } from "./editor/container-outlines";
+import { orderedNodes } from "./editor/node-view";
+import { CanvasPageSurface, usePageContentDocument } from "./editor/canvas-page-surface";
+import { CanvasBoard } from "./editor/canvas-board";
 import { useDocument } from "./use-document";
 import { consumeHistoryShortcut } from "./lib/history-shortcut";
 import { useToolbarChoice } from "./lib/use-toolbar-choice";
@@ -48,8 +53,6 @@ import { cn } from "./lib/utils";
 import { PsdWorkspace, type OpenBoundSlice, type WorkspaceMode } from "./psd/workspace";
 import { usePsdEditor } from "./psd/use-psd-editor";
 import { importedNodes } from "./psd/import-signature";
-import { PaintedNodes } from "./editor/psd-paint";
-import { ImportedPageSurface } from "./editor/imported-page-surface";
 import { importPsdPrototype, saveOutput } from "./psd/io";
 import { useWorkbenchSettings, WorkbenchSettingsButton, WorkbenchSettingsPanel } from "./workbench-settings";
 import { PROTOTYPE_PANELS, useFollowingPanels } from "./editor/use-following-panels";
@@ -75,9 +78,14 @@ import { ExtensionUpdateButton, useExtensionUpdate } from "./extension-update";
 import { WorkbenchVersion } from "./components/workbench-version";
 
 type Tool = "select" | "hand";
-type Camera = { x: number; y: number; zoom: number };
 type CanvasMenuState = { kind: "nodes" | "overview"; pageId: string | null; target: LayerMenuTarget; backgroundParentId?: string; point: { x: number; y: number } };
-type Gesture = { kind: "pan" | "page" | "node" | "resize"; clientX: number; clientY: number; camera: Camera; pageId?: string; nodeId?: string; nodeIds?: string[]; sourcePage?: GameFlowPage; collapseId?: string; handle?: Handle; origin: Frame; next: Frame; moved: boolean; transform?: { node: GameFlowNode; matrix: Matrix; parentMatrix: Matrix } };
+type Gesture = { kind: "pan" | "page" | "node" | "resize"; pointerId: number; clientX: number; clientY: number; camera: Camera; pageId?: string; nodeId?: string; nodeIds?: string[]; sourcePage?: GameFlowPage; collapseId?: string; handle?: Handle; origin: Frame; next: Frame; moved: boolean; transform?: { node: GameFlowNode; matrix: Matrix; parentMatrix: Matrix } };
+
+function dragPosition(drag: Gesture, event: ReactPointerEvent) {
+  const dx = event.clientX - drag.clientX, dy = event.clientY - drag.clientY;
+  if (drag.kind === "pan") return { ...drag.origin, x: drag.origin.x + dx, y: drag.origin.y + dy };
+  return { ...drag.origin, x: Math.round(drag.origin.x + dx / drag.camera.zoom), y: Math.round(drag.origin.y + dy / drag.camera.zoom) };
+}
 const HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 const TOOLS = COMPONENT_TOOLS;
 const WORKSPACE_MODES = [
@@ -102,15 +110,24 @@ export function App() {
   const settings = useWorkbenchSettings();
   const [documentActions, setDocumentActions] = useState<HTMLDivElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const { document: canvasDocument, resourceName, dirty, pending, error, edit, read, history, availableHistory, save, applyCanvas } = useDocument(editingId);
+  const { document: canvasDocument, initialOverviewCamera, resourceName, dirty, pending, error, edit, read, history, availableHistory, save, applyCanvas } = useDocument(editingId);
   const viewport = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const psdImportInput = useRef<HTMLInputElement>(null);
   const [importingPsd, setImportingPsd] = useState(false);
   const importTarget = useRef<{ pageId: string; nodeId: string } | null>(null);
-  const initialized = useRef(false);
+  const [overviewInitialized, setOverviewInitialized] = useState(false);
   const allocatedIds = useRef(new Set<string>());
   const gesture = useRef<Gesture | null>(null);
+  const previewQueue = useMemo(() => new PagePreviewQueue(() => viewport.current), []);
+  const [snapshotPage, setSnapshotPage] = useState<string | null>(null);
+  const [themeRevision, setThemeRevision] = useState(0);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setThemeRevision(n => n + 1));
+    observer.observe(document.body, { attributes: true, attributeFilter: ["class", "data-vscode-theme-id"] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
+    return () => observer.disconnect();
+  }, []);
   const overviewCamera = useRef<Camera>({ x: 80, y: 80, zoom: 0.6 });
   const [camera, setCamera] = useState<Camera>(overviewCamera.current);
   const [canReturn, setCanReturn] = useState(false);
@@ -126,6 +143,16 @@ export function App() {
   const [showContainerOutlines, setShowContainerOutlines] = useToolbarChoice("containerOutlines", [false, true]);
   const [spaceHand, setSpaceHand] = useState(false);
   const [preview, setPreview] = useState<Gesture | null>(null);
+  const dragPreview = useRef<ReturnType<typeof beginCanvasDragPreview> | null>(null);
+  const clearGesture = useCallback(() => {
+    const pointer = gesture.current?.pointerId;
+    gesture.current = null;
+    dragPreview.current?.clear();
+    dragPreview.current = null;
+    setPreview(null);
+    if (pointer !== undefined && viewport.current?.hasPointerCapture(pointer)) viewport.current.releasePointerCapture(pointer);
+  }, []);
+  useEffect(() => () => dragPreview.current?.clear(), []);
   const [colorPreview, setColorPreview] = useState<ColorPreview | null>(null);
   const panelWidths = usePanelWidths("prototype", settings.settings.panelWidths?.prototype);
   const [inspectorOpen, setInspectorOpen] = useState(true);
@@ -147,7 +174,8 @@ export function App() {
     if (index >= 0 && sliceGenerationStamp(previous[index]) === sliceGenerationStamp(asset)) return previous;
     return [...previous.filter(a => !sameSource(a)), asset];
   }), []);
-  const compositions = useMemo(() => new Map(canvasDocument?.pages.map(p => [p.id, composeCanvasPage(canvasDocument, p, sources)])), [canvasDocument, sources]);
+  const contentDocument = usePageContentDocument(canvasDocument);
+  const compositions = useMemo(() => new Map(contentDocument?.pages.map(p => [p.id, composeCanvasPage(contentDocument, p, sources)])), [contentDocument, sources]);
   const updatePage = (id: string, transform: (page: GameFlowPage) => GameFlowPage) => edit(document => { try { return editCanvasPage(document, id, sources, transform); } catch (error) { setNotice(error instanceof Error ? error.message : String(error)); return document; } });
   const loadedPsds = usePagePsds(canvasDocument, read, edit, observePsd, setNotice, (document, page) => composeCanvasPage(document, page, sources), sources, editingId);
   const editedPsd = psdEditor.binding?.loaded.asset;
@@ -161,40 +189,47 @@ export function App() {
     const pages = new Map<string,GameFlowPage>();
     return {
       resolve(ref: CellReference) {
-        if (!canvasDocument || "uuid" in ref) throw new Error("未定位到列表项模板" + ("uuid" in ref ? " " + ref.uuid : ""));
+        if (!contentDocument || "uuid" in ref) throw new Error("未定位到列表项模板" + ("uuid" in ref ? " " + ref.uuid : ""));
         const key = cellKey(ref);
         if (!pages.has(key)) {
-          const target = resolveCellPage(canvasDocument, sources, ref);
+          const target = resolveCellPage(contentDocument, sources, ref);
           const asset = !ref.source && livePageAssets[ref.pageId];
           pages.set(key, asset ? bindPrototypePsd(target.page,target.document.documentId,asset) : target.page);
         }
         return pages.get(key)!;
       },
-      choose(nodeId:string, binding?: CellReference) {
-        if (editingId) {
-          setCellPicker({pageId:editingId,nodeId});
-          setPickerSource(binding && "source" in binding && sources[binding.source] ? binding.source : "");
-        }
+      choose(pageId:string, nodeId:string, binding?: CellReference) {
+        setCellPicker({pageId,nodeId});
+        setPickerSource(binding && "source" in binding && sources[binding.source] ? binding.source : "");
       }
     };
-  }, [canvasDocument, sources, editingId, livePageAssets]);
+  }, [contentDocument, sources, livePageAssets]);
   const { resourcePages, mappingErrors } = useMemo(() => {
     const mappingErrors: typeof loadedPsds.states = {};
     const resourcePages = Array.from(compositions.values(), ({ page }) => {
       const asset = livePageAssets[page.id];
-      if (!asset || !canvasDocument) return page;
-      try { return bindPrototypePsd(page, canvasDocument.documentId, asset); }
+      if (!asset || !contentDocument) return page;
+      try { return bindPrototypePsd(page, contentDocument.documentId, asset); }
       catch (error) {
         mappingErrors[page.id] = { key: pagePsdKey(page.artPsd), status: "error", error: String(error) };
         return page;
       }
     });
     return { resourcePages, mappingErrors };
-  }, [compositions, livePageAssets, canvasDocument]);
+  }, [compositions, livePageAssets, contentDocument]);
+  const denseOverview = useMemo(() => resourcePages.reduce((count, item) => count + item.nodes.length, 0) >= 1000, [resourcePages]);
+  const previewVersions = useMemo(() => pagePreviewVersions(contentDocument, sources, livePageAssets), [contentDocument, sources, livePageAssets]);
+  // At most 128 MiB of RGBA thumbnails across the three modes of this document.
+  const pageCapacity = 2 ** Math.ceil(Math.log2(Math.max(1, resourcePages.length)));
+  const previewPixels = Math.min(1536 ** 2, Math.floor(128 * 1024 ** 2 / (4 * 3 * pageCapacity)));
   const pagePsds = { ...loadedPsds, assets: livePageAssets, states: { ...loadedPsds.states, ...mappingErrors } };
   const canonicalPage = canvasDocument?.pages.find((item) => item.id === (editingId ?? selectedPageId)) ?? null;
-  const composition = canonicalPage ? compositions.get(canonicalPage.id) : undefined;
-  const page = resourcePages.find(item => item.id === canonicalPage?.id) ?? null;
+  const projection = canonicalPage ? compositions.get(canonicalPage.id) : undefined;
+  const composition = useMemo(() => projection && canonicalPage && projection.page.frame !== canonicalPage.frame
+    ? { ...projection, page: { ...projection.page, frame: canonicalPage.frame } } : projection, [projection, canonicalPage]);
+  const pageContent = resourcePages.find(item => item.id === canonicalPage?.id) ?? null;
+  const page = useMemo(() => pageContent && canonicalPage && pageContent.frame !== canonicalPage.frame
+    ? { ...pageContent, frame: canonicalPage.frame } : pageContent, [pageContent, canonicalPage]);
   const readPage = (id: string | null) => { const current = read(), target = current?.pages.find(item => item.id === id); return current && target ? composeCanvasPage(current, target, sources).page : undefined; };
   const currentSelection = page && editingId ? reconcileSelection(page, selection) : singleSelection(null);
   const selectedNodeIds = currentSelection.ids, selectedNodeId = currentSelection.primaryId;
@@ -273,17 +308,42 @@ export function App() {
     setCamera({ x: left + (bounds.width - left - right - (maxX - minX) * zoom) / 2 - minX * zoom, y: 56 + (bounds.height - 160 - (maxY - minY) * zoom) / 2 - minY * zoom, zoom });
   };
   const enter = (target: GameFlowPage) => {
+    clearGesture();
     setCanReturn(false);
     setCanvasMenu(null);
     if (!editingId) overviewCamera.current = camera;
     setEditingId(target.id); setSelectedPageId(target.id); setSelectedNodeId(null); setScopeIds([]);
     setTool("select"); setInspectorOpen(true); fit([target], true);
   };
-  const leavePage = (nextCamera: Camera) => { setCanvasMenu(null); gesture.current = null; setPreview(null); setEditingId(null); setSelectedNodeId(null); setScopeIds([]); setTool("select"); setCamera(nextCamera); };
-  const back = () => leavePage(overviewCamera.current);
+  const leavePage = (nextCamera: Camera) => { setCanvasMenu(null); clearGesture(); setEditingId(null); setSelectedNodeId(null); setScopeIds([]); setTool("select"); setCamera(nextCamera); };
+  const back = () => { previewQueue.preferred = editingId; leavePage(overviewCamera.current); };
+  useLayoutEffect(() => {
+    const view = viewport.current;
+    if (!canvasDocument || initialOverviewCamera === undefined || overviewInitialized || mode !== "prototype" || !view) return;
+    if (initialOverviewCamera) {
+      overviewCamera.current = initialOverviewCamera;
+      setCamera(initialOverviewCamera);
+      setOverviewInitialized(true);
+      return;
+    }
+    const fitWhenVisible = () => {
+      if (!view.clientWidth || !view.clientHeight) return false;
+      fit(canvasDocument.pages, false);
+      setOverviewInitialized(true);
+      return true;
+    };
+    if (fitWhenVisible()) return;
+    const observer = new ResizeObserver(() => { if (fitWhenVisible()) observer.disconnect(); });
+    observer.observe(view);
+    return () => observer.disconnect();
+  }, [canvasDocument, initialOverviewCamera, overviewInitialized, mode]);
+  useLayoutEffect(() => {
+    if (!overviewInitialized || editingId || mode !== "prototype" || camera === overviewCamera.current) return;
+    overviewCamera.current = camera;
+    postHostMessage({ type: "rememberOverviewCamera", camera });
+  }, [overviewInitialized, editingId, mode, camera]);
   useEffect(() => {
     if (canvasDocument) reserveDocumentElementIds(canvasDocument, allocatedIds.current);
-    if (canvasDocument && !initialized.current && viewport.current) { initialized.current = true; fit(canvasDocument.pages, false); }
     if (editingId && canvasDocument && !canvasDocument.pages.some((item) => item.id === editingId)) back();
   }, [canvasDocument, editingId]);
   useEffect(() => {
@@ -337,6 +397,7 @@ export function App() {
     const element = viewport.current;
     if (!element) return;
     const wheel = (event: WheelEvent) => {
+      previewQueue.zooming();
       if ((event.target as Element).closest(".floating-panel, .canvas-toolbar, .canvas-zoom")) return;
       event.preventDefault();
       if (gesture.current) return;
@@ -352,7 +413,7 @@ export function App() {
     setCanvasMenu(null);
     const currentPage = readPage(editingId);
     if (!currentPage) return;
-    gesture.current = null; setPreview(null);
+    clearGesture();
     setScopeIds(canvasScopePath(currentPage, id).map(node => node.id));
     setSelectedNodeId(selected); setInspectorOpen(true); setTool("select");
     if (selected) setCanvasSelection(previous => previous + 1);
@@ -519,7 +580,7 @@ export function App() {
   const openCanvasMenu = (x: number, y: number, hitPageId?: string, hitNodeId?: string) => {
     if (!canvasDocument || renameTarget || pickerSource !== null || applyReview) return;
     if (isField(document.activeElement)) (document.activeElement as HTMLElement).blur();
-    gesture.current=null;setPreview(null);setInsertOpen(false);
+    clearGesture();setInsertOpen(false);
     viewport.current?.focus({preventScroll:true});
     const bounds=viewport.current!.getBoundingClientRect();
     const point={x:(x-bounds.left-camera.x)/camera.zoom,y:(y-bounds.top-camera.y)/camera.zoom};
@@ -575,11 +636,11 @@ export function App() {
       }
       if ((event.key === "ContextMenu" || event.shiftKey && event.key === "F10") && viewport.current?.contains(event.target as Node) && !(event.target as Element).closest('.floating-panel, .canvas-toolbar, [role="dialog"]')) {
         event.preventDefault();
-        const element=selectedNodeId ? viewport.current.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(selectedNodeId)}"]`) : viewport.current.querySelector<HTMLElement>(`[data-page-id="${CSS.escape(editingId ?? selectedPageId ?? "")}"]`);
+        const element=selectedNodeId ? viewport.current.querySelector<HTMLElement>(`.page-editing [data-node-id="${CSS.escape(selectedNodeId)}"]`) : viewport.current.querySelector<HTMLElement>(`[data-page-id="${CSS.escape(editingId ?? selectedPageId ?? "")}"]`);
         const bounds=(element ?? viewport.current).getBoundingClientRect(), view=viewport.current.getBoundingClientRect();
         openCanvasMenu(Math.max(view.left+8,Math.min(view.right-8,bounds.left+bounds.width/2)),Math.max(view.top+8,Math.min(view.bottom-8,bounds.top+bounds.height/2)),editingId ?? selectedPageId ?? undefined,selectedNodeId ?? undefined);return;
       }
-      if (key === "escape") { if (gesture.current) { gesture.current = null; setPreview(null); } else { setTool("select"); setSelectedNodeId(null); setInsertOpen(false); } return; }
+      if (key === "escape") { if (gesture.current) clearGesture(); else { setTool("select"); setSelectedNodeId(null); setInsertOpen(false); } return; }
       const historyAction = canvasDocument && consumeHistoryShortcut(event);
       if (historyAction) {
         if (!gesture.current) history(historyAction);
@@ -611,14 +672,15 @@ export function App() {
       const next = TOOLS.find((item) => item.key.toLowerCase() === key); if (next && !event.repeat) {event.preventDefault();addFromToolbar(next.type);}
     };
     const keyup = (event: KeyboardEvent) => { if (event.key === " ") setSpaceHand(false); };
-    const blur = () => { setSpaceHand(false); gesture.current = null; setPreview(null); };
+    const blur = () => { setSpaceHand(false); clearGesture(); };
     document.addEventListener("keydown", keydown); window.addEventListener("keyup", keyup); window.addEventListener("blur", blur);
     return () => { document.removeEventListener("keydown", keydown); window.removeEventListener("keyup", keyup); window.removeEventListener("blur", blur); };
   });
   const startGesture = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if ((event.button !== 0 && event.button !== 1) || !canvasDocument) return;
+    if ((event.button !== 0 && event.button !== 1) || !event.isPrimary || !canvasDocument) return;
     const target = event.target as Element;
     if (target.closest("button:not(.resize-handle), input, select, .floating-panel, .canvas-toolbar, .canvas-zoom")) return;
+    if (gesture.current) clearGesture();
     setCanvasMenu(null);
     if (isField(document.activeElement)) (document.activeElement as HTMLElement).blur();
     const latest = read();
@@ -649,25 +711,40 @@ export function App() {
       else { setSelectedNodeId(null); if (hitPageId) setInspectorOpen(true); }
     } else if (hitPageId) { const hit = latest?.pages.find((item) => item.id === hitPageId); if (!hit) return; setSelectedPageId(hit.id); setInspectorOpen(true); kind = "page"; frame = hit.frame; pageId = hit.id; }
     else setSelectedPageId(null);
-    gesture.current = { kind, pageId, nodeId, nodeIds, sourcePage, collapseId, handle, transform, clientX: event.clientX, clientY: event.clientY, camera, origin: frame, next: frame, moved: false };
+    gesture.current = { kind, pointerId: event.pointerId, pageId, nodeId, nodeIds, sourcePage, collapseId, handle, transform, clientX: event.clientX, clientY: event.clientY, camera, origin: frame, next: frame, moved: false };
   };
   const moveGesture = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const current = gesture.current; if (!current) return;
+    const current = gesture.current; if (!current || current.pointerId !== event.pointerId) return;
     const screenX = event.clientX - current.clientX, screenY = event.clientY - current.clientY;
     if (!current.moved && Math.hypot(screenX, screenY) < 3) return;
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
+    if (current.kind === "pan" || current.kind === "page") {
+      const next = dragPosition(current, event);
+      current.moved = true;
+      dragPreview.current ??= beginCanvasDragPreview(event.currentTarget, current.camera, current.pageId, panels.moveBy);
+      dragPreview.current.move(next.x - current.origin.x, next.y - current.origin.y);
+      return;
+    }
     const dx = screenX / current.camera.zoom, dy = screenY / current.camera.zoom;
-    const next = current.kind === "resize" && current.transform ? nodeResizeFrame(current.transform.node, current.origin, current.transform.matrix, current.handle!, dx, dy) : current.kind === "node" && current.transform ? nodeDragFrame(current.origin, current.transform.parentMatrix, dx, dy) : { ...current.origin, x: current.origin.x + (current.kind === "pan" ? screenX : dx), y: current.origin.y + (current.kind === "pan" ? screenY : dy) };
-    if (current.kind === "page") { next.x = Math.round(next.x); next.y = Math.round(next.y); }
-    const updated = { ...current, next, moved: true }; gesture.current = updated; setPreview(updated);
+    const next = !current.transform ? { ...current.origin, x: current.origin.x + dx, y: current.origin.y + dy }
+      : current.kind === "resize" ? nodeResizeFrame(current.transform.node, current.origin, current.transform.matrix, current.handle!, dx, dy)
+      : nodeDragFrame(current.origin, current.transform.parentMatrix, dx, dy);
+    const updated = { ...current, next, moved: true };
+    gesture.current = updated;
+    setPreview(updated);
   };
   const finishGesture = (event: ReactPointerEvent<HTMLDivElement>, cancel = false) => {
-    const current = gesture.current; gesture.current = null; setPreview(null);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-    if (!current || cancel) return;
+    const current = gesture.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    clearGesture();
+    if (cancel) return;
     if (!current.moved) { if (current.collapseId) selectNode(current.collapseId); return; }
-    if (current.kind === "pan") setCamera({ ...current.camera, x: current.next.x, y: current.next.y });
-    else if (current.pageId) updatePage(current.pageId, (item) => current.kind === "page" ? { ...item, frame: current.next } : current.nodeIds ? translateSelection(item, current.nodeIds, current.next.x, current.next.y, "move", runtimeResources.sizes) : editNodeFrame(item, current.nodeId!, current.next, current.kind === "resize" ? "resize" : "move", runtimeResources.sizes));
+    if (current.kind === "pan" || current.kind === "page") {
+      const { x, y } = dragPosition(current, event);
+      if (current.kind === "pan") setCamera({ ...current.camera, x, y });
+      else edit(document => ({ ...document, pages: document.pages.map(item =>
+        item.id === current.pageId ? { ...item, frame: { ...item.frame, x, y } } : item) }));
+    } else if (current.pageId) updatePage(current.pageId, (item) => current.nodeIds ? translateSelection(item, current.nodeIds, current.next.x, current.next.y, "move", runtimeResources.sizes) : editNodeFrame(item, current.nodeId!, current.next, current.kind === "resize" ? "resize" : "move", runtimeResources.sizes));
   };
   const requestImport = () => { if (page && selectedNode?.type === "image") { importTarget.current = { pageId: page.id, nodeId: selectedNode.id }; fileInput.current?.click(); } };
   const importImage = async (file?: File) => {
@@ -678,12 +755,11 @@ export function App() {
       updatePage(target.pageId, (item) => ({ ...item, nodes: item.nodes.map((node) => node.id === target.nodeId && !inheritedFlag(item, node, "locked") ? { ...node, imageData, sliceResource: undefined } : node) }));
     } catch { setNotice("图片读取失败，请重试"); }
   };
-  const visibleCamera = preview?.kind === "pan" ? { ...camera, x: preview.next.x, y: preview.next.y } : camera;
-  const panelPageFrame = preview?.kind === "page" && preview.pageId === page?.id ? preview.next : page?.frame;
+  const panelPageFrame = page?.frame;
   const panels = useFollowingPanels(viewport, mode === "prototype", panelPageFrame ? {
-    x: visibleCamera.x + (editingId ? 0 : panelPageFrame.x * visibleCamera.zoom),
-    y: visibleCamera.y + (editingId ? 0 : panelPageFrame.y * visibleCamera.zoom),
-    width: panelPageFrame.width * visibleCamera.zoom
+    x: camera.x + (editingId ? 0 : panelPageFrame.x * camera.zoom),
+    y: camera.y + (editingId ? 0 : panelPageFrame.y * camera.zoom),
+    width: panelPageFrame.width * camera.zoom
   } : null, !!editingId, inspectorOpen, panelWidths.preferences, 48);
   let renderPage = page;
   if (preview?.nodeIds && preview.sourcePage) renderPage = translateSelection(preview.sourcePage, preview.nodeIds, preview.next.x, preview.next.y, "move", runtimeResources.sizes);
@@ -695,19 +771,19 @@ export function App() {
   const selectedGeometry = !selectionBlocked && selectedNodeIds.length === 1 && editingId && renderPage && renderedNode && !inheritedFlag(renderPage, renderedNode, "hidden") ? selectionLayout!.nodes.get(renderedNode.id)! : null;
   const selectionX = selectedGeometry ? Math.hypot(selectedGeometry.matrix[0], selectedGeometry.matrix[1]) : 1;
   const selectionY = selectedGeometry ? Math.hypot(selectedGeometry.matrix[2], selectedGeometry.matrix[3]) : 1;
-  const selectionWidth = (selectedGeometry?.local.width ?? 0)*selectionX*visibleCamera.zoom;
-  const selectionHeight = (selectedGeometry?.local.height ?? 0)*selectionY*visibleCamera.zoom;
+  const selectionWidth = (selectedGeometry?.local.width ?? 0)*selectionX*camera.zoom;
+  const selectionHeight = (selectedGeometry?.local.height ?? 0)*selectionY*camera.zoom;
   const selectionAnchor = selectedGeometry ? mapPoint(selectedGeometry.matrix, { x: (renderedNode?.transform?.anchorX ?? 0)*selectedGeometry.local.width, y: (renderedNode?.transform?.anchorY ?? 0)*selectedGeometry.local.height }) : null;
   const unlocked = renderPage && renderedNode && !inheritedFlag(renderPage, renderedNode, "locked");
   const zoomAtCenter = (value: number, mode: "relative" | "absolute" = "relative") => { const rect = viewport.current?.getBoundingClientRect(); if (!rect) return; setCamera((previous) => { const zoom = clampZoom(mode === "absolute" ? value : previous.zoom * value), x = rect.width / 2, y = rect.height / 2; return { x: x - (x - previous.x) / previous.zoom * zoom, y: y - (y - previous.y) / previous.zoom * zoom, zoom }; }); };
   const switchResourceMode = (next: import("../shared/image-slots").ResourceMode) => {
-    if (next !== resourceMode) {
-      setSelectedNodeId(null); setCanvasMenu(null); gesture.current = null; setPreview(null);
-    }
+    if (next === resourceMode) { runtimeResources.refresh(); return; }
+    // Exported files may also have been changed outside GameFlow.
+    if (next === "prefab" && resourcePages.some(page => page.artPsd)) runtimeResources.refresh("disk");
+    setSelectedNodeId(null); setCanvasMenu(null); clearGesture();
     setResourceMode(next);
-    runtimeResources.refresh();
   };
-  const switchMode = (next: WorkspaceMode) => { if (extensionUpdate.isBlocked()) return; setCanvasMenu(null); setRenameTarget(null); gesture.current = null; setPreview(null); setSpaceHand(false); setInsertOpen(false); setMode(next); };
+  const switchMode = (next: WorkspaceMode) => { if (extensionUpdate.isBlocked()) return; setCanvasMenu(null); setRenameTarget(null); clearGesture(); setSpaceHand(false); setInsertOpen(false); setMode(next); };
 
   const importPrototype = async (file?: File) => {
     const documentId = read()?.documentId;
@@ -776,17 +852,18 @@ export function App() {
   const pageActionBusy = importingPsd || openingSlice || pending || pagePsds.busy.size > 0;
   async function savePageSnapshot(target: GameFlowPage) {
     if (savingSnapshot) return;
-    setSavingSnapshot(true);
+    flushSync(() => { setSavingSnapshot(true); setSnapshotPage(target.id); });
     setNotice("");
     try {
       const surface = viewport.current?.querySelector<HTMLElement>(`[data-page-id="${CSS.escape(target.id)}"] > .page-surface`);
       if (!surface) throw new Error("未找到画板。");
+      await waitForPageArtwork(surface);
       const bytes = await renderPageSnapshot(surface, target.frame);
       const name = pageImageFileName(target.name, "png");
       if (await saveOutput(name, "png", bytes)) setNotice(`已导出「${target.name}」的 PNG 快照。`);
     } catch (error) {
       setNotice("无法保存画板快照。" + (error instanceof Error ? error.message : String(error)));
-    } finally { setSavingSnapshot(false); }
+    } finally { setSavingSnapshot(false); setSnapshotPage(null); }
   }
   const importPsdItem = <DropdownMenu.Item disabled={pageActionBusy} onSelect={() => psdImportInput.current?.click()}>
     <FileInput size={15} /><span>{importingPsd ? "正在导入 PSD…" : "从 PSD 导入原型…"}</span>
@@ -862,9 +939,10 @@ export function App() {
       <WorkbenchVersion />
     </header>
     <WorkbenchSettingsPanel settings={settings} file={canvasDocument ? { directory: canvasDocument.exportDirectory, name: resourceName || canvasDocument.title, change: exportDirectory => edit(document => ({ ...document, exportDirectory }), null) } : undefined} />
-    <div ref={viewport} tabIndex={-1} hidden={mode !== "prototype"} className={cn("canvas-viewport", (tool === "hand" || spaceHand) && "hand-tool", preview?.kind === "pan" && "is-panning", (preview?.kind === "node" || preview?.kind === "page") && "is-moving")} aria-label={editingId ? "页面编辑画布" : "页面总览画布"}
+    <div ref={viewport} tabIndex={-1} hidden={mode !== "prototype"} className={cn("canvas-viewport", (tool === "hand" || spaceHand) && "hand-tool", preview?.kind === "node" && "is-moving")} aria-label={editingId ? "页面编辑画布" : "页面总览画布"}
       onContextMenu={canvasContextMenu}
       onPointerDown={startGesture} onPointerMove={moveGesture} onPointerUp={(event) => finishGesture(event)} onPointerCancel={(event) => finishGesture(event, true)}
+      onLostPointerCapture={event => { if (event.target === event.currentTarget) finishGesture(event, true); }}
       onDoubleClick={(event) => {
         const element = event.target as Element;
         if (tool !== "select" || spaceHand || event.ctrlKey || event.metaKey || event.shiftKey || element.closest("button, input, select, .floating-panel")) return;
@@ -877,20 +955,24 @@ export function App() {
           else if (!node && scopeId) { const current = scopePath.at(-1)!; navigateScope(current.parentId ?? null, current.id); }
         }
       }}>
-      <CanvasDots camera={visibleCamera} />
+      <CanvasDots camera={camera} />
       {scopeId && !directSelection ? <div className="canvas-scope-dimmer" aria-hidden="true" /> : null}
-      {!canvasDocument ? <div className="loading-state">{error ?? "正在载入画布…"}</div> : <>
-        <div className="canvas-world" style={{ transform: `translate(${visibleCamera.x}px, ${visibleCamera.y}px) scale(${visibleCamera.zoom})` }}>
-          {(editingId ? renderPage ? [renderPage] : [] : resourcePages.map(item => applyColorPreview(item, colorPreview))).map((item) => {
-            const frame = preview?.kind === "page" && preview.pageId === item.id ? preview.next : item.frame;
-            const visualPage = item, projection = compositions.get(item.id);
-            const geometry = pageLayout(visualPage), artBlocked = pagePreviewBlocked(visualPage, pagePsds, resourceMode);
-            const nodes = orderedNodes(visualPage), activeNodes = editingId && scopeId && !directSelection ? descendants(visualPage, scopeId) : null;
-            const paintedScope = activeNodes && scopeId && resourceMode !== "prefab" && (visualPage.psdImportPreview || loadedPsds.assets[item.id]?.importSignature)
-              ? geometry.nodes.get(scopeId)?.corners : undefined;
-            const backgroundNodes = nodes.filter(node => !activeNodes?.has(node.id));
-            const foregroundNodes = activeNodes ? nodes.filter(node => activeNodes.has(node.id)) : [];
-            return <article key={item.id} className={cn("page-group", !editingId && selectedPageId === item.id && "page-selected", editingId && "page-editing")} data-page-id={item.id} style={{ left: editingId ? 0 : frame.x, top: editingId ? 0 : frame.y, width: frame.width, height: frame.height }}>
+      {!canvasDocument || initialOverviewCamera === undefined ? <div className="loading-state">{error ?? "正在载入画布…"}</div> : <>
+        <div className="canvas-world" data-dense-canvas={(denseOverview && camera.zoom <= 1) || undefined} style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})` }}>
+          {resourcePages.map((content, index) => {
+            const editing = editingId === content.id;
+            const inactive = !!editingId && !editing;
+            const item = editing && renderPage ? renderPage : applyColorPreview(content, colorPreview);
+            const frame = canvasDocument.pages[index].frame;
+            const artBlocked = pagePreviewBlocked(item, pagePsds, resourceMode);
+            const status = artBlocked ? <PageArtState page={item} actions={pagePsds} zoom={camera.zoom} /> : null;
+            const version = [previewVersions.get(item.id), resourceMode, resourceMode === "prototype" ? 0 : previewIdentity(runtimeResources),
+              previewIdentity(colorPreview), showContainerOutlines, themeRevision, previewPixels].join("|");
+            return <CanvasBoard key={item.id} id={item.id} frame={frame} editing={editing} queue={previewQueue} mode={resourceMode}
+              version={version} pixels={previewPixels} zoom={camera.zoom} live={snapshotPage === item.id}
+              digest={() => previewDigest(item, resourceMode, showContainerOutlines, runtimeResources, livePageAssets, listCells.resolve)}
+              checkerboard={!!(item.psdImportPreview || loadedPsds.assets[item.id]?.importSignature) && (!item.background || item.background === "transparent") && resourceMode !== "prefab"}
+              inactive={inactive || mode !== "prototype"} selected={!editingId && selectedPageId === item.id} status={status} caption={
               <div className="page-caption">
                 <LayoutPanelTop size={14} aria-hidden="true" /><span className="page-caption-name">{item.name}</span>
                 <small>
@@ -898,16 +980,11 @@ export function App() {
                   {item.prefabSync && <span className="page-status-icon prefab-synced" role="img" aria-label="已同步预制体" title={`已同步预制体 · ${item.prefabSync.target}`} />}
                   {Math.round(frame.width)} × {Math.round(frame.height)}
                 </small>
-              </div>
-              <SliceResourcesProvider value={{...(runtimeResources.forPage?.(visualPage) ?? runtimeResources),forPage:runtimeResources.forPage}}><ImportedPageSurface page={visualPage} mode={resourceMode} source={loadedPsds.assets[item.id]} blocked={artBlocked}>
-                <PaintedNodes nodes={paintedScope ? nodes : backgroundNodes} usesArt={resourceMode === "art"} draw={node => <NodeView key={node.id} page={visualPage} node={node} referenceError={(projection ?? composition)?.errors.get(node.id)} geometry={geometry.nodes.get(node.id)} />} />
-                {showContainerOutlines ? <ContainerOutlines page={visualPage} nodes={backgroundNodes} geometry={geometry} /> : null}
-                {activeNodes ? <div className="canvas-scope-dimmer" aria-hidden="true" style={paintedScope && { clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${[...paintedScope, paintedScope[0]].map(p => `${p.x}px ${p.y}px`).join(", ")})` }} /> : null}
-                {!paintedScope && <PaintedNodes nodes={foregroundNodes} usesArt={resourceMode === "art"} draw={node => <NodeView key={node.id} page={visualPage} node={node} referenceError={(projection ?? composition)?.errors.get(node.id)} geometry={geometry.nodes.get(node.id)} />} />}
-                {showContainerOutlines && activeNodes ? <ContainerOutlines page={visualPage} nodes={foregroundNodes} geometry={geometry} /> : null}
-                {artBlocked ? <PageArtState page={visualPage} actions={pagePsds} zoom={visibleCamera.zoom}/> : null}
-              </ImportedPageSurface></SliceResourcesProvider>
-            </article>;
+              </div>}>
+              <CanvasPageSurface page={item} resources={runtimeResources} mode={resourceMode} source={loadedPsds.assets[item.id]}
+                errors={compositions.get(item.id)?.errors} scopeId={editing && !directSelection ? scopeId : null}
+                outlines={showContainerOutlines} />
+            </CanvasBoard>;
           })}
         </div>
         <div className="canvas-top-controls" onPointerDown={event => event.stopPropagation()}>
@@ -923,14 +1000,14 @@ export function App() {
         {!selectionBlocked && selectedNodeIds.length > 1 && renderPage ? selectedNodeIds.map(id => {
           const node = renderPage!.nodes.find(item => item.id === id)!, g = selectionLayout!.nodes.get(id)!;
           if (!g.inverse || inheritedFlag(renderPage!, node, "hidden")) return null;
-          return <div key={id} className="selection-box multi-selection-box" data-selected-node-id={id} style={{ left: 0, top: 0, width: g.local.width, height: g.local.height, transformOrigin: "0 0", transform: `matrix(${g.matrix.slice(0,4).map(v => v * visibleCamera.zoom).join(",")},${visibleCamera.x+g.matrix[4]*visibleCamera.zoom},${visibleCamera.y+g.matrix[5]*visibleCamera.zoom})` }} />;
+          return <div key={id} className="selection-box multi-selection-box" data-selected-node-id={id} style={{ left: 0, top: 0, width: g.local.width, height: g.local.height, transformOrigin: "0 0", transform: `matrix(${g.matrix.slice(0,4).map(v => v * camera.zoom).join(",")},${camera.x+g.matrix[4]*camera.zoom},${camera.y+g.matrix[5]*camera.zoom})` }} />;
         }) : null}
-        {selectedGeometry?.inverse ? <div className="selection-box" style={{ left: 0, top: 0, width: selectionWidth, height: selectionHeight, transformOrigin: "0 0", transform: `matrix(${selectedGeometry.matrix[0]/selectionX},${selectedGeometry.matrix[1]/selectionX},${selectedGeometry.matrix[2]/selectionY},${selectedGeometry.matrix[3]/selectionY},${visibleCamera.x+selectedGeometry.matrix[4]*visibleCamera.zoom},${visibleCamera.y+selectedGeometry.matrix[5]*visibleCamera.zoom})` }}>
+        {selectedGeometry?.inverse ? <div className="selection-box" style={{ left: 0, top: 0, width: selectionWidth, height: selectionHeight, transformOrigin: "0 0", transform: `matrix(${selectedGeometry.matrix[0]/selectionX},${selectedGeometry.matrix[1]/selectionX},${selectedGeometry.matrix[2]/selectionY},${selectedGeometry.matrix[3]/selectionY},${camera.x+selectedGeometry.matrix[4]*camera.zoom},${camera.y+selectedGeometry.matrix[5]*camera.zoom})` }}>
           <span className="selection-label">{renderedNode?.name}{!unlocked ? " · 已锁定" : ""}</span>
           {unlocked ? HANDLES.map((handle) => <button key={handle} className={`resize-handle handle-${handle}`} data-handle={handle} aria-label={`缩放控件 ${handle}`} />) : null}
           <span className="selection-size">{Math.round(selectedGeometry.local.width)} × {Math.round(selectedGeometry.local.height)}</span>
         </div> : null}
-        {selectedGeometry?.inverse && selectionAnchor ? <span className="selection-anchor" aria-hidden="true" style={{ left: visibleCamera.x+selectionAnchor.x*visibleCamera.zoom, top: visibleCamera.y+selectionAnchor.y*visibleCamera.zoom }} /> : null}
+        {selectedGeometry?.inverse && selectionAnchor ? <span className="selection-anchor" aria-hidden="true" style={{ left: camera.x+selectionAnchor.x*camera.zoom, top: camera.y+selectionAnchor.y*camera.zoom }} /> : null}
         {editingId && page ? <LayerTree composition={composition ?? undefined} onRepair={repairOrphan} onCopyOrphan={copyOrphan} key={page.id} panelRef={panels.leftRef} resizeHandles={panelWidths.handles(panels.positions, "left")} panelStyle={panels.leftStyle} page={page} scopeId={scopeId} selectedIds={selectedNodeIds} selectedId={selectedNode?.id ?? null} reveal={canvasSelection} onSelect={selectNode} onPatch={patchNode} onBack={back} onAdd={addLayer} onDelete={deleteLayer} onMove={moveLayer}
           hasClipboard={!!clipboard} onCopy={copyLayer} onPaste={pasteLayer} onDuplicate={duplicateLayer} onConvert={convertLayer} onSaveToCanvas={saveToCanvas} onOpenSource={openSource} onUnbind={unbindPrefab} /> : null}
         {page && inspectorOpen ? <Inspector makeId={newIds()} hasPrefabDirectory={!!settings.settings.prefabDirectory} variablePage={{...page,nodes:page.nodes.filter(node=>composition?.info.get(node.id)?.scope===selectedMeta?.scope)}} referenceMeta={selectedMeta} referenceName={referenceName} overrideManager={overrideManager} overrideActions={overrideActions} onOpenCell={() => {

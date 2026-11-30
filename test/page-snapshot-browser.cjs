@@ -27,9 +27,11 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     });
     await page.goto(process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5198");
     const board = page.locator('[data-page-id="snapshot"]');
-    await board.locator('canvas[data-resource-path]').waitFor();
-    const expectedButton = await board.locator("canvas").evaluate(el =>
-      Array.from(el.getContext("2d").getImageData(el.width / 2, el.height / 2, 1, 1).data));
+    const preview = board.locator(".page-preview-image canvas");
+    await preview.waitFor();
+    const expectedButton = await preview.evaluate(el =>
+      Array.from(el.getContext("2d").getImageData(90, 25, 1, 1).data));
+    assert.deepEqual(await preview.evaluate(el => Array.from(el.getContext("2d").getImageData(20, 20, 1, 1).data)), [255, 0, 170, 255]);
     assert.equal(expectedButton[3], 255);
     const before = await page.evaluate(() => localStorage.getItem("gameflow.prototype.v1"));
     await page.getByRole("button", { name: "虚线框", exact: true }).click();

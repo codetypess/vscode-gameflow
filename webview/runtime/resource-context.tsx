@@ -13,7 +13,7 @@ export interface Resources {
   sizes: ReadonlyMap<string, { width: number; height: number }>;
   resolve(ref: SliceResourceRef): RuntimeResource;
   resolveForExport?(ref: SliceResourceRef): RuntimeResource;
-  refresh(): void;
+  refresh(target?: "disk"): void;
 }
 const empty: Resources = { entries: new Map(), sizes: new Map(), resolve: ref => resolveSliceResource(ref, new Map()), refresh() {} };
 const Context = createContext<Resources>(empty);

@@ -92,47 +92,61 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
     })();
     return () => controller.abort();
   }, [diskStamp]);
-  return useMemo<Resources>(() => {
-    const diskEntries = disk.stamp === diskStamp ? disk.entries : new Map<string, RuntimeResource>(paths.map(path => [path, { status: "loading" }]));
-    const forPage = (page: GameFlowPage): Resources => {
-      const scoped = new Map<string, RuntimeResource>();
-      const scopedAsset = pageAssets[page.id], owner = scopedAsset ? assets.indexOf(scopedAsset) : -1;
-      for (const [key, entry] of memory) if (key.startsWith(owner + ":") && entry.description && page.artPsd && scopedAsset?.documentId === page.artPsd.documentId) scoped.set(entry.description.path, entry);
-      const sources = new Map<string, string | null>();
-      for (const asset of assets.filter(item => item === scopedAsset && item.documentId === page.artPsd?.documentId)) {
-        for (const node of page.nodes) for (const ref of nodeArtRefs(node)) if (ref.source?.documentId === asset.documentId) sources.set(sourceKey(ref.source), null);
-        const enabled = new Set(enabledSliceLayers(asset));
-        for (const layer of asset.layers) {
-          let path: string | null = null;
-          try { if (enabled.has(layer)) path = description(asset, layer).path; } catch { /* Invalid names remain unavailable. */ }
-          sources.set(sourceKey({ documentId: asset.documentId, layerId: layer.metadata.layerId }), path);
+  const resourcesForMode = useMemo(() => {
+    const modes = new Map<ResourceMode, Resources>();
+    const refresh = (target?: "disk") => target === "disk" ? setExportRevision(n => n + 1) : setRevision(n => n + 1);
+    return (mode: ResourceMode) => {
+      const cached = modes.get(mode);
+      if (cached) return cached;
+      const diskEntries = disk.stamp === diskStamp ? disk.entries : new Map<string, RuntimeResource>(paths.map(path => [path, { status: "loading" }]));
+      const byPage = new WeakMap<GameFlowPage, Resources>();
+      const forPage = (page: GameFlowPage): Resources => {
+        const cached = byPage.get(page);
+        if (cached) return cached;
+        const scoped = new Map<string, RuntimeResource>();
+        const scopedAsset = pageAssets[page.id], owner = scopedAsset ? assets.indexOf(scopedAsset) : -1;
+        for (const [key, entry] of memory) if (key.startsWith(owner + ":") && entry.description && page.artPsd && scopedAsset?.documentId === page.artPsd.documentId) scoped.set(entry.description.path, entry);
+        const sources = new Map<string, string | null>();
+        for (const asset of assets.filter(item => item === scopedAsset && item.documentId === page.artPsd?.documentId)) {
+          for (const node of page.nodes) for (const ref of nodeArtRefs(node)) if (ref.source?.documentId === asset.documentId) sources.set(sourceKey(ref.source), null);
+          const enabled = new Set(enabledSliceLayers(asset));
+          for (const layer of asset.layers) {
+            let path: string | null = null;
+            try { if (enabled.has(layer)) path = description(asset, layer).path; } catch { /* Invalid names remain unavailable. */ }
+            sources.set(sourceKey({ documentId: asset.documentId, layerId: layer.metadata.layerId }), path);
+          }
         }
-      }
-      const entries = mode === "prefab" ? diskEntries : scoped;
-      const memoryRef = (ref: SliceResourceRef) => {
-        const alternate = alternateBuiltinPath(ref.path);
-        return alternate && scoped.has(alternate) && !scoped.has(ref.path) ? { ...ref, path: alternate } : ref;
+        const entries = mode === "prefab" ? diskEntries : scoped;
+        const memoryRef = (ref: SliceResourceRef) => {
+          const alternate = alternateBuiltinPath(ref.path);
+          return alternate && scoped.has(alternate) && !scoped.has(ref.path) ? { ...ref, path: alternate } : ref;
+        };
+        const resolve = (ref: SliceResourceRef) => mode === "prefab" ? resolveSliceResource(ref, diskEntries) : resolveSliceResource(memoryRef(ref), scoped, sources);
+        const sizes = new Map<string, { width: number; height: number }>();
+        for (const node of page.nodes) for (const field of IMAGE_SLOT_FIELDS) { const slot = node[field]; if (slot?.builtin) { const image = builtinImage(slot.builtin); if (image) sizes.set(builtinPath(image.id), image); } }
+        for (const [path, entry] of entries) if (entry.status === "ready") sizes.set(path, entry.description.logicalSize ?? entry.description);
+        for (const node of page.nodes) {
+          const request = imageSlotRequest(nodeImageSlot(node, mode), mode);
+          if (request.kind === "builtin" || request.kind === "custom") sizes.set("@node:" + node.id, request.image);
+          if (request.kind === "resource") { const resource = resolve(request.ref); if (resource.status === "ready") sizes.set("@node:" + node.id, resource.description.logicalSize ?? resource.description); }
+        }
+        const resolveForExport = (ref: SliceResourceRef) => {
+          if (ref.source && legacyDefaultPath(ref.path) && sources.get(sourceKey(ref.source)) === builtinPath("image/default"))
+            return resolveSliceResource({ ...ref, path: builtinPath("image/default") }, scoped, sources);
+          const memory = memoryRef(ref);
+          return scoped.has(memory.path) || ref.source && sources.has(sourceKey(ref.source)) ? resolveSliceResource(memory, scoped, sources) : resolveSliceResource(ref, diskEntries);
+        };
+        const result = { mode, entries, memoryEntries: scoped, diskEntries, sizes, resolve, resolveForExport, refresh };
+        byPage.set(page, result);
+        return result;
       };
-      const resolve = (ref: SliceResourceRef) => mode === "prefab" ? resolveSliceResource(ref, diskEntries) : resolveSliceResource(memoryRef(ref), scoped, sources);
+      const scoped = pages.map(forPage), base = scoped[0];
       const sizes = new Map<string, { width: number; height: number }>();
-      for (const node of page.nodes) for (const field of IMAGE_SLOT_FIELDS) { const slot = node[field]; if (slot?.builtin) { const image = builtinImage(slot.builtin); if (image) sizes.set(builtinPath(image.id), image); } }
-      for (const [path, entry] of entries) if (entry.status === "ready") sizes.set(path, entry.description.logicalSize ?? entry.description);
-      for (const node of page.nodes) {
-        const request = imageSlotRequest(nodeImageSlot(node, mode), mode);
-        if (request.kind === "builtin" || request.kind === "custom") sizes.set("@node:" + node.id, request.image);
-        if (request.kind === "resource") { const resource = resolve(request.ref); if (resource.status === "ready") sizes.set("@node:" + node.id, resource.description.logicalSize ?? resource.description); }
-      }
-      const resolveForExport = (ref: SliceResourceRef) => {
-        if (ref.source && legacyDefaultPath(ref.path) && sources.get(sourceKey(ref.source)) === builtinPath("image/default"))
-          return resolveSliceResource({ ...ref, path: builtinPath("image/default") }, scoped, sources);
-        const memory = memoryRef(ref);
-        return scoped.has(memory.path) || ref.source && sources.has(sourceKey(ref.source)) ? resolveSliceResource(memory, scoped, sources) : resolveSliceResource(ref, diskEntries);
-      };
-      return { mode, entries, memoryEntries: scoped, diskEntries, sizes, resolve, resolveForExport, refresh: () => setRevision(n => n + 1) };
+      for (const resources of scoped) for (const [key, value] of resources.sizes) sizes.set(key, value);
+      const resources: Resources = { ...(base ?? { mode, entries: new Map(), resolve: (ref: SliceResourceRef) => resolveSliceResource(ref, new Map()), refresh }), sizes, forPage };
+      modes.set(mode, resources);
+      return resources;
     };
-    const scoped = pages.map(forPage), base = scoped[0];
-    const sizes = new Map<string, { width: number; height: number }>();
-    for (const resources of scoped) for (const [key, value] of resources.sizes) sizes.set(key, value);
-    return { ...(base ?? { mode, entries: new Map(), resolve: (ref: SliceResourceRef) => resolveSliceResource(ref, new Map()), refresh: () => setRevision(n => n + 1) }), sizes, forPage };
-  }, [memory, disk, diskStamp, pathsKey, assets, pageAssets, pages, root, mode]);
+  }, [memory, disk, diskStamp, pathsKey, assets, pageAssets, pages, root]);
+  return resourcesForMode(mode);
 }

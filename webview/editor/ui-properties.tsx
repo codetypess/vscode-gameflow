@@ -80,7 +80,7 @@ export function LayoutProperties({ page, node, locked, onNode, onPage, structure
               if (!locked && node.cellPrefab) onNode(node.id, { cellPrefab: undefined });
             } else if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
               event.preventDefault(); event.stopPropagation();
-              if (!locked) cells.choose?.(node.id, node.cellPrefab);
+              if (!locked) cells.choose?.(page.id, node.id, node.cellPrefab);
             }
           }}>
           <Box aria-hidden="true" size={15} />
@@ -88,7 +88,7 @@ export function LayoutProperties({ page, node, locked, onNode, onPage, structure
           {node.cellPrefab && "source" in node.cellPrefab && <button type="button" title={`打开引用原型：${cellName}`} aria-label={`打开引用原型：${cellName}`} onClick={onOpenCell}>
             <ExternalLink aria-hidden="true" size={14} />
           </button>}
-          <button type="button" disabled={locked} aria-haspopup="dialog" aria-label={`选择渲染项，${cellName}`} title="选择渲染项" onClick={() => cells.choose?.(node.id, node.cellPrefab)}>
+          <button type="button" disabled={locked} aria-haspopup="dialog" aria-label={`选择渲染项，${cellName}`} title="选择渲染项" onClick={() => cells.choose?.(page.id, node.id, node.cellPrefab)}>
             <SquareMousePointer aria-hidden="true" size={13} />
           </button>
         </div>

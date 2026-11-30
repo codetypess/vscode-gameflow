@@ -33,7 +33,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await minimal.locator('[data-art-layout="minimal"]').waitFor();
 
     for (const board of [compact, minimal]) {
-      const surfaceBounds = await board.locator(".page-surface").boundingBox();
+      const surfaceBounds = await board.boundingBox();
       assert.ok(surfaceBounds);
       for (const name of ["生成 PSD", "绑定 PSD"]) {
         const button = board.getByRole("button", { name, exact: true });

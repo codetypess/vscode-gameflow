@@ -1,8 +1,10 @@
+export interface PrototypeCamera { x: number; y: number; zoom: number }
+
 export interface PrototypeLocation {
   documentId: string;
   pageId: string;
   nodeId?: string;
-  camera?: { x: number; y: number; zoom: number };
+  camera?: PrototypeCamera;
 }
 
 export interface PrototypeReveal {
