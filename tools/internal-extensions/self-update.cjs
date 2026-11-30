@@ -16,6 +16,8 @@ function activateSelfUpdate(context, namespace) {
   const output = vscode.window.createOutputChannel(`${title} 更新`);
   const stateFile = path.join(context.globalStorageUri.fsPath, "self-update.json");
   const lockFile = path.join(context.globalStorageUri.fsPath, "self-update.lock");
+  let lastState = { revision: 0 };
+  let needsStateWrite = false;
   let checking = false;
   let waitingForFocus = true;
   let prompt;
@@ -32,14 +34,37 @@ function activateSelfUpdate(context, namespace) {
   }
   function log(message) { output.appendLine(`[${new Date().toISOString()}] ${message}`); }
   function state() {
-    if (!fs.existsSync(stateFile)) return { revision: 0 };
-    const value = JSON.parse(fs.readFileSync(stateFile, "utf8"));
-    lib.assert(Number.isSafeInteger(value.revision) && value.revision >= 0 && (!value.pendingVersion || semver.valid(value.pendingVersion)), "更新状态损坏，请查看更新日志");
-    return value;
+    let content;
+    try { content = fs.readFileSync(stateFile, "utf8"); }
+    catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      needsStateWrite = true;
+      return { ...lastState };
+    }
+    let value;
+    try { value = JSON.parse(content); } catch { /* No fields can be recovered from malformed JSON. */ }
+    const revision = value?.revision;
+    const pending = value?.pendingVersion;
+    const validRevision = Number.isSafeInteger(revision) && revision >= 0;
+    const validVersion = typeof pending === "string" && semver.valid(pending);
+    const damaged = !validRevision || (pending !== undefined && !validVersion);
+    if (damaged && !needsStateWrite) log(`本地更新状态文件损坏（${stateFile}），将在验证更新清单后自动重建。`);
+    const stale = validRevision && revision < lastState.revision;
+    needsStateWrite = damaged || stale;
+    if (!stale) {
+      if (validRevision) lastState.revision = revision;
+      if (validVersion || (validRevision && pending === undefined)) lastState.pendingVersion = pending;
+    }
+    return { ...lastState };
   }
   function save(value) {
     const temporary = `${stateFile}.${crypto.randomUUID()}.tmp`;
-    try { fs.writeFileSync(temporary, JSON.stringify(value), { flag: "wx" }); fs.renameSync(temporary, stateFile); }
+    try {
+      fs.writeFileSync(temporary, JSON.stringify(value), { flag: "wx", flush: true });
+      fs.renameSync(temporary, stateFile);
+      lastState = { ...value };
+      needsStateWrite = false;
+    }
     finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
   }
   async function locked(work) {
@@ -80,13 +105,18 @@ function activateSelfUpdate(context, namespace) {
       checking = true;
       try {
         log(`检查当前版本 ${installed}`);
-        metadata = lib.verifyMetadata(await lib.requestBuffer(endpoint, 64 * 1024, 15000), TRUST.publicKey, id, state().revision);
+        const minimumRevision = state().revision;
+        const bytes = await lib.requestBuffer(endpoint, 64 * 1024, 15000);
+        metadata = lib.verifyMetadata(bytes, TRUST.publicKey, id, minimumRevision, endpoint.href);
         await locked(() => {
           const current = state();
           lib.assert(metadata.revision >= current.revision, "更新元信息已变化，请重新检查。");
-          if (current.pendingVersion && semver.lte(current.pendingVersion, installed)) delete current.pendingVersion;
-          current.revision = metadata.revision;
-          save(current);
+          const activated = current.pendingVersion && semver.lte(current.pendingVersion, installed);
+          if (needsStateWrite || activated || current.revision !== metadata.revision) {
+            if (activated) delete current.pendingVersion;
+            current.revision = metadata.revision;
+            save(current);
+          }
           status = current.pendingVersion ? "pending" : semver.gt(metadata.version, installed) && semver.satisfies(vscode.version, metadata.engines.vscode) ? "available" : "current";
           if (!installing) {
             available = status === "available" ? metadata : undefined;
@@ -141,6 +171,7 @@ function activateSelfUpdate(context, namespace) {
           fs.writeFileSync(file, bytes, { flag: "wx" });
           const pkg = await lib.readVsix(file);
           lib.assert(pkg.id === id && pkg.manifest.version === metadata.version && pkg.manifest.engines.vscode === metadata.engines.vscode, "安装包身份与元信息不匹配");
+          current.revision = metadata.revision;
           current.pendingVersion = metadata.version;
           save(current);
           try { await vscode.commands.executeCommand("workbench.extensions.installExtension", vscode.Uri.file(file)); }

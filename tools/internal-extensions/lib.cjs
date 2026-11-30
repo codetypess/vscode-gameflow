@@ -84,9 +84,12 @@ function signMetadata(value, privateKey) {
   const signature = crypto.sign(null, Buffer.from(JSON.stringify(payload)), privateKey).toString("base64");
   return JSON.stringify({ ...payload, signature }, null, 2) + "\n";
 }
-function verifyMetadata(bytes, publicKey, expectedId, minimumRevision = 0) {
+function verifyMetadata(bytes, publicKey, expectedId, minimumRevision = 0, source = "metadata.json") {
   assert(bytes.length <= 64 * 1024, "Metadata exceeds size limit");
-  const value = JSON.parse(bytes.toString("utf8"));
+  const content = bytes.toString("utf8");
+  let value;
+  try { value = JSON.parse(content); }
+  catch { throw new Error(`更新元信息不是有效的 JSON（${source}），请检查该地址的响应内容。`); }
   const payload = metadataPayload(value);
   assert(payload.id === expectedId, "Metadata identity mismatch");
   assert(typeof value.signature === "string", "Missing metadata signature");

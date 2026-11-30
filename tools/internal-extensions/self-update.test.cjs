@@ -46,6 +46,7 @@ function boot(t, directory, source, publicKey, options = {}) {
   const prompts = [];
   const installs = [];
   const errors = [];
+  const logs = [];
   const timers = [];
   const commands = new Map();
   const windowState = { focused: options.focused !== false };
@@ -57,7 +58,7 @@ function boot(t, directory, source, publicKey, options = {}) {
     window: {
       state: windowState,
       onDidChangeWindowState: (listener) => { focusListeners.push(listener); return { dispose() { const index = focusListeners.indexOf(listener); if (index >= 0) focusListeners.splice(index, 1); } }; },
-      createOutputChannel: () => ({ appendLine() {}, show() {}, dispose() {} }),
+      createOutputChannel: () => ({ appendLine(line) { logs.push(line); }, show() {}, dispose() {} }),
       showInformationMessage: async (message, ...actions) => {
         if (!actions.includes("安装更新")) return;
         prompts.push(message);
@@ -83,7 +84,7 @@ function boot(t, directory, source, publicKey, options = {}) {
   vm.runInNewContext(fs.readFileSync(file, "utf8"), { module, exports: module.exports, require: (id) => id === "vscode" ? vscode : createRequire(file)(id), __UPDATER_TRUST__: { serverUrl: source, publicKey }, Buffer, URL, process, setTimeout: (handler, delay) => { const timer = { handler, delay }; timers.push(timer); return timer; }, setInterval: (handler, delay) => { const timer = { handler, delay, repeating: true }; timers.push(timer); return timer; }, clearTimeout() {}, clearInterval() {} });
   const api = module.exports.activateSelfUpdate({ extension: { id: "codetypes.probe", packageJSON: { name: "probe", displayName: "测试插件", version: options.version || "1.0.0" } }, globalStorageUri: { fsPath: storage }, extensionUri: { scheme: options.scheme || "file" }, extensionMode: options.mode || 1, subscriptions }, "probe");
   t.after(() => { for (const subscription of subscriptions) subscription.dispose(); });
-  return { api, prompts, installs, errors, control, storage, commands, startup: () => timers.find((timer) => timer.delay === 15000).handler(), polling: timers.find(timer => timer.repeating), focus: async (focused) => { windowState.focused = focused; await Promise.all(focusListeners.map((listener) => listener({ focused }))); } };
+  return { api, prompts, installs, errors, logs, control, storage, commands, startup: () => timers.find((timer) => timer.delay === 15000).handler(), polling: timers.find(timer => timer.repeating), focus: async (focused) => { windowState.focused = focused; await Promise.all(focusListeners.map((listener) => listener({ focused }))); } };
 }
 
 test("per-plugin metadata is readable, signed, identity-scoped and rejects unsafe or replayed releases", () => {
@@ -227,6 +228,109 @@ test("embedded client rejects tampering, bad packages and stale metadata without
     assert.equal(fs.existsSync(path.join(app.storage, "self-update.lock")), false);
   }
   assert.ok(server.requests.every((url) => url.startsWith("/probe/")), "must not fall back to a central catalog or companion extension");
+});
+
+test("startup automatically rebuilds unreadable profile state after metadata verification", async (t) => {
+  const directory = temporary(t);
+  const bytes = Buffer.from("package");
+  const pair = crypto.generateKeyPairSync("ed25519");
+  const control = { bytes };
+  const server = await serve(t, control);
+  for (const [name, damaged] of Object.entries({ zero: Buffer.alloc(15), empty: Buffer.alloc(0), truncated: Buffer.from('{"revision":'), scalar: Buffer.from('null') })) {
+    const profile = path.join(directory, name);
+    const stateFile = path.join(profile, "self-update.json");
+    fs.mkdirSync(profile);
+    fs.writeFileSync(stateFile, damaged);
+    const app = boot(t, directory, server.source, pair.publicKey, { profile: name });
+    assert.ok(app.logs.some(line => line.includes(stateFile)));
+    assert.deepEqual(fs.readFileSync(stateFile), damaged);
+    control.signed = lib.signMetadata(metadata(bytes), crypto.generateKeyPairSync("ed25519").privateKey);
+    assert.match((await app.startup()).errors[0], /signature/i);
+    assert.deepEqual(fs.readFileSync(stateFile), damaged);
+    assert.equal(app.prompts.length, 0);
+    control.signed = lib.signMetadata(metadata(bytes), pair.privateKey);
+    assert.equal((await app.polling.handler()).errors.length, 0);
+    assert.equal(app.api.getState().status, "available");
+    assert.deepEqual(JSON.parse(fs.readFileSync(stateFile)), { revision: 3 });
+    assert.equal(app.installs.length, 0);
+  }
+  assert.ok(server.requests.every(url => url === "/probe/metadata.json"));
+});
+
+test("repair retains readable revision and pending fields and the running host's last known state", async (t) => {
+  const directory = temporary(t);
+  const bytes = Buffer.from("package");
+  const pair = crypto.generateKeyPairSync("ed25519");
+  const control = { bytes, signed: lib.signMetadata(metadata(bytes), pair.privateKey) };
+  const server = await serve(t, control);
+  const app = boot(t, directory, server.source, pair.publicKey, { response: "安装更新" });
+  fs.mkdirSync(app.storage);
+  const stateFile = path.join(app.storage, "self-update.json");
+  fs.writeFileSync(stateFile, '{"revision":5,"pendingVersion":42}');
+  assert.match((await app.api.check()).errors[0], /rollback/i);
+  fs.writeFileSync(stateFile, '{"revision":null,"pendingVersion":"1.1.0"}');
+  control.signed = lib.signMetadata(metadata(bytes, { revision: 5 }), pair.privateKey);
+  assert.equal((await app.api.check()).errors.length, 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(stateFile)), { revision: 5, pendingVersion: "1.1.0" });
+  fs.writeFileSync(stateFile, Buffer.alloc(15));
+  assert.equal((await app.api.check()).errors.length, 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(stateFile)), { revision: 5, pendingVersion: "1.1.0" });
+  assert.equal(app.api.getState().status, "pending");
+  assert.equal(app.prompts.length, 0);
+  assert.equal(app.installs.length, 0);
+});
+
+test("repair respects another window's newer state committed during a metadata request", async (t) => {
+  const directory = temporary(t);
+  const bytes = Buffer.from("package");
+  const pair = crypto.generateKeyPairSync("ed25519");
+  const control = { bytes, signed: lib.signMetadata(metadata(bytes), pair.privateKey) };
+  const server = await serve(t, control);
+  const app = boot(t, directory, server.source, pair.publicKey);
+  fs.mkdirSync(app.storage);
+  const stateFile = path.join(app.storage, "self-update.json");
+  fs.writeFileSync(stateFile, Buffer.alloc(15));
+  const newer = '{"revision":4,"pendingVersion":"1.2.0"}';
+  control.beforeMetadata = () => fs.writeFileSync(stateFile, newer);
+  assert.equal((await app.api.check()).errors.length, 1);
+  assert.equal(fs.readFileSync(stateFile, "utf8"), newer);
+  assert.equal(app.prompts.length, 0);
+});
+
+test("all-zero metadata identifies the endpoint and preserves the profile for the next check", async (t) => {
+  const directory = temporary(t);
+  const bytes = Buffer.from("package");
+  const pair = crypto.generateKeyPairSync("ed25519");
+  const control = { bytes, signed: Buffer.alloc(15) };
+  const server = await serve(t, control);
+  const app = boot(t, directory, server.source, pair.publicKey, { response: "安装更新" });
+  const stateFile = path.join(app.storage, "self-update.json");
+  fs.mkdirSync(app.storage);
+  fs.writeFileSync(stateFile, '{"revision":2}');
+  const result = await app.api.check();
+  assert.equal(result.errors.length, 1);
+  assert.ok(result.errors[0].includes(server.source + "probe/metadata.json"));
+  assert.ok(!result.errors[0].includes("\0"));
+  assert.equal(fs.readFileSync(stateFile, "utf8"), '{"revision":2}');
+  assert.deepEqual(server.requests, ["/probe/metadata.json"]);
+  assert.equal(app.installs.length, 0);
+  control.signed = lib.signMetadata(metadata(bytes, { version: "1.0.0", url: "1.0.0.vsix" }), pair.privateKey);
+  assert.equal((await app.api.check()).errors.length, 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(stateFile)), { revision: 3 });
+});
+
+test("polling the same signed revision preserves the state file on disk", async (t) => {
+  const directory = temporary(t);
+  const bytes = Buffer.from("package");
+  const pair = crypto.generateKeyPairSync("ed25519");
+  const server = await serve(t, { bytes, signed: lib.signMetadata(metadata(bytes), pair.privateKey) });
+  const app = boot(t, directory, server.source, pair.publicKey);
+  await app.startup();
+  const stateFile = path.join(app.storage, "self-update.json");
+  fs.utimesSync(stateFile, 1000000000, 1000000000);
+  const before = fs.statSync(stateFile).mtimeMs;
+  assert.equal((await app.polling.handler()).errors.length, 0);
+  assert.equal(fs.statSync(stateFile).mtimeMs, before);
 });
 
 test("failed native installation clears pending and temporary files so a later explicit retry can succeed", async (t) => {
