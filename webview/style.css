@@ -67,16 +67,35 @@ button svg { flex-shrink: 0; }
 .sync-status { display: flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted-foreground); }
 .canvas-viewport { position: relative; flex: 1; min-height: 0; overflow: clip; background: var(--canvas-bg); touch-action: none; user-select: none; cursor: default; }
 .canvas-viewport:focus { outline: none; }
-.canvas-reference-backdrop { position: absolute; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 45%); }
-.canvas-reference-picker { display: flex; flex-direction: column; width: min(440px, 100%); max-height: min(600px, 100%); overflow: hidden; }
-.canvas-reference-picker-body { display: flex; flex-direction: column; gap: 10px; padding: 12px; min-height: 0; overflow: auto; }
-.canvas-reference-picker-body > input { width: 100%; padding: 7px 9px; border: 1px solid var(--input); border-radius: 3px; background: var(--muted); color: var(--foreground); }
-.canvas-reference-options { display: flex; flex-direction: column; gap: 3px; min-height: 64px; }
-.canvas-reference-options button { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid transparent; border-radius: 3px; text-align: left; background: transparent; color: var(--foreground); }
+.canvas-reference-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; }
+.canvas-reference-picker { position: relative; display: flex; flex-direction: column; max-width: 100%; max-height: 100%; overflow: hidden; container-type: inline-size; }
+.canvas-reference-picker-body { display: grid; flex: 1; grid-template-columns: minmax(0, clamp(245px, 32%, 340px)) minmax(0, 1fr); min-height: 0; }
+.canvas-reference-sidebar { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 12px; overflow: auto; border-right: 1px solid var(--border); --property-label-width: 36px; }
+.canvas-reference-sidebar > * { flex-shrink: 0; }
+.property-field .canvas-reference-source { appearance: auto; text-overflow: ellipsis; white-space: nowrap; }
+.canvas-reference-sidebar > input { width: 100%; padding: 7px 9px; border: 1px solid var(--input); border-radius: 3px; background: var(--muted); color: var(--foreground); }
+.canvas-reference-sidebar > input:focus-visible, .canvas-reference-options button:focus-visible { outline: 1px solid var(--ring); outline-offset: -1px; }
+.canvas-reference-options { display: flex; flex: 1 0 72px; flex-direction: column; gap: 3px; overflow: auto; }
+.canvas-reference-options button { display: flex; flex-shrink: 0; align-items: center; gap: 10px; padding: 9px; border: 1px solid transparent; border-radius: 3px; text-align: left; background: transparent; color: var(--foreground); }
 .canvas-reference-options button:hover:not(:disabled) { background: var(--accent); }
+.canvas-reference-options button[aria-pressed="true"] { background: var(--vscode-list-inactiveSelectionBackground, var(--accent)); color: var(--vscode-list-inactiveSelectionForeground, var(--foreground)); border-color: var(--vscode-focusBorder, var(--ring)); }
 .canvas-reference-options button:disabled { opacity: .45; }
-.canvas-reference-options button > span { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.canvas-reference-options button > svg { flex: none; }
+.canvas-reference-options button > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
 .canvas-reference-options small { color: var(--muted-foreground); }
+.canvas-reference-preview, .canvas-reference-preview-empty { min-width: 0; min-height: 0; background: var(--canvas-bg); }
+.canvas-reference-preview { display: flex; flex-direction: column; }
+.canvas-reference-preview > header { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.canvas-reference-preview > header strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.canvas-reference-preview > header small { color: var(--muted-foreground); white-space: nowrap; }
+.canvas-reference-preview-stage { display: grid; flex: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; padding: clamp(6px, 2cqw, 18px); overflow: hidden; }
+.canvas-reference-preview-frame { position: relative; overflow: hidden; box-shadow: 0 0 0 1px var(--border), 0 4px 12px var(--vscode-widget-shadow, #0005); pointer-events: none; }
+.canvas-reference-preview-surface { position: absolute; inset: 0 auto auto 0; transform-origin: top left; }
+.canvas-reference-preview-empty { display: grid; place-items: center; padding: 8px; color: var(--muted-foreground); }
+@container (max-width: 600px) {
+  .canvas-reference-picker-body { grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); }
+  .canvas-reference-sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
+}
 .canvas-reference-section { display:flex; flex-direction:column; gap:6px; padding-bottom:8px; border-bottom:1px solid var(--border); }
 .canvas-reference-bar { display:flex; align-items:center; gap:5px; min-width:0; height:24px; }
 .canvas-reference-link { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; color:var(--vscode-textLink-foreground,#75beff); text-decoration:underline; text-underline-offset:2px; }

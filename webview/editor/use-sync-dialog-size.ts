@@ -86,7 +86,7 @@ export function useSyncDialogSize(options: Options) {
     resizeEdgeProps: (edge: SyncDialogResizeEdge) => ({
       onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
         event.preventDefault();
-        const bounds = event.currentTarget.closest("dialog")?.getBoundingClientRect();
+        const bounds = event.currentTarget.closest('dialog, [role="dialog"]')?.getBoundingClientRect();
         gesture.current = {
           pointerId: event.pointerId,
           x: event.clientX,

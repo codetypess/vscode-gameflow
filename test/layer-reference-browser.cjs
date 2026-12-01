@@ -40,6 +40,12 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const item = menu.getByRole("menuitem", { name: "引用画布组件…", exact: true });
     const picker = tab.getByRole("dialog", { name: "引用画布组件" });
     const reference = name => picker.getByRole("button", { name });
+    const confirm = reference("引用组件");
+    const preview = picker.getByRole("region", { name: "画布预览" });
+    const dimensions = async () => { const { width, height } = await picker.boundingBox(); return { width, height }; };
+    const sizeKey = "gameflow.canvasReferencePicker.size.v1";
+    const savedSize = () => tab.evaluate(key => JSON.parse(localStorage.getItem(key)), sizeKey);
+    const search = picker.getByRole("textbox", { name: "搜索画布组件" });
     const nodes = id => tab.evaluate(({ key, id }) => JSON.parse(localStorage.getItem(key)).pages.find(page => page.id === id).nodes, { key, id });
 
     await enter("empty001");
@@ -48,14 +54,48 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await item.press("Enter");
     await picker.waitFor();
     assert.equal(await tab.evaluate(() => document.activeElement?.getAttribute("aria-label")), "搜索画布组件");
+    assert.deepEqual(await dimensions(), { width: 960, height: 680 });
+    assert.equal(await picker.locator(".sync-resize-edge").count(), 8);
+    await preview.getByText("目标画板", { exact: true }).waitFor();
+    await reference(/本地组件/).click();
+    await preview.getByText("关联内容", { exact: true }).waitFor();
+    const previewFrame = preview.locator(".canvas-reference-preview-frame");
+    const originalPreview = await previewFrame.boundingBox();
+    assert.ok(Math.abs(originalPreview.width / originalPreview.height - 320 / 240) < 0.01);
+    assert.deepEqual(await nodes("empty001"), [], "selecting a preview creates no reference");
+    assert.equal(await tab.getByRole("button", { name: /^撤销/ }).isDisabled(), true);
+    await search.fill("查无画板");
+    assert.equal(await confirm.isDisabled(), true);
+    await search.fill("");
+    const handle = await picker.locator('.sync-resize-edge[data-edge="se"]').boundingBox();
+    const start = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
+    await tab.mouse.move(start.x, start.y);
+    await tab.mouse.down();
+    await tab.mouse.move(start.x + 30, start.y + 20, { steps: 5 });
+    await tab.mouse.up();
+    const preferred = { width: 1020, height: 720 };
+    assert.deepEqual(await dimensions(), preferred);
+    assert.deepEqual(await savedSize(), preferred);
+    await tab.setViewportSize({ width: 520, height: 640 });
+    await tab.waitForFunction(() => document.querySelector(".canvas-reference-picker").getBoundingClientRect().width === 488);
+    assert.deepEqual(await dimensions(), { width: 488, height: 608 });
+    const sidebarBounds = await picker.locator(".canvas-reference-sidebar").boundingBox();
+    assert.ok((await preview.boundingBox()).y >= sidebarBounds.y + sidebarBounds.height);
+    assert.deepEqual(await savedSize(), preferred);
+    await tab.setViewportSize({ width: 1400, height: 900 });
+    await tab.waitForFunction(() => document.querySelector(".canvas-reference-picker").getBoundingClientRect().width === 1020);
     await tab.keyboard.press("Escape");
     await picker.waitFor({ state: "hidden" });
     assert.equal(await layers.evaluate(element => element === document.activeElement), true);
     assert.deepEqual(await nodes("empty001"), []);
 
+    await tab.reload();
+    await enter("empty001");
     await layers.getByRole("button", { name: /空画板/ }).click({ button: "right" });
     await item.click();
+    assert.deepEqual(await dimensions(), preferred);
     await reference(/本地组件/).click();
+    await confirm.click();
     await layers.getByRole("treeitem", { selected: true }).getByText("本地组件", { exact: true }).waitFor();
     const [instance] = await nodes("empty001");
     assert.deepEqual(instance.prefab, { source: "", documentId: fixture.documentId, pageId: "source01" });
@@ -75,6 +115,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const file = (name, contents) => ({ name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(contents)) });
     await (await cycleUpload).setFiles([file("cyclic.gameflow.json", cyclic), file("current.gameflow.json", fixture)]);
     await reference(/回指组件/).click();
+    await confirm.click();
     await tab.getByRole("status").getByText("检测到循环画布引用。", { exact: true }).waitFor();
     assert.deepEqual(await nodes("empty001"), []);
 
@@ -90,6 +131,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await layer("plain001").click({ button: "right" });
     await item.click();
     await reference(/本地组件/).click();
+    await confirm.click();
     await layers.getByText("本地组件", { exact: true }).waitFor();
     assert.deepEqual((await nodes("target01")).filter(entry => !entry.parentId).map(entry => entry.name), ["容器", "文本", "本地组件", "锁定容器", "列表"]);
 
@@ -97,17 +139,33 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await item.click();
     const upload = tab.waitForEvent("filechooser");
     await reference("引用其他画布…").click();
-    const external = { ...fixture, documentId: "external", pages: [board("external", "外部组件", 0, [], { rootType: "UIBox" })] };
-    await (await upload).setFiles({ name: "external.gameflow.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(external)) });
+    const mark = node("extmark1", "外部内容", "text", { text: "跨文件预览" });
+    const external = { ...fixture, documentId: "external", pages: [board("external", "外部组件", 0, [mark], { rootType: "UIBox" })] };
+    const externalName = "UI战斗伤害排行-战斗数据统计和排行条目长来源名称.gameflow.json";
+    await (await upload).setFiles(file(externalName, external));
     await reference(/外部组件/).click();
+    const source = picker.getByRole("combobox", { name: "画布引用来源" });
+    assert.equal(await source.inputValue(), externalName);
+    assert.equal(await source.getAttribute("title"), externalName);
+    const sourceDisplay = await source.evaluate(element => {
+      const { appearance, font, textOverflow, whiteSpace } = getComputedStyle(element);
+      const context = document.createElement("canvas").getContext("2d");
+      context.font = font;
+      const tooLong = context.measureText(element.selectedOptions[0].text).width > element.clientWidth;
+      return { appearance, textOverflow, whiteSpace, tooLong };
+    });
+    assert.deepEqual(sourceDisplay, { appearance: "auto", textOverflow: "ellipsis", whiteSpace: "nowrap", tooLong: true });
+    await preview.getByText("跨文件预览", { exact: true }).waitFor();
+    await confirm.click();
     await layers.getByRole("treeitem", { selected: true }).getByText("外部组件", { exact: true }).waitFor();
-    const child = (await nodes("target01")).find(entry => entry.prefab?.source === "external.gameflow.json");
+    const child = (await nodes("target01")).find(entry => entry.prefab?.source === externalName);
     assert.equal(child.parentId, "group001");
     assert.equal(child.prefab.pageId, "external");
 
     await tab.getByRole("button", { name: "添加页面或控件", exact: true }).click();
     await tab.getByRole("button", { name: "引用画布组件…", exact: true }).click();
     await reference(/本地组件/).click();
+    await confirm.click();
     await layers.getByRole("treeitem", { selected: true }).getByText("本地组件", { exact: true }).waitFor();
     assert.ok((await nodes("target01")).some(entry => entry.parentId === "group001" && entry.prefab?.pageId === "source01"));
 
@@ -118,7 +176,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await item.waitFor();
     assert.equal(await item.isDisabled(), true);
     assert.deepEqual(errors, []);
-    console.log("PASS layer reference menu placement, focus, local and external insertion, target rules, undo and toolbar");
+    console.log("PASS reference preview, persisted resizing, local and external insertion, focus, cycle checks and undo");
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));

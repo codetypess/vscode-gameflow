@@ -1,11 +1,17 @@
 const assert = require("node:assert/strict");
+const { createServer: createHttpServer } = require("node:http");
 const path = require("node:path");
 const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
 
 (async () => {
   const {createServer} = await import("vite");
-  const server = await createServer({server:{host:"127.0.0.1",port:0},logLevel:"error"});
-  await server.listen();
+  const vite = await createServer({
+    server: { middlewareMode: true, hmr: false },
+    optimizeDeps: { entries: ["index.html"], include: ["react-dom/client"] },
+    logLevel: "error"
+  });
+  const server = createHttpServer(vite.middlewares);
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   let browser;
   try {
     browser = await chromium.launch({channel:process.env.GAMEFLOW_BROWSER_CHANNEL || "msedge",headless:true});
@@ -28,7 +34,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       let n=0;
       window.showDirectoryPicker=async()=> (await navigator.storage.getDirectory()).getDirectoryHandle(["resources","prefabs"][n++],{create:true});
     },doc);
-    await page.goto("http://127.0.0.1:"+server.httpServer.address().port);
+    await page.goto("http://127.0.0.1:"+server.address().port);
     const button = name=>page.getByRole("button",{name,exact:true});
     await page.locator(".page-caption").first().dblclick();
     await page.locator('[data-layer-id="list0001"] .layer-name').click();
@@ -40,6 +46,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.equal(await dialog.count(),0,"单击未绑定的名称区域只聚焦");
     await picker.click();
     await page.getByRole("button",{name:/本地模板/}).click();
+    await dialog.getByRole("region",{name:"画布预览"}).getByText("本地物品",{exact:true}).waitFor();
+    await dialog.getByRole("button",{name:"使用此渲染项",exact:true}).click();
     const cells = page.locator(".page-surface [data-cell-index]");
     await cells.nth(3).waitFor();
     assert.equal(await cells.count(),4);
@@ -105,6 +113,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await button("引用其他画布…").click();
     await (await upload).setFiles({name:"items.gameflow.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(external))});
     await page.getByRole("button",{name:/外部模板/}).click();
+    await dialog.getByRole("button",{name:"使用此渲染项",exact:true}).click();
     await cells.nth(4).waitFor();
     assert.equal(await cells.count(),5);
     assert.equal(await cellName.innerText(),"外部模板");
@@ -115,6 +124,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await picker.press("Enter");
     await page.getByLabel("画布引用来源").selectOption("items.gameflow.json");
     await page.getByRole("button",{name:/外部模板/}).click();
+    await dialog.getByRole("button",{name:"使用此渲染项",exact:true}).click();
     await cells.nth(4).waitFor();
     await page.getByRole("combobox",{name:"滚动方向"}).selectOption("1");
     await page.waitForFunction(()=>document.querySelectorAll(".page-surface [data-cell-index]").length===2);
@@ -225,6 +235,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.deepEqual(errors,[]);
     console.log("Passed local and imported CellPrefab selection, viewport fill, horizontal layout, UUID reference export, independent disk preview and Laya runtime binding");
   } finally {
-    await browser?.close(); await server.close();
+    await browser?.close();
+    await new Promise(resolve => server.close(resolve));
+    await vite.close();
   }
 })().catch(error=>{console.error(error);process.exitCode=1;});

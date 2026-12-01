@@ -1204,6 +1204,7 @@ export function App() {
         </div><footer><Button variant="outline" onClick={()=>setApplyReview(null)}>取消</Button><Button disabled={pending} onClick={()=>{applyCanvas(applyReview.request,applyReview.expected);setApplyReview(null);}}>应用这些属性</Button></footer>
       </section></div> : null}
       {canvasDocument && pickerSource !== null ? <CanvasReferencePicker cellsOnly={!!cellPicker} replacedChildren={cellPicker && page ? descendants(page,cellPicker.nodeId).size-1 : 0} document={canvasDocument} sources={sources} source={pickerSource} currentPageId={editingId ?? undefined} onSource={setPickerSource} onPick={insertReference}
+        designSize={designSize} pageAssets={livePageAssets}
         onClear={cellPicker && page?.id === cellPicker.pageId && selectedNode?.id === cellPicker.nodeId && selectedNode.cellPrefab && !inheritedFlag(page,selectedNode,"locked") ? () => {
           patchNode(selectedNode.id,{cellPrefab:undefined}); closeReferencePicker();
         } : undefined}
