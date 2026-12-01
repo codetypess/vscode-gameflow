@@ -321,6 +321,8 @@ test("canvas prefab instances export as UUID references instead of expanded sour
   assert.equal(review.originals.get("instance")?._$prefab,uuid);
   const expanded=composeCanvasPage(document,current,sources).page;
   const old=await planPrefabExport(document,expanded,missing,()=>uuid);
+  const oldInstance=(old.batch.prefab._$child as Record<string,unknown>[]).find(record=>record._$id==="instance")!;
+  oldInstance._$var=true;
   const conversion=inspectPrefab(document,current,target.name,old.batch.prefab,undefined,planned.refs);
   const expandedChild=conversion.comparison.psd.find(node=>node.parent==="instance")!;
   assert.equal(conversion.comparison.changes.length,1);
@@ -337,6 +339,7 @@ test("canvas prefab instances export as UUID references instead of expanded sour
   const merged=mergePrefab(conversion,decisions,planned.plan.batch);
   const converted=(merged.batch.prefab._$child as Record<string,unknown>[]).find(record=>record._$id==="instance")!;
   assert.equal(converted._$prefab,uuid);
+  assert.equal(converted._$var,true);
   assert.equal(converted._$type,undefined);
   assert.equal(converted._$child,undefined);
   const repeated=inspectPrefab(document,merged.page,target.name,merged.batch.prefab,undefined,planned.refs);
@@ -362,18 +365,19 @@ function prefabOverrideFixture() {
   const ref={source:"",documentId:document.documentId,pageId:template.id};
   const target=(nodeId:string)=>({path:[{kind:"node" as const,documentId:document.documentId,pageId:template.id,nodeId}]});
   owner.prefab=ref;
-  owner.instanceEdits={overrides:[{target:target(playerLabel.id),set:{text:"我"},unset:[]},{target:target(highlight.id),set:{hidden:false},unset:[]}],additions:[]};
+  owner.instanceEdits={overrides:[{target:target(playerLabel.id),set:{text:"我"},unset:[]},{target:target(highlight.id),set:{hidden:false,variableName:"meHighlight"},unset:[]}],additions:[]};
   const cellRow=makeNode("container","cellrow1",0,0);
+  cellRow.variableName="rankCell";
   cellRow.prefab=ref;
-  cellRow.instanceEdits={overrides:[{target:target(playerLabel.id),set:{text:""},unset:[]}],additions:[]};
+  cellRow.instanceEdits={overrides:[{target:target(playerLabel.id),set:{text:""},unset:[]},{target:target(avatar.id),set:{},unset:["variableName"]}],additions:[]};
   const cell:GameFlowPage={...page([cellRow]),id:"listcell",name:"滚动列表项",exportName:"UIRankListCell",rootType:"UIBox"};
   list.cellPrefab={source:"",documentId:document.documentId,pageId:cell.id};
   document.pages.push(template,cell);
   return {document,screen,template,avatar,owner};
 }
 
-test("prefab export preserves instance text and visibility in Laya override records",async()=>{
-  const {document,screen}=prefabOverrideFixture();
+test("prefab export preserves instance fields and leaves variable flags to Laya",async()=>{
+  const {document,screen,avatar}=prefabOverrideFixture();
   const resources=memoryDirectory(), files=memoryDirectory(), target={directory:"ui",name:prefabFileName(screen)};
   const planned=await planListPrefabExport(document,screen,{},()=>missing,t=>readPrefabSnapshot(files.io,t,hash),target);
   await exportPrefabToDirectories(resources.io,files.io,planned.plan.batch,codec);
@@ -383,18 +387,29 @@ test("prefab export preserves instance text and visibility in Laya override reco
   const label=row._$child.find((child:{name:string})=>child.name==="playerLabel");
   const override=(instance:typeof me,id:string)=>instance._$child.find((child:{_$override:string})=>child._$override===id);
   assert.equal(label.text,"浮光");
+  assert.equal(Object.hasOwn(label,"_$var"),false);
   assert.equal(me._$prefab,read("UIRankRow.lh.meta").uuid);
   assert.deepEqual(override(me,label._$id),{_$override:label._$id,text:"我"});
-  assert.ok(me._$child.some((child:{visible?:boolean})=>child.visible===true));
+  assert.deepEqual(override(me,"rankback"),{_$override:"rankback",visible:true,name:"meHighlight"});
   const empty=read("UIRankListCell.lh")._$child[0];
   assert.equal(empty._$prefab,me._$prefab);
+  assert.equal(empty.name,"rankCell");
+  assert.equal(Object.hasOwn(empty,"_$var"),false);
   assert.equal(override(empty,label._$id).text,"");
+  assert.deepEqual(override(empty,avatar.id),{_$override:avatar.id,name:avatar.name});
 
   // A later export to the same file must patch just the owned fields, including on revert.
   const owner=screen.nodes.find(n=>n.id===me._$id)!;
   const path=prefabTarget(target);
-  screen.prefabSync=initialPrefabBase(document,screen,path,planned.plan.overrides);
+  const legacyOverrides = new Map(planned.plan.overrides);
+  legacyOverrides.set(owner.id, [
+    ...legacyOverrides.get(owner.id)!.map(item=>item.path[0]===label._$id ? {...item,fields:{...item.fields,_$var:true}} : item),
+    {path:[avatar.id],fields:{_$var:true}}
+  ]);
+  screen.prefabSync=initialPrefabBase(document,screen,path,legacyOverrides);
   override(me,label._$id).runtimeOnly="preserve";
+  override(me,label._$id)._$var=false;
+  me._$child.push({_$override:avatar.id,_$var:true});
   const patch=owner.instanceEdits!.overrides.find(o=>o.target.path.at(-1)?.nodeId===label._$id)!;
   patch.set.text="新的名字";
   let disk=main;
@@ -409,7 +424,8 @@ test("prefab export preserves instance text and visibility in Laya override reco
     const applied=mergePrefab(review,{[change.key]:"proto"},plan.batch);
     disk=applied.batch.prefab;
     const record=disk._$child.find((n:typeof me)=>n._$id===me._$id);
-    assert.deepEqual(override(record,label._$id),{_$override:label._$id,runtimeOnly:"preserve",...(text===undefined ? {} : {text})});
+    assert.deepEqual(override(record,label._$id),{_$override:label._$id,runtimeOnly:"preserve",_$var:false,...(text===undefined ? {} : {text})});
+    assert.deepEqual(override(record,avatar.id),{_$override:avatar.id,_$var:true});
     screen.prefabSync=applied.page.prefabSync;
     assert(!inspectPrefab(document,screen,path,disk,undefined,refs,"review",plan).comparison.changes.some(ch=>ch.property==="instanceOverrides"));
   }
@@ -461,6 +477,7 @@ test("component definitions promote their owned UIBox to the Prefab root",async(
   const editedNative=structuredClone(native);
   editedNative.width=360;
   editedNative.gap=17;
+  editedNative._$var=true;
   const rootReview=inspectPrefab(document,component,plan.batch.name,editedNative);
   const pullRoot=mergePrefab(rootReview,Object.fromEntries(rootReview.comparison.changes.map(change=>[change.key,"psd" as const])),plan.batch);
   const pulledRoot=pullRoot.page.nodes.find(node=>node.id===root.id)!;
@@ -471,10 +488,13 @@ test("component definitions promote their owned UIBox to the Prefab root",async(
   const pushRoot=mergePrefab(rootReview,Object.fromEntries(rootReview.comparison.changes.map(change=>[change.key,"proto" as const])),plan.batch);
   assert.equal(pushRoot.batch.prefab.width,320);
   assert.equal(pushRoot.batch.prefab.gap,9);
+  assert.equal(pushRoot.batch.prefab._$var,true);
   assert.deepEqual(inspectPrefab(document,pushRoot.page,plan.batch.name,pushRoot.batch.prefab).comparison.changes,[]);
 
   const legacyPage={...component,componentRootId:undefined};
   const legacy=(await planPrefabExport(document,legacyPage,missing)).batch.prefab;
+  legacy._$var=false;
+  (legacy._$child as Record<string,unknown>[])[0]._$var=true;
   const migration=inspectPrefab(document,component,plan.batch.name,legacy);
   assert.deepEqual(migration.comparison.changes,[{
     id:root.id,key:root.id+"/component-root",field:"exist",kind:"edit",members:[root.id,label.id],
@@ -483,6 +503,7 @@ test("component definitions promote their owned UIBox to the Prefab root",async(
   const skipped=mergePrefab(migration,{[root.id+"/component-root"]:"skip"},plan.batch);
   assert.equal((skipped.batch.prefab._$child as Record<string,unknown>[])[0]._$id,root.id);
   const promoted=mergePrefab(migration,{[root.id+"/component-root"]:"proto"},plan.batch);
+  assert.equal(promoted.batch.prefab._$var,false);
   assert.deepEqual((promoted.batch.prefab._$child as Record<string,unknown>[]).map(child=>child._$id),[label.id]);
   assert.deepEqual(inspectPrefab(document,promoted.page,plan.batch.name,promoted.batch.prefab).comparison.changes,[]);
 });
@@ -537,39 +558,74 @@ test("prefab sync records independently agreed values once across save and reope
   const reopened={...merged.page,prefabSync:{nodes,...identity}};
   assert.equal(mergePrefab(inspectPrefab(document,reopened,file,batch.prefab),{},batch).baseChanged,false);
 });
-test("prefab sync diffs and merges every round-trippable inspector property in both directions",async()=>{
-  const label={...makeNode("text","caption1",20,30),text:"登录",layout:{},widget:{leading:0}};
+test("prefab sync diffs and merges round-trippable inspector properties in both directions",async()=>{
+  const label={...makeNode("text","caption1",20,30),variableName:"captionProto",text:"登录",layout:{},widget:{leading:0}};
   const initial={...page([label]),layout:{layoutUnit:"absolute" as const}};
   const document=doc(initial),file="登录.lh",first=await planPrefabExport(document,initial,missing);
   const root=structuredClone(first.batch.prefab),native=(root._$child as Record<string,unknown>[])[0];
-  native.fontSize=33;native.rotation=15;native.left=12;native.leading=3;native.name="captionLaya";native._$var=true;native.visible=false;
+  native.fontSize=33;native.rotation=15;native.left=12;native.leading=3;native._$var=true;native.visible=false;
   root.width=420;root.height=620;root.left=10;
   const synced={...initial,prefabSync:initialPrefabBase(document,initial,file)};
   const review=inspectPrefab(document,synced,file,root);
   assert.deepEqual(new Set(review.comparison.changes.map(change=>change.key)),new Set([
     "page/property/page.width","page/property/page.height","page/property/layout.left",
     "caption1/property/style.fontSize","caption1/property/transform.rotation","caption1/property/layout.left",
-    "caption1/property/widget.leading","caption1/property/variableName","caption1/property/hidden"
+    "caption1/property/widget.leading","caption1/property/hidden"
   ]));
   const pull=Object.fromEntries(review.comparison.changes.map(change=>[change.key,"psd"] as const));
   const imported=mergePrefab(review,pull,first.batch);
   const importedLabel=imported.page.nodes[0];
   assert.equal(imported.page.frame.width,420);assert.equal(imported.page.frame.height,620);assert.equal(imported.page.layout?.left,10);
   assert.equal(importedLabel.style?.fontSize,33);assert.equal(importedLabel.transform?.rotation,15);assert.equal(importedLabel.layout?.left,12);
-  assert.equal(importedLabel.widget?.leading,3);assert.equal(importedLabel.variableName,"captionLaya");assert.equal(importedLabel.hidden,true);
+  assert.equal(importedLabel.widget?.leading,3);assert.equal(importedLabel.variableName,"captionProto");assert.equal(importedLabel.hidden,true);
   assert.deepEqual(inspectPrefab(document,imported.page,file,imported.batch.prefab).comparison.changes,[]);
 
   const changed={...imported.page,frame:{...imported.page.frame,width:430},nodes:imported.page.nodes.map(node=>node.id==="caption1"?{
-    ...node,style:{...node.style,fontSize:44},transform:{...node.transform,rotation:25},layout:{...node.layout,left:20},widget:{...node.widget,leading:5},variableName:"captionProto",hidden:false
+    ...node,style:{...node.style,fontSize:44},transform:{...node.transform,rotation:25},layout:{...node.layout,left:20},widget:{...node.widget,leading:5},hidden:false
   }:node)};
   const nextPlan=await planPrefabExport(document,changed,missing),pushReview=inspectPrefab(document,changed,file,imported.batch.prefab);
-  const expected=["page/property/page.width","caption1/property/style.fontSize","caption1/property/transform.rotation","caption1/property/layout.left","caption1/property/widget.leading","caption1/property/variableName","caption1/property/hidden"];
+  const expected=["page/property/page.width","caption1/property/style.fontSize","caption1/property/transform.rotation","caption1/property/layout.left","caption1/property/widget.leading","caption1/property/hidden"];
   assert.deepEqual(new Set(pushReview.comparison.changes.map(change=>change.key)),new Set(expected));
   const push=Object.fromEntries(pushReview.comparison.changes.map(change=>[change.key,"proto"] as const));
   const exported=mergePrefab(pushReview,push,nextPlan.batch),output=(exported.batch.prefab._$child as Record<string,unknown>[])[0];
   assert.equal(exported.batch.prefab.width,430);assert.equal(output.fontSize,44);assert.equal(output.rotation,25);assert.equal(output.left,20);assert.equal(output.leading,5);
   assert.equal(output.name,"captionProto");assert.equal(output._$var,true);assert.equal(output.visible,true);
   assert.deepEqual(inspectPrefab(document,exported.page,file,exported.batch.prefab).comparison.changes,[]);
+});
+test("prefab sync ignores Laya variable flags and keeps their presence when writing other fields",async()=>{
+  const label={...makeNode("text","caption1",0,0),variableName:"captionProto"};
+  const initial=page([label]), document=doc(initial);
+  const {batch}=await planPrefabExport(document,initial,missing);
+  const native=(batch.prefab._$child as Record<string,unknown>[])[0];
+  assert.equal(native.name,"captionProto");
+  assert.equal(Object.hasOwn(native,"_$var"),false);
+  const base=initialPrefabBase(document,initial,batch.name);
+  const entry=base.nodes.find(node=>node.id===label.id)!;
+  entry.properties={...entry.properties,variableName:label.variableName};
+  entry.undecided=["property:variableName"];
+  const synced={...initial,prefabSync:base};
+  for (const flag of [undefined,true,false]) {
+    const disk={...native,...(flag===undefined?{}:{_$var:flag})};
+    const root={...batch.prefab,_$child:[disk]};
+    assert.deepEqual(inspectPrefab(document,synced,batch.name,root).comparison.changes,[]);
+    const edited={...synced,nodes:[{...label,text:"已更新",variableName:"editedLocally"}]};
+    const review=inspectPrefab(document,edited,batch.name,root);
+    assert.deepEqual(review.comparison.changes.map(change=>change.key),["caption1/text"]);
+    const merged=mergePrefab(review,{"caption1/text":"proto"},batch);
+    const output=(merged.batch.prefab._$child as Record<string,unknown>[])[0];
+    assert.equal(output.text,"已更新");
+    assert.equal(Object.hasOwn(output,"_$var"),flag!==undefined);
+    assert.equal(output._$var,flag);
+    assert.equal(merged.page.nodes[0].variableName,"editedLocally");
+    const baseline=merged.page.prefabSync.nodes.find(node=>node.id===label.id)!;
+    assert.equal(baseline.properties?.variableName,undefined);
+    assert.ok(!baseline.undecided?.includes("property:variableName"));
+  }
+  const added={...native,_$id:"caption2",name:"captionLaya",_$var:true};
+  const incoming=inspectPrefab(document,synced,batch.name,{...batch.prefab,_$child:[native,added]});
+  const imported=mergePrefab(incoming,{"caption2/exist":"psd"},batch);
+  assert.equal(imported.page.nodes[1].name,"captionLaya");
+  assert.equal(imported.page.nodes[1].variableName,undefined);
 });
 test("prefab sync uses Laya wordWrap default while export preserves the prototype default",async()=>{
   const explicit={...makeNode("text","caption1",0,0),widget:{wordWrap:false}};

@@ -6,18 +6,17 @@ import { COMPONENTS, COMPONENT_TYPES, pageRootType } from "./ui-components";
 import { applyPrototypeTree, compareTrees, coordinatedBase, frameFields, plannedTrees, prototypeTree, syncSubtree, type Decision, type SyncNode } from "./page-sync";
 import { nodeSlots, type PrefabExportBatch, type PrefabMetadataReview, referencedCellUuids, resourceUrl } from "./prefab-export";
 import { applyNodeProperty, applyNodeRecordProperty, applyPageProperty, applyRootRecordProperty, prefabPropertyNames, prototypeNodeProperties, prototypePageProperties, recordNodeProperties, recordPageProperties, sameSyncProperty } from "./prefab-sync-properties";
-import { variableNameError } from "./node-variable";
 import { isSliceResourcePath } from "./slice-resources";
 import { builtinPath, BUILTIN_SOURCE } from "./builtin-image";
 import { excludedPrefabNodeIds, prefabExportPage } from "./prefab-node-export";
-import { mapOverrideBindings, readPrefabOverrides, writePrefabOverrides, type PrefabOverrides } from "./prefab-overrides";
+import { mapOverrideBindings, readPrefabOverrides, withoutLegacyVariableOverrides, writePrefabOverrides, type PrefabOverrides } from "./prefab-overrides";
 
 type RecordNode = Record<string,unknown>;
 export type PrefabBase = NonNullable<GameFlowPage["prefabSync"]>;
 export const prefabTarget = (target:{name:string;directory?:string}) => [target.directory,target.name].filter(Boolean).join("/");
 const record = (o:unknown):o is RecordNode => !!o && typeof o==="object" && !Array.isArray(o);
 const referenceManagedFields=new Set([
-  "_$id","_$type","_$prefab","_$child","_$var","name","scriptPath","visible","alpha",...frameFields,
+  "_$id","_$type","_$prefab","_$child","name","scriptPath","visible","alpha",...frameFields,
   "left","right","top","bottom","centerX","centerY","layoutUnit","widthMode","heightMode","crossAxisMode","positionOffsetX","positionOffsetY",
   "paddingLeft","paddingRight","paddingTop","paddingBottom","gap","gapX","gapY","align","valign","direction","wrapCount","clipContent","scrollX","scrollY",
   "anchorX","anchorY","scaleX","scaleY","skewX","skewY","rotation"
@@ -48,6 +47,16 @@ export function initialPrefabBase(document:GameFlowDocument,page:GameFlowPage,ta
   return {version:1,documentId:document.documentId,pageId:page.id,target,nodes:prototypeNodes(prefabExportPage(page),overrides).map(n=>({...n,layer:n.id}))};
 }
 
+function withoutLegacyVariableProperties(node: SyncNode): SyncNode {
+  const properties = node.properties && {...node.properties};
+  if (properties) {
+    delete properties.variableName;
+    if (properties.instanceOverrides) properties.instanceOverrides = withoutLegacyVariableOverrides(properties.instanceOverrides as PrefabOverrides);
+  }
+  const undecided = node.undecided?.filter(field => field !== "property:variableName");
+  return {...node,properties,undecided:undecided?.length ? undecided : undefined};
+}
+
 function baseSignature(base:PrefabBase | undefined) {
   return JSON.stringify(base, (_key, value:unknown) => {
     if (!record(value)) return value;
@@ -66,7 +75,8 @@ export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target
   const saved=page.prefabSync;
   const excluded = excludedPrefabNodeIds(page);
   const exportPage = prefabExportPage(page, excluded);
-  const savedBase=saved?.documentId===document.documentId && saved.pageId===page.id && saved.target===target ? {...saved,psdId:target} : undefined;
+  const savedBase=saved?.documentId===document.documentId && saved.pageId===page.id && saved.target===target
+    ? {...saved,psdId:target,nodes:saved.nodes.map(withoutLegacyVariableProperties)} : undefined;
   const known=new Map(savedBase?.nodes.map(n=>[n.layer??n.id,n]));
   const excludedRecords = new Set<RecordNode>();
   const excludedNativeIds = new Set<string>();
@@ -106,14 +116,13 @@ export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target
       const defaults=makeNode(nodeType,id,0,0).frame, local={...defaults,x:0,y:0};
       for (const key of frameFields) if (typeof child[key]==="number" && Number.isFinite(child[key])) local[key]=child[key];
       const frame={...local,x:origin.x+local.x,y:origin.y+local.y};
-      const variable=typeof child.name==="string" && child._$var===true && !variableNameError(child.name)?child.name:undefined;
-      const name=child._$var || existing?.variable ? existing?.name??previous?.name??String(child.name??child._$type) : String(child.name??child._$type);
+      const name=existing?.variable ? existing.name : String(child.name??child._$type);
       const simple=free(child) && !["UIHBox","UIVBox","UIGrid","UIList"].includes(String(parentRecord._$type)) && local.width>0 && local.height>0;
       frame.width=Math.max(1,frame.width);frame.height=Math.max(1,frame.height);
       const bounds:Partial<Frame>=simple?{x:local.x,y:local.y}:{};
       if(simple && typeof child.width==="number") bounds.width=local.width;
       if(simple && typeof child.height==="number") bounds.height=local.height;
-      tree.push({id,type:nodeType,name,parent,frame,text:(nodeType==="text" || nodeType==="input") && typeof child.text==="string"?child.text:"",variable,layer:external,...bounds});
+      tree.push({id,type:nodeType,name,parent,frame,text:(nodeType==="text" || nodeType==="input") && typeof child.text==="string"?child.text:"",layer:external,...bounds});
       if (!reference) read(child,id,frame);
     }
   }
@@ -137,14 +146,11 @@ export function inspectPrefab(document:GameFlowDocument,page:GameFlowPage,target
       const patches=readPrefabOverrides(original,images.overrides.get(node.id) ?? [],previous ?? []);
       node.properties.instanceOverrides=mapOverrideBindings(patches,String(original._$id),node.id,url=>images.skins?.[url] ? resourceUrl(images.skins[url]) : url);
     }
-    if(flattenedComponentRoot && node.id===componentRoot?.id) node.properties.variableName=componentRoot.variableName??"";
     const cell = node.properties.cellPrefab;
     if (cell && typeof cell === "object" && "uuid" in cell && typeof cell.uuid === "string") {
       const reference = cellReferences.get(cell.uuid);
       if (reference) node.properties.cellPrefab = {source:reference.source,documentId:reference.documentId,pageId:reference.pageId};
     }
-    const variable=node.properties.variableName;
-    node.variable=typeof variable==="string"&&variable?variable:undefined;
   }
   const base = savedBase && { ...savedBase, nodes: savedBase.nodes.filter(node => !excluded.has(node.id) && !excludedNativeIds.has(node.layer ?? node.id)) };
   const comparison=compareTrees(proto,tree,base,true,mode!=="review");
@@ -347,7 +353,7 @@ export function mergePrefab(review:PrefabReview,decisions:Record<string,Decision
       if (generated && source._$prefab && !generated._$prefab) {node={...source,...generated};delete node._$prefab;}
       else node={...source};
       const before=current.get(n.id)!;
-      if(before.name!==n.name && !node._$var) node.name=n.name;
+      if(before.name!==n.name) node.name=n.name;
       if(before.text!==n.text) node.text=n.text;
       for(const f of frameFields) if(n[f]!==undefined && before[f]!==n[f]) node[f]=n[f];
       for(const [path,value] of Object.entries(n.properties??{})) if(!sameSyncProperty(before.properties?.[path],value)) {
@@ -357,7 +363,7 @@ export function mergePrefab(review:PrefabReview,decisions:Record<string,Decision
           const binding = exported.get(n.id)?.cellPrefab;
           if (binding) node.cellPrefab = binding;
           else delete node.cellPrefab;
-        } else applyNodeRecordProperty(node,n.type,n.name,path,value,externalId);
+        } else applyNodeRecordProperty(node,n.type,path,value,externalId);
       }
       for(const key of ["skin","normalSkin","selectedSkin","disabledSkin"]) {
         const planned=generated?.[key];
@@ -427,9 +433,10 @@ export function mergePrefab(review:PrefabReview,decisions:Record<string,Decision
     const outerExtras=review.componentRoot.flattened ? [] : children(review.root).filter(child=>child!==originals.get(review.componentRoot!.id) &&
       (mode === "pull" || !review.excludedRecords.has(child)));
     const builtChildren=children(built);
-    prefab={...Object.fromEntries(Object.entries(review.root).filter(([key])=>!referenceManagedFields.has(key))),...built,
+    const {_$var: _componentVariableFlag, ...promotedFields} = built;
+    prefab={...Object.fromEntries(Object.entries(review.root).filter(([key])=>!referenceManagedFields.has(key))),...promotedFields,
       "_$ver":generated._$ver??review.root._$ver,"_$id":page.id,"_$type":pageRootType(page),name:review.root.name,scriptPath:generated.scriptPath??review.root.scriptPath};
-    delete prefab.x;delete prefab.y;delete prefab._$var;
+    delete prefab.x;delete prefab.y;
     if(builtChildren.length || outerExtras.length || built._$child!==undefined) prefab._$child=[...builtChildren,...outerExtras];
     else delete prefab._$child;
   } else {

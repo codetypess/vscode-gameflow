@@ -16,6 +16,13 @@ function ordered(patches:PrefabOverrides):PrefabOverrides {
   return sorted.sort((a,b)=>JSON.stringify(a.path).localeCompare(JSON.stringify(b.path),"en"));
 }
 
+export function withoutLegacyVariableOverrides(patches: PrefabOverrides): PrefabOverrides {
+  return patches.flatMap(({path, fields}) => {
+    const {_$var: _variableFlag, ...managedFields} = fields;
+    return Object.keys(managedFields).length ? [{path, fields: managedFields}] : [];
+  });
+}
+
 const imageFields = new Set(["skin","normalSkin","selectedSkin","disabledSkin"]);
 export function mapOverrideBindings(patches:PrefabOverrides, fromOwner:string, toOwner:string, image:(url:string)=>string):PrefabOverrides {
   function bind(value:SyncPropertyValue):SyncPropertyValue {
@@ -67,7 +74,7 @@ export async function collectPrefabOverrides(document: GameFlowDocument, page: G
       const fields: SyncProperties = {};
       for (const path of paths) {
         if (path === "text") fields.text = node.text ?? "";
-        else if (path === "name") fields.name = node.variableName ?? node.name;
+        else if (path === "name" || path === "variableName") fields.name = node.variableName ?? node.name;
         else if (path.startsWith("frame.")) {
           const key = path.slice(6) as keyof GameFlowNode["frame"];
           fields[key] = node.frame[key];
@@ -81,10 +88,8 @@ export async function collectPrefabOverrides(document: GameFlowDocument, page: G
         } else if (path === "widget.skinNodeId") fields.skin = await controlRef(node.widget?.skinNodeId);
         else if (path === "widget.textLabelNodeId") fields.textLabel = await controlRef(node.widget?.textLabelNodeId);
         else if (path === "widget.optionNodeIds") fields.options = await Promise.all((node.widget?.optionNodeIds ?? []).map(controlRef));
-        else if (Object.hasOwn(properties, path)) {
-          applyNodeRecordProperty(fields, node.type, node.name, path, properties[path], id => id);
-          if (path === "variableName" && !node.variableName) fields._$var = false;
-        } else {
+        else if (Object.hasOwn(properties, path)) applyNodeRecordProperty(fields, node.type, path, properties[path], id => id);
+        else {
           throw new Error(instance.name + " / " + node.name + " 的属性暂不支持 Prefab 覆盖：" + path);
         }
       }

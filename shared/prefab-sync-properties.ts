@@ -20,7 +20,7 @@ export const prefabPropertyNames: Record<string,string> = {
   skin:"图片",normalSkin:"普通图片",selectedSkin:"选中图片",disabledSkin:"禁用图片",
   "page.width":"页面宽度","page.height":"页面高度","page.exportName":"导出名称",
   cellPrefab:"渲染项","layout.scrollType":"滚动方向",
-  variableName:"变量",hidden:"隐藏",
+  hidden:"隐藏",
   "transform.anchorX":"锚点 X","transform.anchorY":"锚点 Y","transform.scaleX":"缩放 X","transform.scaleY":"缩放 Y",
   "transform.skewX":"倾斜 X","transform.skewY":"倾斜 Y","transform.rotation":"旋转角度",
   "style.opacity":"不透明度","style.fontSize":"字号","style.color":"文字颜色","style.fontWeight":"字重",
@@ -96,7 +96,7 @@ export function recordPageProperties(page:GameFlowPage,root:RecordNode):SyncProp
 }
 
 export function prototypeNodeProperties(node:GameFlowNode):SyncProperties {
-  const properties:SyncProperties={variableName:node.variableName??"",hidden:node.hidden??false};
+  const properties:SyncProperties={hidden:node.hidden??false};
   for(const key of TRANSFORM_KEYS) put(properties,"transform."+key,(node.transform?.[key]??TRANSFORM_DEFAULTS[key]) as number);
   put(properties,"style.opacity",node.style?.opacity??1);
   if(node.type==="text" || node.type==="input") {
@@ -122,7 +122,6 @@ function enumValue(value:unknown,values:readonly string[],fallback:SyncPropertyV
 }
 export function recordNodeProperties(type:NodeType,source:RecordNode,resolveRef:ResolveRef):SyncProperties {
   const properties:SyncProperties={
-    variableName:source._$var===true&&typeof source.name==="string"?source.name:"",
     hidden:source.visible===false
   };
   for(const key of TRANSFORM_KEYS) put(properties,"transform."+key,typeof source[key]==="number"&&Number.isFinite(source[key])?source[key] as number:TRANSFORM_DEFAULTS[key]);
@@ -174,7 +173,6 @@ export function applyPageProperty(page:GameFlowPage,path:string,value:SyncProper
 
 export function applyNodeProperty(node:GameFlowNode,path:string,value:SyncPropertyValue):GameFlowNode {
   if(path==="cellPrefab") return {...node,cellPrefab:value ? value as GameFlowNode["cellPrefab"] : undefined};
-  if(path==="variableName") return {...node,variableName:value?String(value):undefined};
   if(path==="hidden") return {...node,hidden:Boolean(value)};
   const dot=path.indexOf("."),group=path.slice(0,dot),key=path.slice(dot+1);
   if(group==="transform") return {...node,transform:{...node.transform,[key]:value}};
@@ -190,11 +188,7 @@ export function applyRootRecordProperty(root:RecordNode,path:string,value:SyncPr
   else if(path.startsWith("layout.")) root[path.slice(7)]=value;
 }
 
-export function applyNodeRecordProperty(node:RecordNode,type:NodeType,name:string,path:string,value:SyncPropertyValue,externalId:(id:string)=>string) {
-  if(path==="variableName") {
-    if(value) {node.name=value;node._$var=true;} else {delete node._$var;node.name=name;}
-    return;
-  }
+export function applyNodeRecordProperty(node:RecordNode,type:NodeType,path:string,value:SyncPropertyValue,externalId:(id:string)=>string) {
   if(path==="hidden") {node.visible=!value;return;}
   const dot=path.indexOf("."),group=path.slice(0,dot),key=path.slice(dot+1);
   if(group==="transform" || group==="layout") {node[key]=cloneValue(value);return;}

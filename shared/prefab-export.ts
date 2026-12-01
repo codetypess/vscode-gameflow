@@ -165,7 +165,6 @@ export async function planPrefabExport(document: GameFlowDocument, page: GameFlo
       ? {"_$id":node.id,"_$prefab":reference,name:node.variableName ?? node.name,...node.frame,...referenceLayout,...node.transform}
       : {"_$id":node.id,"_$type":type,name:node.variableName ?? node.name,scriptPath:scriptPath(type),...node.frame,...node.layout,...node.transform};
     if (reference) {
-      if (node.variableName) record._$var = true;
       if (node.hidden) record.visible = false;
       if (style.opacity!==undefined) record.alpha = style.opacity;
       const patches = overrides.get(node.id);
@@ -180,7 +179,6 @@ export async function planPrefabExport(document: GameFlowDocument, page: GameFlo
         record.cellPrefab = { "_$uuid": uuid, "_$type": "Prefab" };
       }
     }
-    if (node.variableName) record._$var=true;
     if (node.hidden) record.visible=false;
     if (style.opacity!==undefined) record.alpha=style.opacity;
     if (node.type === "image") {
@@ -218,7 +216,7 @@ export async function planPrefabExport(document: GameFlowDocument, page: GameFlo
   if(componentRoot) {
     const promoted=nodeRecord(componentRoot);
     const {_$child,...fields}=promoted;
-    delete fields._$id;delete fields._$type;delete fields.name;delete fields.scriptPath;delete fields.x;delete fields.y;delete fields._$var;
+    delete fields._$id;delete fields._$type;delete fields.name;delete fields.scriptPath;delete fields.x;delete fields.y;
     prefab={...fields,"_$ver":1,"_$id":page.id,"_$type":root,name:page.exportName,scriptPath:scriptPath(root),width:componentRoot.frame.width,height:componentRoot.frame.height,...(_$child ? {"_$child":_$child} : {})};
   } else {
     prefab={"_$ver":1,"_$id":page.id,"_$type":root,name:page.exportName,scriptPath:scriptPath(root),width:page.frame.width,height:page.frame.height,...page.layout,"_$child":page.nodes.filter(node=>!node.parentId).map(nodeRecord)};
