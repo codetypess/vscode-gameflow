@@ -19,11 +19,13 @@ export function migrateDocumentElementIds(
   for (const id of [...reserved]) {
     replacements.set(id, allocateElementId(reserved, candidate));
   }
+  return { ...remapDocumentElementIds(document, replacements), elementIdScheme: ELEMENT_ID_SCHEME };
+}
 
+export function remapDocumentElementIds(document: GameFlowDocument, replacements: Map<string, string>): GameFlowDocument {
   const remap = (id: string) => replacements.get(id) ?? id;
   return {
     ...document,
-    elementIdScheme: ELEMENT_ID_SCHEME,
     pages: document.pages.map(page => ({
       ...page,
       id: remap(page.id),

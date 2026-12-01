@@ -40,6 +40,7 @@ import { workbenchSettingsTests } from "./workbench-settings-suite";
 import { customImageTests } from "./custom-images-suite";
 import { fileExportDirectoryTests } from "./file-export-directory-suite";
 import { pagePsdTests } from "./page-psd-suite";
+import { pageVersionChangesTests } from "./page-version-changes-suite";
 import { resourceModesTests } from "./resource-modes-suite";
 import { runtimePreviewTests } from "./runtime-preview-suite";
 import { webviewHtmlTests } from "./webview-html-suite";
@@ -695,7 +696,7 @@ tests.push(...nodeVariableTests);
 tests.push(...uiTransformTests);
 tests.push(...pageRootLayoutTests, ...uiPartsTests, ...nodeReferenceTests, ...canvasScopeTests, ...nodeSelectionTests, ...colorEditTests, ...textFormattingTests);
 tests.push(...pageExportNameTests);
-tests.push(...runtimePreviewTests, ...resourceModesTests, ...pagePsdTests);
+tests.push(...runtimePreviewTests, ...resourceModesTests, ...pagePsdTests, ...pageVersionChangesTests);
 export const testsCompleted = (async () => {
   let failed = 0;
   for (const item of tests) {

@@ -76,6 +76,7 @@ import { bindPrototypePsd } from "../shared/psd-prototype";
 import { pageImageFileName, pagePsdKey, unbindPagePsd } from "../shared/page-psd";
 import { requestPsd, sourceBytes, usePagePsds } from "./runtime/page-psd";
 import { PageSyncDialog, type SyncSession } from "./editor/page-sync-dialog";
+import { PageVersionChangesDialog, PageVersionChangesItem, usePageVersionChanges } from "./editor/page-version-changes";
 import { componentPsdTargets } from "./runtime/component-psd";
 import { PageArtState, pagePreviewBlocked } from "./editor/page-art-state";
 import { ExtensionUpdateButton, useExtensionUpdate } from "./extension-update";
@@ -117,6 +118,7 @@ export function App() {
   const [documentActions, setDocumentActions] = useState<HTMLDivElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const { document: canvasDocument, initialOverviewCamera, resourceName, dirty, pending, error, edit, read, history, availableHistory, save, applyCanvas } = useDocument(editingId);
+  const versionChanges = usePageVersionChanges();
   const viewport = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const psdImportInput = useRef<HTMLInputElement>(null);
@@ -1157,6 +1159,11 @@ export function App() {
               onAdd={addCanvasLayer} onDelete={deleteLayer} onCopy={copyLayer} onPaste={pasteLayer} onRename={beginCanvasRename}
               onDuplicate={duplicateLayer} onConvert={convertLayer} onSaveToCanvas={saveToCanvas} onOpenSource={openSource} onUnbind={unbindPrefab}
             >
+              {canvasMenu?.kind === "nodes" && <PageVersionChangesItem repositories={versionChanges.repositories} disabled={pending}
+                onSelect={repository => {
+                  versionChanges.open(repository, editingId, canvasMenu.target.id ?? undefined);
+                  setCanvasMenu(null);
+                }} />}
               {canvasMenu?.kind === "nodes" && !canvasMenu.target.id && <>
                 <DropdownMenu.Separator className="layer-menu-separator" />
                 {pageActions}
@@ -1177,6 +1184,11 @@ export function App() {
               }}
               onRename={() => beginCanvasRename()} onDuplicate={duplicate} onDelete={remove} onAddPage={addPage}
               onSnapshot={savePageSnapshot} savingSnapshot={savingSnapshot}
+              pageVersionChanges={<PageVersionChangesItem repositories={versionChanges.repositories} disabled={pending}
+                onSelect={repository => {
+                  if (canvasMenu?.pageId) versionChanges.open(repository, canvasMenu.pageId);
+                  setCanvasMenu(null);
+                }} />}
               importPsdItem={importPsdItem} pageActions={pageActions} onFit={() => fit(canvasDocument.pages, false)}
             />} />
         </div>
@@ -1200,6 +1212,10 @@ export function App() {
     <PsdWorkspace mode="merge" active={mode === "merge"} settings={settings} />
     <PsdWorkspace mode="slice" active={mode === "slice"} binding={psdEditor.binding} openBoundRef={openBrowserSlice} onReveal={() => switchMode("slice")} documentActions={documentActions} settings={settings} exportPending={pending} onAsset={observePsd} />
     {syncSession && <PageSyncDialog session={syncSession} loadedAsset={
+    {versionChanges.review && <PageVersionChangesDialog key={versionChanges.review.requestId} review={versionChanges.review} close={() => {
+      versionChanges.close();
+      restoreCanvasFocus();
+    }} />}
       canvasDocument?.documentId === syncSession.document.documentId && loadedPsds.states[syncSession.page.id]?.key === pagePsdKey(syncSession.page.artPsd)
         ? loadedPsds.assets[syncSession.page.id] : undefined
     } close={()=>setSyncSession(null)} apply={(updated,checkOnly)=>{

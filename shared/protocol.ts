@@ -1,5 +1,6 @@
 import {
   type GameFlowDocument,
+  type GameFlowPage,
   validateGameFlowDocument
 } from "./model";
 import { validComponentPsdFields, validPsdBase64, validPsdFilename, type PagePsdRequest, type PagePsdResult } from "./page-psd-protocol";
@@ -20,11 +21,17 @@ import { isExtensionUpdateRequest, type ExtensionUpdateRequest, type ExtensionUp
 import type { HistoryAvailability, HistoryScope } from "./canvas-history";
 
 export type OutputKind = "psd" | "meta" | "png";
+export type CanvasVersionControl = "git" | "svn";
+export interface CanvasVersionPages {
+  before?: GameFlowPage;
+  after: GameFlowPage;
+}
 export type RevealPageBindingRequest = { type: "revealPageBinding"; pageId: string; kind: "psd" | "prefab"; expectedPath: string };
 export const MAX_OUTPUT_BASE64_LENGTH = 48 * 1024 * 1024;
 
 export type WebviewToHostMessage =
   | { type: "rememberOverviewCamera"; camera: PrototypeCamera }
+  | { type: "pageVersionChanges"; requestId: string; pageId: string; repository: CanvasVersionControl }
   | { type: "pagePreviewCache"; requestId: string; digest: string; png?: string }
   | PanelWidthMessage
   | ExtensionUpdateRequest
@@ -59,6 +66,8 @@ export type WebviewToHostMessage =
 
 export type HostToWebviewMessage =
   | { type: "historyError"; reason: string }
+  | { type: "canvasVersionControls"; repositories: CanvasVersionControl[] }
+  | ({ type: "pageVersionChangesResult"; requestId: string } & (CanvasVersionPages | { error: string }))
   | { type: "pagePreviewCacheResult"; requestId: string; png?: string }
   | PrototypeReveal
   | { type: "prototypeNavigationError"; reason: string }
@@ -124,6 +133,9 @@ export function isWebviewToHostMessage(
     return false;
   }
   if (value.type === "rememberOverviewCamera") return isPrototypeCamera(value.camera);
+  if (value.type === "pageVersionChanges") return (value.repository === "git" || value.repository === "svn") &&
+    typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 &&
+    typeof value.pageId === "string" && value.pageId.length > 0 && value.pageId.length <= 128;
   if (["history", "replaceDocument", "prefabCommit", "pagePsd"].includes(value.type) && value.scope !== undefined && value.scope !== null &&
       !(typeof value.scope === "string" && value.scope.length > 0 && value.scope.length <= 128)) return false;
   if (value.type === "extensionUpdateReady" || value.type === "installExtensionUpdate") return isExtensionUpdateRequest(value);

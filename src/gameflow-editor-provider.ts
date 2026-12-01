@@ -20,6 +20,8 @@ import { PagePsdController, PagePsdWatcher, rebasePagePsds } from "./page-psd-co
 import { exportPrefab, inspectPrefabFile } from "./prefab-export-controller";
 import { prefabExportNameIssue } from "../shared/prefab-export-name";
 import { prefabExportDirectoryError } from "../shared/export-directory";
+import { canvasVersionControls, readCanvasVersion } from "./canvas-version-control";
+import { canvasVersionPages } from "../shared/page-version-changes";
 
 export const GAMEFLOW_EDITOR_VIEW_TYPE = "gameflow.canvasEditor";
 const explain = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -328,8 +330,25 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
             this.nativeEdit({ document: doc, label: "恢复工作台草稿", undo: () => restore("undo"), redo: () => restore("redo") }, nativeId); this.checkpoint(doc);
           }
           await snapshot("init");
+          if (doc.uri.scheme === "file") {
+            void canvasVersionControls(doc.uri.fsPath).then(repositories => {
+              if (!doc.disposed) void panel.webview.postMessage({ type: "canvasVersionControls", repositories } satisfies HostToWebviewMessage);
+            });
+          }
           this.navigation.ready(doc.uri, panel);
           for (const psd of doc.psds.values()) if (psd !== doc.currentPsd) this.psd.announce(psd);
+        } else if (raw.type === "pageVersionChanges") {
+          const response = { type: "pageVersionChangesResult", requestId: raw.requestId } as const;
+          try {
+            if (doc.uri.scheme !== "file") throw new Error("当前原型没有本地工作副本。");
+            const current = parseGameFlowDocument(doc.getText());
+            const source = await readCanvasVersion(doc.uri.fsPath, raw.repository);
+            const baseline = source === undefined ? undefined : parseGameFlowDocument(source.replace(/^\uFEFF/, ""));
+            const pages = canvasVersionPages(current, raw.pageId, baseline);
+            await panel.webview.postMessage({ ...response, ...pages } satisfies HostToWebviewMessage);
+          } catch (error) {
+            await panel.webview.postMessage({ ...response, error: explain(error) } satisfies HostToWebviewMessage);
+          }
         } else if (raw.type === "revealPageBinding") {
           try {
             const page = parseGameFlowDocument(doc.getText()).pages.find(item => item.id === raw.pageId);

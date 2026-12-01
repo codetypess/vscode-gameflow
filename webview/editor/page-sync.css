@@ -53,6 +53,9 @@
 .sync-values dt { color: var(--muted-foreground); }
 .sync-values dd { margin: 0; min-height: 22px; padding: 3px 7px; background: var(--vscode-input-background, var(--muted)); border-radius: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .page-sync-dialog [role=alert] { color: var(--destructive); }
+.page-version-dialog .sync-preview { min-height: 0; }
+.page-version-dialog .sync-preview > span { padding: 8px; background: var(--background); }
+.version-change-image { display: block; max-width: 100%; max-height: 96px; object-fit: contain; }
 @container (max-width: 900px) {
   .sync-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(68px, 25%) minmax(180px, 50%) minmax(80px, 25%); }
   .sync-layout nav { border-right: 0; border-bottom: 1px solid var(--border); }

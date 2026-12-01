@@ -11,9 +11,9 @@ export function CanvasViewItems({ onFit, onBack, backLabel = "返回总览" }: {
   </>;
 }
 
-export function CanvasOverviewMenu({ target, page, importPsdItem, pageActions, onClose, onRestoreFocus, onEnter, onRename, onSnapshot, savingSnapshot, onDuplicate, onDelete, onAddPage, onFit }: {
+export function CanvasOverviewMenu({ target, page, importPsdItem, pageActions, pageVersionChanges, onClose, onRestoreFocus, onEnter, onRename, onSnapshot, savingSnapshot, onDuplicate, onDelete, onAddPage, onFit }: {
   target: { x: number; y: number } | null; page?: GameFlowPage;
-  importPsdItem: ReactNode; pageActions: ReactNode;
+  importPsdItem: ReactNode; pageActions: ReactNode; pageVersionChanges?: ReactNode;
   onClose: () => void; onRestoreFocus: () => void; onEnter: () => void; onRename: () => void;
   onSnapshot: (page: GameFlowPage) => void; savingSnapshot: boolean;
   onDuplicate: () => void; onDelete: () => void; onAddPage: (type: PageRootType) => void; onFit: () => void;
@@ -29,6 +29,7 @@ export function CanvasOverviewMenu({ target, page, importPsdItem, pageActions, o
         <Menu.Item onSelect={action(onEnter)}><LayoutPanelTop size={14}/><span>进入画板编辑</span></Menu.Item>
         <Menu.Item onSelect={action(onRename)}><Pencil size={14}/><span>重命名画板</span></Menu.Item>
         <Menu.Item disabled={savingSnapshot} onSelect={action(() => onSnapshot(page))}><Camera size={14}/><span>另存为 PNG 快照…</span></Menu.Item>
+        {pageVersionChanges}
         <Menu.Separator className="layer-menu-separator" />
         {pageActions}
         <Menu.Separator className="layer-menu-separator" />

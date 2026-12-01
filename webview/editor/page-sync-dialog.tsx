@@ -27,22 +27,23 @@ async function reviewStamp(asset:PsdAsset) {
 
 export function syncPreviewHitNode(nodes:SyncNode[],old:SyncNode[],x:number,y:number) {
   const current=new Set(nodes.map(node=>node.id));
-  const candidates=[...old.filter(node=>!current.has(node.id)),...nodes];
+  const candidates=[...nodes.filter(node=>node.root),...old.filter(node=>!node.root && !current.has(node.id)),...nodes.filter(node=>!node.root)];
   for(let index=candidates.length-1;index>=0;index--) {
     const node=candidates[index], frame=node.frame;
     if(x>=frame.x && x<=frame.x+frame.width && y>=frame.y && y<=frame.y+frame.height) return node.id;
   }
 }
 
-export function SyncPreview({page,asset,nodes,selected,changes,old,resourceMode="prototype",canvasSize,onSelect}:{page:GameFlowPage;asset?:PsdAsset;nodes:SyncNode[];selected:string;changes:Change[];old:SyncNode[];resourceMode?:"prototype"|"prefab";canvasSize?:Pick<Frame,"width"|"height">;onSelect?:(id:string)=>void}) {
+export function SyncPreview({page,asset,nodes,selected,changes,old,resourceMode="prototype",canvasSize,fitSize,onSelect}:{page:GameFlowPage;asset?:PsdAsset;nodes:SyncNode[];selected:string;changes:Change[];old:SyncNode[];resourceMode?:"prototype"|"prefab";canvasSize?:Pick<Frame,"width"|"height">;fitSize?:Pick<Frame,"width"|"height">;onSelect?:(id:string)=>void}) {
   const ref=useRef<HTMLDivElement>(null), [scale,setScale]=useState(.2);
   const resources=useSliceResources(), layout=useMemo(()=>resolvePageLayout(page),[page]);
   const w=canvasSize?.width??asset?.width??page.frame.width,h=canvasSize?.height??asset?.height??page.frame.height;
+  const fitWidth=fitSize?.width??w,fitHeight=fitSize?.height??h;
   useEffect(()=>{
-    const observer=new ResizeObserver(([entry])=>setScale(Math.min(entry.contentRect.width/w,entry.contentRect.height/h)));
+    const observer=new ResizeObserver(([entry])=>setScale(Math.min(entry.contentRect.width/fitWidth,entry.contentRect.height/fitHeight)));
     if(ref.current) observer.observe(ref.current);
     return ()=>observer.disconnect();
-  },[w,h]);
+  },[fitWidth,fitHeight]);
   const marks=new Map(changes.map(ch=>[ch.id,ch]));
   const overlays=[...new Set([...marks.keys(),selected])].map(id=>{
     const change=marks.get(id), node=nodes.find(n=>n.id===id);
