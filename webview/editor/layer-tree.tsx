@@ -24,7 +24,7 @@ export function componentLayerRoot(page: GameFlowPage) {
 
 interface TreeDrag { id: string; pointerId: number; x: number; y: number; active: boolean; drop: LayerDrop | null }
 
-export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSelect, onPatch, onBack, onAdd, onDelete, onMove, panelRef, panelStyle, resizeHandles, hasClipboard, onCopy, onPaste, onDuplicate, onConvert, onSaveToCanvas, onOpenSource, onUnbind, composition, onRepair, onCopyOrphan }: {
+export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSelect, onPatch, onBack, onAdd, onInsertReference, onDelete, onMove, panelRef, panelStyle, resizeHandles, hasClipboard, onCopy, onPaste, onDuplicate, onConvert, onSaveToCanvas, onOpenSource, onUnbind, composition, onRepair, onCopyOrphan }: {
   onUnbind?: (id: string, recursive: boolean) => void;
   composition?: CanvasComposition; onRepair?: (orphan: CanvasOrphan, parentId?: string) => void; onCopyOrphan?: (orphan: CanvasOrphan) => void;
   page: GameFlowPage; selectedId: string | null; selectedIds: string[]; reveal: number; onSelect: (id: string | null, intent?: SelectionIntent) => void;
@@ -32,6 +32,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
   panelRef?: (element: HTMLElement | null) => void; panelStyle?: CSSProperties; resizeHandles?: ReactNode;
   onPatch: (id: string, patch: Partial<GameFlowNode>) => void; onBack: () => void;
   onAdd: (type: InsertType, parentId?: string, afterId?: string) => void;
+  onInsertReference: (parentId?: string, afterId?: string) => void;
   onDelete: (id: string) => void; onMove: (id: string, drop: LayerDrop) => void;
   hasClipboard: boolean; onCopy: (id: string) => void; onPaste: (parentId?: string, afterId?: string) => void;
   onDuplicate: (id: string) => void; onConvert: (id: string, type: InsertType) => void;
@@ -239,6 +240,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
     {filtering ? <div className="layer-footer">搜索中 · 清除搜索后可拖动排序</div> : null}
     {composition?.orphans.length ? <div className="canvas-orphans"><strong>待修复的实例编辑</strong>{composition.orphans.map((orphan,index) => <div key={`${orphan.ownerId}-${index}`} title={orphan.message}><span>{orphan.name} · {orphan.message}</span>{orphan.additionId ? <><select aria-label={`重新挂接${orphan.name}`} value="" onChange={event => { if(event.target.value) onRepair?.(orphan,event.target.value); }}><option value="">重新挂接…</option>{page.nodes.filter(node => canInsertChildren(page, node) && !inheritedFlag(page,node,"locked") && composition.info.get(node.id)?.ownerId === orphan.ownerId && node.id !== orphan.additionId).map(node => <option key={node.id} value={node.id}>{node.name}</option>)}</select><Button size="sm" variant="ghost" onClick={() => onCopyOrphan?.(orphan)}>复制</Button></> : null}<Button size="sm" variant="ghost" onClick={() => onRepair?.(orphan)}>{orphan.additionId ? "删除附加内容" : "清除失效覆盖"}</Button></div>)}</div> : null}
     <LayerMenu onUnbind={onUnbind} composition={composition} page={page} selectedIds={selectedIds} target={menu} onClose={() => setMenu(null)} onAdd={(type, parentId, afterId) => { expand(parentId); onAdd(type, parentId, afterId); }} onDelete={onDelete}
+      onInsertReference={onInsertReference}
       hasClipboard={hasClipboard} onCopy={onCopy} onPaste={(parentId, afterId) => { expand(parentId); onPaste(parentId, afterId); }} onRename={beginRename} onDuplicate={onDuplicate} onConvert={onConvert} onSaveToCanvas={onSaveToCanvas} onOpenSource={onOpenSource}
       onRestoreFocus={() => { if (renameInput.current) { renameInput.current.focus(); renameInput.current.select(); } else if (returnFocus.current?.isConnected) returnFocus.current.focus(); else panel.current?.focus(); }} />
     {resizeHandles}

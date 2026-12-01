@@ -64,3 +64,14 @@ Submenu portals can interact with canvas keyboard/pointer handlers, so retain `[
 - `npm run build`: TypeScript, extension and Webview production build passed; Vite retains its existing bundle-size advisory.
 - Browser at 877×852: 15 submenu choices without Rectangle, Add sibling insertion, Copy/Paste, Duplicate, inline rename/Enter/F2/Escape, type conversion with stable ID, undo, inherited lock disabling and child-preserving conversion checks passed. ArrowLeft/Right and Escape restored the tree focus without clearing selection. The root and submenu remained within the viewport near the tree bottom.
 - Copy/Paste shortcuts are wired, but the browser automation intercepts clipboard key combinations; browser evidence for those operations uses their menu entries. Extension Host verification remains separate.
+
+## 12. 图层菜单引用画布组件
+
+Status: Done
+Date: 2026-12-01
+
+图层树右键菜单在「添加节点」及其上下文变体上方提供「引用画布组件…」，包括画板根行和空白区域。命令复用底部添加菜单的画布选择器，可选当前文件或其他画布文件中的组件。
+
+插入目标取自右键菜单。画板根行和空白区域插入画板根层，提取的 UIBox 画板插入其组件根节点内。右键容器添加子级，右键普通节点在其后添加同级。锁定或不接收普通子节点的目标禁用此项。选定来源后创建关联实例并选中，可用一次撤销移除。取消选择时焦点返回图层树，文档无编辑记录。
+
+浏览器专项验证了空画板菜单顺序、选择器焦点与取消、同文件和跨文件引用、实例父级与排序、锁定状态、底部入口及撤销。451 项共享测试和生产构建通过。列表渲染项浏览器测试走通本地及外部模板选择，在排行榜预制体的文字断言处失败，Git HEAD 对照复现了相同结果。

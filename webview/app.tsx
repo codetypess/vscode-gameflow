@@ -78,6 +78,7 @@ import { ExtensionUpdateButton, useExtensionUpdate } from "./extension-update";
 import { WorkbenchVersion } from "./components/workbench-version";
 
 type Tool = "select" | "hand";
+type ReferenceTarget = { pageId: string; parentId?: string; afterId?: string };
 type CanvasMenuState = { kind: "nodes" | "overview"; pageId: string | null; target: LayerMenuTarget; backgroundParentId?: string; point: { x: number; y: number } };
 type Gesture = { kind: "pan" | "page" | "node" | "resize"; pointerId: number; clientX: number; clientY: number; camera: Camera; pageId?: string; nodeId?: string; nodeIds?: string[]; sourcePage?: GameFlowPage; collapseId?: string; handle?: Handle; origin: Frame; next: Frame; moved: boolean; transform?: { node: GameFlowNode; matrix: Matrix; parentMatrix: Matrix } };
 
@@ -165,6 +166,7 @@ export function App() {
   const [sources, setSources] = useState<CanvasSources>({});
   const [cellPicker, setCellPicker] = useState<{pageId:string; nodeId:string} | null>(null);
   const [pickerSource, setPickerSource] = useState<string | null>(null);
+  const [referenceTarget, setReferenceTarget] = useState<ReferenceTarget | null>(null);
   const [clipboard, setClipboard] = useState<NodeClipboard | null>(null);
   const [syncSession,setSyncSession]=useState<SyncSession|null>(null);
   const [psdAssets, setPsdAssets] = useState<PsdAsset[]>([]);
@@ -533,6 +535,18 @@ export function App() {
       : owner.prefab;
     openPrototype(reference, id, true);
   };
+  const openReferencePicker = (parentId?: string, afterId?: string) => {
+    if (!editingId) return;
+    setInsertOpen(false);
+    setCellPicker(null);
+    setReferenceTarget({ pageId: editingId, parentId, afterId });
+    setPickerSource("");
+  };
+  const closeReferencePicker = () => {
+    setPickerSource(null);
+    setCellPicker(null);
+    setReferenceTarget(null);
+  };
   const insertReference = (source: string, pageId: string) => {
     const document = read(), current = readPage(editingId);
     const sourceDocument = source ? sources[source]?.document : document;
@@ -543,7 +557,7 @@ export function App() {
       if (definition.rootType !== "UIBox" || current.id !== cellPicker.pageId || node?.type !== "list" || inheritedFlag(current,node,"locked")) return;
       const binding = { source, documentId: sourceDocument.documentId, pageId };
       if (node.cellPrefab && cellKey(node.cellPrefab) === cellKey(binding)) {
-        setCellPicker(null); setPickerSource(null); return;
+        closeReferencePicker(); return;
       }
       const oldItems = descendants(current,node.id);
       if (current.nodes.some(item=>oldItems.has(item.id) && inheritedFlag(current,item,"locked"))) {setNotice("请先解锁要替换的列表项。"); return;}
@@ -552,12 +566,16 @@ export function App() {
         if (!node.cellPrefab) for (const child of item.nodes.filter(n=>n.parentId === node.id)) changed = removeNode(changed,child.id);
         return {...changed,nodes:changed.nodes.map(n=>n.id===node.id ? {...n,layout:{...n.layout,scrollType:listScrollType(n)},cellPrefab:binding} : n)};
       });
-      setCellPicker(null); setPickerSource(null); return;
+      closeReferencePicker(); return;
     }
+    if (referenceTarget?.pageId !== current.id) { setNotice("请先进入目标页面。"); return; }
     const node = makeCanvasInstance(sourceDocument, definition, source, newIds()(), runtimeResources.sizes);
-    const next = insertNode(current, node, scopeId ?? undefined);
-    if (next === current) { setNotice("当前容器已锁定，无法添加引用。"); return; }
-    updatePage(current.id, () => next); selectNode(node.id); setPickerSource(null); setTool("select");
+    const next = insertNode(current, node, referenceTarget.parentId, referenceTarget.afterId);
+    if (next === current) { setNotice("目标位置无法添加引用。"); return; }
+    updatePage(current.id, () => next);
+    selectNode(node.id);
+    setCanvasSelection(value => value + 1);
+    closeReferencePicker();
   };
   const duplicate = () => {
     if (!page || (selectedNode && inheritedFlag(page, selectedNode, "locked"))) return;
@@ -1019,7 +1037,7 @@ export function App() {
         </div> : null}
         {selectedGeometry?.inverse && selectionAnchor ? <span className="selection-anchor" aria-hidden="true" style={{ left: camera.x+selectionAnchor.x*camera.zoom, top: camera.y+selectionAnchor.y*camera.zoom }} /> : null}
         {editingId && page ? <LayerTree composition={composition ?? undefined} onRepair={repairOrphan} onCopyOrphan={copyOrphan} key={page.id} panelRef={panels.leftRef} resizeHandles={panelWidths.handles(panels.positions, "left")} panelStyle={panels.leftStyle} page={page} scopeId={scopeId} selectedIds={selectedNodeIds} selectedId={selectedNode?.id ?? null} reveal={canvasSelection} onSelect={selectNode} onPatch={patchNode} onBack={back} onAdd={addLayer} onDelete={deleteLayer} onMove={moveLayer}
-          hasClipboard={!!clipboard} onCopy={copyLayer} onPaste={pasteLayer} onDuplicate={duplicateLayer} onConvert={convertLayer} onSaveToCanvas={saveToCanvas} onOpenSource={openSource} onUnbind={unbindPrefab} /> : null}
+          hasClipboard={!!clipboard} onCopy={copyLayer} onPaste={pasteLayer} onDuplicate={duplicateLayer} onConvert={convertLayer} onSaveToCanvas={saveToCanvas} onOpenSource={openSource} onUnbind={unbindPrefab} onInsertReference={openReferencePicker} /> : null}
         {page && inspectorOpen ? <Inspector makeId={newIds()} hasPrefabDirectory={!!settings.settings.prefabDirectory} variablePage={{...page,nodes:page.nodes.filter(node=>composition?.info.get(node.id)?.scope===selectedMeta?.scope)}} referenceMeta={selectedMeta} referenceName={referenceName} overrideManager={overrideManager} overrideActions={overrideActions} onOpenCell={() => {
           if (selectedNode?.cellPrefab && "source" in selectedNode.cellPrefab) openPrototype(selectedNode.cellPrefab, selectedNode.id);
         }} onOpenSource={() => { if (selectedNode) openSource(selectedNode.id); }} referenceError={selectedMeta?.ownerId ? composition?.errors.get(selectedMeta.ownerId) : undefined} onColorPreview={setColorPreview} selectedNodes={selectionBlocked ? [] : page.nodes.filter(node => selectedNodeIds.includes(node.id))} onCreateParts={() => { if (editingId && selectedNodeId) { const makeId = newIds(); updatePage(editingId, item => createControlParts(item, selectedNodeId, makeId)); } }} panelRef={panels.rightRef} resizeHandles={panelWidths.handles(panels.positions, "right")} panelStyle={panels.rightStyle} page={page} node={selectionBlocked ? null : selectedNode} editingPage={!!editingId} onNode={patchNode} onPage={(transform) => updatePage(page.id, transform)} onClose={() => setInspectorOpen(false)} onEnter={() => enter(page)} onImport={requestImport} /> : null}
@@ -1031,7 +1049,7 @@ export function App() {
           <Separator orientation="vertical" /><Popover open={insertOpen} onOpenChange={setInsertOpen}><PopoverTrigger asChild><Button size="icon" variant="ghost" className="toolbar-button insert-trigger" aria-label="添加页面或控件"><Plus size={20} /><ChevronDown size={9} /></Button></PopoverTrigger><PopoverContent side="top" align="start" collisionPadding={12} className="insert-menu" aria-label="添加页面或控件菜单">
             <div className="menu-heading">添加到画布</div>
             <div className="insert-grid" role="group" aria-label="添加到画布">{PAGE_ROOT_TYPES.map((type) => { const Icon = type === "UIBox" ? LayoutDashboard : LayoutPanelTop; return <button key={type} onClick={() => addPage(type)}><Icon size={16} /><span>{PAGE_ROOTS[type].label} <small className="menu-class">({type})</small></span></button>; })}</div>
-            <Separator /><div className="insert-grid"><button disabled={!canAddInScope} onClick={() => { setInsertOpen(false); setCellPicker(null); setPickerSource(""); }}><Box size={16} /><span>引用画布组件…</span></button></div>
+            <Separator /><div className="insert-grid"><button disabled={!canAddInScope} onClick={() => openReferencePicker(scopeId ?? undefined)}><Box size={16} /><span>引用画布组件…</span></button></div>
             <Separator /><div className="menu-heading">{editingId ? "添加到当前层" : "双击进入页面后添加控件"}</div>
             <div className="insert-grid" role="group" aria-label="添加控件">{TOOLS.map(({ type, icon: Icon }) => <button key={type} disabled={!canAddInScope} onClick={() => addFromToolbar(type)}><Icon size={16} /><span>{NODE_LABELS[type]} <small className="menu-class">({COMPONENTS[type].laya})</small></span></button>)}</div>
           </PopoverContent></Popover>
@@ -1100,9 +1118,9 @@ export function App() {
       </section></div> : null}
       {canvasDocument && pickerSource !== null ? <CanvasReferencePicker cellsOnly={!!cellPicker} replacedChildren={cellPicker && page ? descendants(page,cellPicker.nodeId).size-1 : 0} document={canvasDocument} sources={sources} source={pickerSource} currentPageId={editingId ?? undefined} onSource={setPickerSource} onPick={insertReference}
         onClear={cellPicker && page?.id === cellPicker.pageId && selectedNode?.id === cellPicker.nodeId && selectedNode.cellPrefab && !inheritedFlag(page,selectedNode,"locked") ? () => {
-          patchNode(selectedNode.id,{cellPrefab:undefined}); setPickerSource(null); setCellPicker(null);
+          patchNode(selectedNode.id,{cellPrefab:undefined}); closeReferencePicker();
         } : undefined}
-        onClose={() => {setPickerSource(null);setCellPicker(null);}} /> : null}
+        onClose={closeReferencePicker} /> : null}
     </div>
     <PsdWorkspace mode="merge" active={mode === "merge"} settings={settings} />
     <PsdWorkspace mode="slice" active={mode === "slice"} binding={psdEditor.binding} openBoundRef={openBrowserSlice} onReveal={() => switchMode("slice")} documentActions={documentActions} settings={settings} exportPending={pending} onAsset={observePsd} />
