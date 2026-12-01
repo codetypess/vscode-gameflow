@@ -1,4 +1,5 @@
 import { DialogHeading } from "../components/dialog-heading";
+import { useDialogBackdropClick } from "../components/use-dialog-backdrop-click";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SquareMousePointer, X } from "lucide-react";
@@ -39,11 +40,12 @@ export function ImageSlotField({ node, field, label, disabled, onChange }: { nod
 }
 function ImagePicker({ initial, onSelect, onClose }: { initial?: string; onSelect(source: ImageSlot): void; onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const backdropClick = useDialogBackdropClick(onClose);
   const { size, resizeEdgeProps } = useSyncDialogSize({ storageKey: "gameflow.builtinImagePicker.size.v1", defaultWidth: 960, defaultHeight: 680, minWidth: 360, minHeight: 300, viewportMargin: 32 });
   const [category, setCategory] = useState(initial ?? "按钮"), [query, setQuery] = useState("");
   useEffect(() => { const element = dialog.current!; element.showModal(); return () => element.close(); }, []);
   const images = BUILTIN_IMAGES.filter(image => image.category === category && (!query || (image.name + image.id).toLowerCase().includes(query.toLowerCase())));
-  return createPortal(<dialog ref={dialog} className="floating-panel workbench-dialog psd-dialog builtin-image-picker" aria-label="内置图片资源" style={{ width: size.width, height: size.height }} onCancel={event => { event.preventDefault(); onClose(); }} onKeyDown={event => event.stopPropagation()} onClick={event => { if (event.target === dialog.current) onClose(); }}>
+  return createPortal(<dialog ref={dialog} className="floating-panel workbench-dialog psd-dialog builtin-image-picker" aria-label="内置图片资源" style={{ width: size.width, height: size.height }} onCancel={event => { event.preventDefault(); onClose(); }} onKeyDown={event => event.stopPropagation()} {...backdropClick}>
     <DialogHeading heading="内置图片资源" closeLabel="关闭图片资源" onClose={onClose} />
     <div className="builtin-image-picker-body">
       <nav aria-label="图片分类">{[...BUILTIN_CATEGORIES, "自定义"].map(item => <Button type="button" variant="ghost" size="sm" key={item} aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</Button>)}</nav>

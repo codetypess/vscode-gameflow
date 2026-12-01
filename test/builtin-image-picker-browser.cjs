@@ -56,6 +56,20 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       await picker.getByRole("button", { name: category, exact: true }).click();
       assert.deepEqual(await picker.boundingBox(), defaultBounds, "category changes keep the same frame");
     }
+    const heading = await picker.locator(".dialog-heading").boundingBox();
+    const grab = { x: heading.x + 100, y: heading.y + heading.height / 2 };
+    await page.mouse.move(grab.x, grab.y);
+    await page.mouse.down();
+    await page.mouse.move(grab.x + 70, grab.y - 40, { steps: 5 });
+    await page.mouse.up();
+    const moved = { ...defaultBounds, x: defaultBounds.x + 70, y: defaultBounds.y - 40 };
+    assert.deepEqual(await picker.boundingBox(), moved);
+    await page.mouse.move(grab.x + 70, grab.y - 40);
+    await page.mouse.down();
+    await page.mouse.move(grab.x + 120, grab.y);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.mouse.up();
+    assert.deepEqual(await picker.boundingBox(), moved, "losing focus cancels the active title drag");
     // The picker must work before the lazy synchronization CSS has ever loaded.
     assert.equal(await picker.locator(".sync-resize-edge").count(), 8);
     const cursors = { n: "ns-resize", e: "ew-resize", s: "ns-resize", w: "ew-resize", ne: "nesw-resize", se: "nwse-resize", sw: "nesw-resize", nw: "nwse-resize" };
@@ -73,7 +87,11 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await close();
     await open("选中图片");
     assert.deepEqual(await dimensions(), preferred, "all image slots share the size preference");
-    await close();
+    const reopened = await picker.boundingBox();
+    assert.equal(reopened.x, (1500 - preferred.width) / 2, "reopening resets the title drag offset");
+    assert.equal(reopened.y, (1000 - preferred.height) / 2, "reopening resets the title drag offset");
+    await page.mouse.click(2, 2);
+    await picker.waitFor({ state: "hidden" });
     assert.equal(await page.evaluate(key => localStorage.getItem(key), documentKey), before, "resizing never edits the document");
     assert.equal(await page.getByRole("button", { name: /^撤销/ }).isDisabled(), undoDisabled, "resizing creates no history entry");
     await page.reload();

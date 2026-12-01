@@ -1,4 +1,5 @@
 import { DialogHeading } from "../components/dialog-heading";
+import { useDialogBackdropClick } from "../components/use-dialog-backdrop-click";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Box, Check, ChevronDown, ChevronRight, SquareMousePointer, Search, X } from "lucide-react";
@@ -40,6 +41,7 @@ export function NodeReferenceField(props: ReferenceProps) {
 
 function NodeReferenceDialog({ page, owner, kind, label, value, disabled, onChange, onClose }: ReferenceProps & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null), tree = useRef<HTMLDivElement>(null);
+  const backdropClick = useDialogBackdropClick(onClose);
   const titleId = useId(), contextId = useId();
   const [draftId, setDraftId] = useState(value);
   const [focusedId, setFocusedId] = useState<string | null>(value);
@@ -83,7 +85,7 @@ function NodeReferenceDialog({ page, owner, kind, label, value, disabled, onChan
   };
   return createPortal(<dialog ref={dialog} className="floating-panel workbench-dialog node-picker" aria-labelledby={titleId} aria-describedby={contextId}
     onCancel={event => { event.preventDefault(); onClose(); }}
-    onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); if (event.target === event.currentTarget) onClose(); }}
+    {...backdropClick}
     onKeyDown={event => {
       event.stopPropagation();
       if (event.key === "Escape") { event.preventDefault(); onClose(); }

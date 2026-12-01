@@ -47,6 +47,16 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const savedSize = () => tab.evaluate(key => JSON.parse(localStorage.getItem(key)), sizeKey);
     const search = picker.getByRole("textbox", { name: "搜索画布组件" });
     const nodes = id => tab.evaluate(({ key, id }) => JSON.parse(localStorage.getItem(key)).pages.find(page => page.id === id).nodes, { key, id });
+    const dragTitle = async (dialog, dx, dy) => {
+      const before = await dialog.boundingBox();
+      const heading = await dialog.locator(".dialog-heading").boundingBox();
+      const start = { x: heading.x + 120, y: heading.y + heading.height / 2 };
+      await tab.mouse.move(start.x, start.y);
+      await tab.mouse.down();
+      await tab.mouse.move(start.x + dx, start.y + dy, { steps: 5 });
+      await tab.mouse.up();
+      assert.deepEqual(await dialog.boundingBox(), { ...before, x: before.x + dx, y: before.y + dy });
+    };
 
     await enter("empty001");
     await layers.locator(".empty-layers").click({ button: "right" });
@@ -67,6 +77,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await search.fill("查无画板");
     assert.equal(await confirm.isDisabled(), true);
     await search.fill("");
+    await dragTitle(picker, 60, -40);
     const handle = await picker.locator('.sync-resize-edge[data-edge="se"]').boundingBox();
     const start = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
     await tab.mouse.move(start.x, start.y);
@@ -76,11 +87,15 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const preferred = { width: 1020, height: 720 };
     assert.deepEqual(await dimensions(), preferred);
     assert.deepEqual(await savedSize(), preferred);
+    const movedHandle = await picker.locator('.sync-resize-edge[data-edge="se"]').boundingBox();
+    assert.deepEqual(movedHandle, { ...handle, x: handle.x + 30, y: handle.y + 20 });
     await tab.setViewportSize({ width: 520, height: 640 });
     await tab.waitForFunction(() => document.querySelector(".canvas-reference-picker").getBoundingClientRect().width === 488);
     assert.deepEqual(await dimensions(), { width: 488, height: 608 });
     const sidebarBounds = await picker.locator(".canvas-reference-sidebar").boundingBox();
     assert.ok((await preview.boundingBox()).y >= sidebarBounds.y + sidebarBounds.height);
+    const narrowHeading = await picker.locator(".dialog-heading").boundingBox();
+    assert.ok(narrowHeading.y >= 0 && narrowHeading.y + narrowHeading.height <= 640, "the title remains reachable after narrowing the viewport");
     assert.deepEqual(await savedSize(), preferred);
     await tab.setViewportSize({ width: 1400, height: 900 });
     await tab.waitForFunction(() => document.querySelector(".canvas-reference-picker").getBoundingClientRect().width === 1020);
@@ -97,6 +112,16 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await reference(/本地组件/).click();
     await confirm.click();
     await layers.getByRole("treeitem", { selected: true }).getByText("本地组件", { exact: true }).waitFor();
+    const openOverrides = tab.getByRole("button", { name: "覆盖属性", exact: true });
+    const overrides = tab.getByRole("dialog", { name: "覆盖属性", exact: true });
+    const closeOverrides = overrides.getByRole("button", { name: "关闭覆盖属性", exact: true });
+    await openOverrides.click();
+    const anchored = await overrides.boundingBox();
+    await dragTitle(overrides, -60, 40);
+    await closeOverrides.click();
+    await openOverrides.click();
+    assert.deepEqual(await overrides.boundingBox(), anchored);
+    await closeOverrides.click();
     const [instance] = await nodes("empty001");
     assert.deepEqual(instance.prefab, { source: "", documentId: fixture.documentId, pageId: "source01" });
     assert.equal(instance.parentId, undefined);
@@ -176,7 +201,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await item.waitFor();
     assert.equal(await item.isDisabled(), true);
     assert.deepEqual(errors, []);
-    console.log("PASS reference preview, persisted resizing, local and external insertion, focus, cycle checks and undo");
+    console.log("PASS reference preview, dialog dragging and resizing, local and external insertion, focus, cycle checks and undo");
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));

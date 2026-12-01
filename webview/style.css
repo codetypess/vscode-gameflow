@@ -233,7 +233,7 @@ button svg { flex-shrink: 0; }
 dialog.workbench-dialog { margin: auto; padding: 0; }
 dialog.workbench-dialog::backdrop, .canvas-reference-backdrop, .canvas-apply-backdrop { background: rgb(0 0 0 / 45%); }
 .workbench-dialog { --property-label-width: 60px; --property-column-gap: 7px; }
-.dialog-heading { flex-shrink: 0; }
+.dialog-heading { flex-shrink: 0; cursor: default; touch-action: none; user-select: none; }
 .dialog-heading > strong, .dialog-heading > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dialog-heading > span { flex: 1; }
 .dialog-heading > .dialog-close { flex-shrink: 0; padding: 0; }
