@@ -55,6 +55,20 @@ test("saving an eligible UIBox creates one component and an identity-preserving 
   assert.equal(serializeGameFlowDocument(after).includes("@reference:"), false);
 });
 
+test("extraction uses preview geometry and places components beyond the design frame", () => {
+  const before = fixture();
+  const page = before.pages[0];
+  page.rootType = "UIStack";
+  page.frame.x = 0; page.frame.y = 0;
+  page.prototype = { x: 1000, y: -50 };
+  page.layout = { left: 40, right: 60 };
+  page.nodes[0].layout = { left: 10, right: 10 };
+  page.nodes[0].transform = undefined;
+  const after = extractCanvasComponent(before, "main", "root", ids, undefined, { width: 800, height: 1000 });
+  assert.deepEqual(after.pages[1].frame, { x: 1880, y: -50, width: 680, height: 100 });
+  assert.deepEqual(after.pages[0].frame, page.frame);
+});
+
 test("extraction preserves transformed subtree geometry and source root appearance defaults", () => {
   const before = fixture();
   before.pages[0].nodes.unshift({ ...node("parent"), transform: { rotation: -12, scaleY: 1.3 }, layout: { scrollX: 7 } });

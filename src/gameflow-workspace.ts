@@ -1,10 +1,11 @@
 import { posix, win32 } from "node:path";
 import * as vscode from "vscode";
-import { readExportSettings, type StoredExportSettings } from "../shared/workbench-settings";
+import { isDesignSize, readExportSettings, type DesignSize, type StoredExportSettings } from "../shared/workbench-settings";
 import { atomicWrite } from "./psd-file-io";
 
 export const WORKSPACE_SUFFIX = ".gameflow-workspace";
 export const workspaceFilters = { "GameFlow 项目": ["gameflow-workspace"] };
+export interface ProjectSettings extends StoredExportSettings { designSize?: DesignSize }
 
 function checkRelative(value: string) {
   if (!value || value.length > 8192 || /[\\\x00-\x1f]/.test(value) || win32.isAbsolute(value) || /^[a-z][a-z0-9+.-]*:/i.test(value)) {
@@ -49,32 +50,36 @@ export function resolveRoot(project: vscode.Uri, value: string): vscode.Uri {
   return project.with({ path });
 }
 
-function checkProjectRoots(settings: StoredExportSettings) {
+function validateProjectSettings(value: unknown): ProjectSettings {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("GameFlow 项目设置无效。");
+  const { designSize, ...roots } = value as Record<string, unknown>;
+  const settings = readExportSettings(roots);
   if (settings.resources !== undefined) checkRelative(settings.resources);
   if (settings.prefabs !== undefined) checkRelative(settings.prefabs);
+  if (designSize === undefined) return settings;
+  if (!isDesignSize(designSize)) throw new Error("设计尺寸的宽和高须为正整数。");
+  return { ...settings, designSize };
 }
 
 export async function readProject(project: vscode.Uri) {
   if (!project.path.toLowerCase().endsWith(WORKSPACE_SUFFIX)) throw new Error("请选择 .gameflow-workspace 项目文件。");
   try {
     const bytes = await vscode.workspace.fs.readFile(project);
-    const settings = readExportSettings(JSON.parse(new TextDecoder().decode(bytes)));
-    checkProjectRoots(settings);
+    const settings = validateProjectSettings(JSON.parse(new TextDecoder().decode(bytes)));
     return { settings, bytes };
   } catch (error) {
     throw new Error(`无法读取 GameFlow 项目 ${project.fsPath}：${error instanceof Error ? error.message : error}`);
   }
 }
 
-export async function writeProject(project: vscode.Uri, settings: StoredExportSettings, previous?: Uint8Array, overwrite = true) {
-  checkProjectRoots(settings);
-  const bytes = Buffer.from(JSON.stringify(settings, null, 2) + "\n");
+export async function writeProject(project: vscode.Uri, settings: ProjectSettings, previous?: Uint8Array, overwrite = true) {
+  const bytes = Buffer.from(JSON.stringify(validateProjectSettings(settings), null, 2) + "\n");
   await atomicWrite(project, bytes, async () => {
     if (vscode.workspace.textDocuments.some(doc => doc.isDirty && doc.uri.toString() === project.toString())) {
       throw new Error("GameFlow 项目文件有未保存的修改，请先保存。");
     }
     if (previous && !Buffer.from(previous).equals(await vscode.workspace.fs.readFile(project))) {
-      throw new Error("GameFlow 项目文件已变化，请重新选择目录。");
+      throw new Error("GameFlow 项目文件已变化，请重试。");
     }
   }, overwrite);
 }

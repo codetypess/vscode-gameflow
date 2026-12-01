@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { isPanelWidthMessage, panelMinimum, panelWidthKey, type PanelMode, type PanelSide } from "../shared/panel-width";
-import { EXPORT_SETTINGS_KEY, LEGACY_RESOURCE_DIRECTORY_KEY, isWorkbenchSettingsRequest, readExportSettings, type StoredExportSettings, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsResult } from "../shared/workbench-settings";
-import { readProject, relativeRoot, resolveRoot, WORKSPACE_SUFFIX, workspaceFilters, writeProject } from "./gameflow-workspace";
+import { DESIGN_SIZE_KEY, EXPORT_SETTINGS_KEY, LEGACY_RESOURCE_DIRECTORY_KEY, isDesignSize, isWorkbenchSettingsRequest, readExportSettings, type DesignSize, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsResult } from "../shared/workbench-settings";
+import { readProject, relativeRoot, resolveRoot, WORKSPACE_SUFFIX, workspaceFilters, writeProject, type ProjectSettings } from "./gameflow-workspace";
 import { CUSTOM_IMAGE_DIRECTORY_KEY, customImageMime, listCustomImages } from "../shared/custom-images";
 import { customImageReader } from "./custom-image-directory";
 import type { GameFlowPage } from "../shared/model";
@@ -33,25 +33,34 @@ export class WorkbenchSettingsController implements vscode.Disposable {
     return readExportSettings(this.context.workspaceState.get(EXPORT_SETTINGS_KEY), this.context.workspaceState.get<string>(LEGACY_RESOURCE_DIRECTORY_KEY));
   }
   private customDirectory() { return legacyRoot(this.context.workspaceState.get<string>(CUSTOM_IMAGE_DIRECTORY_KEY)); }
-  async directories(project = this.project) {
+  private localDesignSize() {
+    const size = this.context.workspaceState.get(DESIGN_SIZE_KEY);
+    return isDesignSize(size) ? size : undefined;
+  }
+  private async projectLocations(project: vscode.Uri | undefined) {
     if (!project) {
       const legacy = this.legacySettings();
-      return { resources: legacyRoot(legacy.resources), prefabs: legacyRoot(legacy.prefabs) };
+      return { resources: legacyRoot(legacy.resources), prefabs: legacyRoot(legacy.prefabs), designSize: this.localDesignSize() };
     }
     const { settings } = await readProject(project);
     return {
       resources: settings.resources ? resolveRoot(project, settings.resources) : undefined,
-      prefabs: settings.prefabs ? resolveRoot(project, settings.prefabs) : undefined
+      prefabs: settings.prefabs ? resolveRoot(project, settings.prefabs) : undefined,
+      designSize: settings.designSize
     };
   }
+  async directories(project = this.project) {
+    const { resources, prefabs } = await this.projectLocations(project);
+    return { resources, prefabs };
+  }
   async snapshot(project = this.project): Promise<WorkbenchSettings> {
-    const { resources, prefabs } = await this.directories(project);
+    const { resources, prefabs, designSize } = await this.projectLocations(project);
     const width = (mode: PanelMode, side: PanelSide) => {
       const value = this.context.globalState.get<number>(panelWidthKey(mode, side));
       return typeof value === "number" && Number.isSafeInteger(value) && value >= panelMinimum[mode] ? value : panelMinimum[mode];
     };
     return {
-      projectFile: project?.fsPath, resourceDirectory: resources?.fsPath, prefabDirectory: prefabs?.fsPath, customImageDirectory: this.customDirectory()?.fsPath,
+      projectFile: project?.fsPath, designSize, resourceDirectory: resources?.fsPath, prefabDirectory: prefabs?.fsPath, customImageDirectory: this.customDirectory()?.fsPath,
       panelWidths: { prototype: { left: width("prototype", "left"), right: width("prototype", "right") }, slice: { left: width("slice", "left"), right: width("slice", "right") } }
     };
   }
@@ -76,9 +85,10 @@ export class WorkbenchSettingsController implements vscode.Disposable {
       });
       if (!selected) return false;
       const project = selected.path.toLowerCase().endsWith(WORKSPACE_SUFFIX) ? selected : selected.with({ path: selected.path + WORKSPACE_SUFFIX });
-      const settings: StoredExportSettings = { version: 1 };
+      const settings: ProjectSettings = { version: 1 };
       const skipped: string[] = [];
       if (!this.project) {
+        settings.designSize = this.localDesignSize();
         for (const kind of ["resources", "prefabs"] as const) {
           try {
             const uri = legacyRoot(this.legacySettings()[kind]);
@@ -96,6 +106,19 @@ export class WorkbenchSettingsController implements vscode.Disposable {
       const project = uri ?? (await vscode.window.showOpenDialog({ filters: workspaceFilters, canSelectMany: false, openLabel: "打开 GameFlow 项目" }))?.[0];
       if (!project) return false;
       return this.activateProject(project);
+    });
+  }
+  setDesignSize(designSize: DesignSize, projectFile?: string) {
+    return this.enqueue(async () => {
+      const project = this.project;
+      if (project?.fsPath !== projectFile) throw new Error("当前 GameFlow 项目已切换，请重新设置设计尺寸。");
+      if (project) {
+        const { settings, bytes } = await readProject(project);
+        await writeProject(project, { ...settings, designSize }, bytes);
+      } else {
+        await this.context.workspaceState.update(DESIGN_SIZE_KEY, designSize);
+      }
+      this.changes.fire(await this.snapshot(project));
     });
   }
   private async writeDirectory(kind: SettingsDirectoryKind, uri?: vscode.Uri) {
@@ -183,6 +206,7 @@ export class WorkbenchSettingsController implements vscode.Disposable {
         if (raw.action === "choose") cancelled = !await this.choose(raw.directory);
         else if (raw.action === "openProject") cancelled = !await this.openProject();
         else if (raw.action === "createProject") cancelled = !await this.createProject(source);
+        else if (raw.action === "setDesignSize") await this.setDesignSize(raw.designSize, raw.projectFile);
         else if (raw.action === "clear") await this.set(raw.directory);
         else if (raw.action === "reveal") await this.reveal(raw.directory);
         else if (raw.action === "listCustomImages") images = await this.listImages();

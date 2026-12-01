@@ -7,6 +7,7 @@ import { resolvePageLayout } from "../shared/ui-layout";
 import { PAGE_ROOT_TYPES } from "../shared/ui-components";
 import { isWebviewToHostMessage, type WebviewToHostMessage } from "../shared/protocol";
 import { DocumentSession } from "../webview/document-session";
+import { configurePrototype, movePageOnCanvas, pageCanvasBounds, pageInPrototype, previewPage, prototypeFrame } from "../shared/prototype-frame";
 
 export const pageRootLayoutTests: { name: string; run: () => void }[] = [];
 const test = (name: string, run: () => void) => pageRootLayoutTests.push({ name, run });
@@ -15,6 +16,56 @@ const fixture = (): GameFlowDocument => ({ ...createDefaultGameFlowDocument(), i
   nodes: [{ id: "node0001", name: "内容", type: "container", frame: { x: 20, y: 30, width: 200, height: 100 }, layout: { left: 20, right: 10, top: 30 } },
     { id: "node0002", name: "标题", type: "text", parentId: "node0001", frame: { x: 10, y: 10, width: 100, height: 30 }, layout: { right: 10 } }]
 }] });
+
+test("legacy prototype frames center on existing canvas positions and make local coordinates explicit on edit", () => {
+  const design = { width: 750, height: 1334 };
+  const source = fixture();
+  const page = { ...source.pages[0], frame: { x: -780, y: 0, width: 600, height: 960 } };
+  source.pages = [page];
+  const outer = prototypeFrame(page, design)!;
+  assert.deepEqual(outer, { x: -855, y: -187, ...design });
+  assert.deepEqual(pageInPrototype(page, outer), { x: 75, y: 187, width: 600, height: 960 });
+  assert.equal(parseGameFlowDocument(serializeGameFlowDocument(source)).pages[0].prototype, undefined);
+  const configured = configurePrototype(page, outer, { x: -800 });
+  assert.deepEqual(configured.prototype, { x: -800, y: -187 });
+  assert.deepEqual(configured.frame, { x: 75, y: 187, width: 600, height: 960 });
+  assert.deepEqual(pageInPrototype(configured, prototypeFrame(configured, { width: 900, height: 1100 })!), configured.frame);
+  const moved = movePageOnCanvas(configured, 25, 35, design);
+  assert.deepEqual(moved.frame, configured.frame);
+  assert.deepEqual(moved.prototype, { x: 25, y: 35 });
+  assert.equal(prototypeFrame({ ...page, rootType: "UIBox" }, design), undefined);
+});
+
+test("prototype preview resolves percentage stretch and center for both page and descendants", () => {
+  const design = { width: 750, height: 1334 };
+  const page = { ...fixture().pages[0], prototype: { x: -40, y: 100, designSize: { width: 900, height: 1200 } },
+    layout: { left: 10, right: 20, centerY: -5, layoutUnit: "percent" as const } };
+  const outer = prototypeFrame(page, design)!;
+  assert.deepEqual(outer, { x: -40, y: 100, width: 900, height: 1200 });
+  assert.deepEqual(pageInPrototype(page, outer), { x: 90, y: -127, width: 630, height: 1334 });
+  assert.deepEqual(pageCanvasBounds(page, design), { x: -40, y: -27, width: 900, height: 1334 });
+  assert.deepEqual(pageCanvasBounds(page, design, true), { x: -90, y: 0, width: 900, height: 1334 });
+  assert.equal(resolvePageLayout(previewPage(page, design)).nodes.get("node0001")!.local.width, 600);
+  assert.equal(page.frame.width, 750);
+  let serial = 0;
+  const copied = duplicatePage(page, () => `copy000${++serial}`, design);
+  assert.equal(copied.prototype?.x, 940);
+  assert.notEqual(copied.prototype?.designSize, page.prototype.designSize);
+  assert.deepEqual(copied.frame, page.frame);
+});
+
+test("the document and protocol validate prototype geometry and its schema version", () => {
+  const source = fixture();
+  source.pages[0].prototype = { x: -440, y: 0, designSize: { width: 1080, height: 1920 } };
+  assert.deepEqual(parseGameFlowDocument(serializeGameFlowDocument(source)), source);
+  for (const prototype of [{ x: 1 }, { x: 0, y: Infinity }, { x: 0, y: 0, designSize: { width: 0, height: 1 } },
+    { x: 0, y: 0, designSize: { width: 750.5, height: 1334 } }, { x: 0, y: 0, extra: true }]) {
+    const invalid = { ...source, pages: [{ ...source.pages[0], prototype }] };
+    assert.equal(validateGameFlowDocument(invalid).ok, false);
+    assert.equal(isWebviewToHostMessage({ type: "replaceDocument", baseVersion: 1, document: invalid }), false);
+  }
+  assert.equal(validateGameFlowDocument({ ...source, schemaVersion: 4 }).ok, false);
+});
 
 test("all page roots roundtrip independent constraints including null, zero, fractional and percent values", () => {
   const source = fixture();

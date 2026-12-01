@@ -1,6 +1,8 @@
 import { reconcileListCellInstances } from "./list-cell-instances";
 import { stringFingerprint } from "./string-fingerprint";
 import type { ResourceSizes } from "./ui-layout";
+import type { DesignSize } from "./workbench-settings";
+import { previewPage } from "./prototype-frame";
 import { GAMEFLOW_SCHEMA_VERSION, validateGameFlowDocument, type CanvasReference, type GameFlowDocument, type GameFlowNode, type GameFlowPage } from "./model";
 import { CANVAS_INSTANCE_LAYOUT_KEYS } from "./model";
 import { extractCanvasComponent, findCanvasTarget, resolveCanvasSource, type CanvasSources } from "./canvas-references";
@@ -533,19 +535,20 @@ export function changeCanvasAddition(document: GameFlowDocument, ownerId: string
 }
 
 /** Extract an owned local UIBox through the same composition/persistence boundary. */
-export function extractCanvasSelection(document: GameFlowDocument, pageId: string, sources: CanvasSources, id: string, makeId: () => string, resourceSizes?: ResourceSizes): GameFlowDocument {
+export function extractCanvasSelection(document: GameFlowDocument, pageId: string, sources: CanvasSources, id: string, makeId: () => string, resourceSizes?: ResourceSizes, designSize?: DesignSize): GameFlowDocument {
   const page = document.pages.find(page=>page.id===pageId);
   if (!page) throw new Error("页面不存在。");
   const composition = composeCanvasPage(document,page,sources), meta=composition.info.get(id);
   const selected = composition.page.nodes.find(node => node.id === id);
   if (selected && isListContent(composition.page, selected)) throw new Error(LIST_STRUCTURE_HINT);
   if (meta?.inherited || meta?.reference) throw new Error("源节点和引用实例不能存到画布。");
-  if (!meta?.ownerId) return extractCanvasComponent(document,pageId,id,makeId,resourceSizes);
-  const snapshot = copyCanvasSelection(document,composition,[id],resourceSizes);
+  if (!meta?.ownerId) return extractCanvasComponent(document,pageId,id,makeId,resourceSizes,designSize);
+  const rendered = designSize ? { ...composition, page: previewPage(composition.page, designSize) } : composition;
+  const snapshot = copyCanvasSelection(document,rendered,[id],resourceSizes);
   if (!snapshot) throw new Error("节点不存在。");
   // Keep linked nested references atomic; source-derived children remain in their definition.
   const localPage = {...page,nodes:snapshot.nodes.map(node=>node.id===id ? {...node,parentId:undefined} : node),componentRootId:undefined};
-  const extracted = extractCanvasComponent({...document,pages:[...document.pages.filter(p=>p.id!==pageId),localPage]},pageId,id,makeId,resourceSizes);
+  const extracted = extractCanvasComponent({...document,pages:[...document.pages.filter(p=>p.id!==pageId),localPage]},pageId,id,makeId,resourceSizes,designSize);
   const component = extracted.pages.at(-1)!;
   const instance = extracted.pages.find(p=>p.id===pageId)!.nodes.find(node=>node.id===id)!;
   const removed = descendants(composition.page,id);

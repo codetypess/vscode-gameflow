@@ -9,6 +9,7 @@ import { encodePreview, readPreview, writePreview } from "./page-preview-cache";
 interface BoardProps {
   id: string;
   frame: Frame;
+  prototype?: Frame;
   editing: boolean;
   selected: boolean;
   inactive: boolean;
@@ -37,7 +38,7 @@ function makeThumbnail(source: HTMLImageElement | HTMLCanvasElement, size: { wid
   return canvas;
 }
 
-export function CanvasBoard({ id, frame, editing, selected, inactive, live, queue, mode, version, pixels, zoom, digest, checkerboard, caption, status, children }: BoardProps) {
+export function CanvasBoard({ id, frame, prototype, editing, selected, inactive, live, queue, mode, version, pixels, zoom, digest, checkerboard, caption, status, children }: BoardProps) {
   const board = useRef<HTMLElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   const cache = useRef(new Map<ResourceMode, Bitmap>());
@@ -123,9 +124,11 @@ export function CanvasBoard({ id, frame, editing, selected, inactive, live, queu
   }, [picture, enabled, fallback, showFullImage]);
   const drawing = rendering && !rendering.aborted;
   return <article ref={board} data-page-id={id} hidden={inactive} data-preview-blocked={status ? true : undefined}
-    className={`page-group${editing ? " page-editing" : ""}${selected ? " page-selected" : ""}`}
+    className={`page-group${prototype ? " has-prototype-frame" : ""}${editing ? " page-editing" : ""}${selected ? " page-selected" : ""}`}
     style={{ left: editing ? 0 : frame.x, top: editing ? 0 : frame.y, width, height }}>
-    {caption}
+    {prototype ? <div className="prototype-frame" style={{ left: prototype.x, top: prototype.y, width: prototype.width, height: prototype.height }}>
+      {caption}
+    </div> : caption}
     {!inactive && (editing || live || fallback ? children : enabled && <>
       {picture && <div ref={holder} aria-hidden="true" data-preview-mode={mode} data-preview-ready={ready} className={"page-preview-image" + (picture.checkerboard ? " checkerboard" : "")} />}
       {!ready && <div className={"page-preview-loading" + (picture ? " updating" : "")} role="img" aria-label={picture ? "正在更新画板预览" : "正在生成画板预览"} />}

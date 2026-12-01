@@ -1,7 +1,7 @@
 .workbench-settings-dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 24px); overflow: hidden; }
 .workbench-settings-body { display: flex; flex-direction: column; gap: 16px; min-height: 0; padding: 20px; overflow-y: auto; overflow-wrap: anywhere; }
 .workbench-setting { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 12px; align-items: center; min-width: 0; }
-.workbench-setting > label { color: var(--muted-foreground); }
+.workbench-setting > label, .workbench-setting-label { color: var(--muted-foreground); }
 .workbench-setting > small, .workbench-setting > [role=alert] { grid-column: 2; }
 .workbench-file-setting > strong { grid-column: 1; }
 .workbench-setting input { height: 27px; border-radius: 2px; background: var(--vscode-input-background, #313131); }
@@ -10,6 +10,9 @@
 .workbench-directory { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .workbench-directory input { flex: 1; min-width: 0; text-overflow: ellipsis; }
 .workbench-directory button { flex-shrink: 0; height: 27px; gap: 6px; }
+.workbench-design-size { display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); }
+.workbench-design-size input { width: 112px; min-width: 0; color: var(--foreground); }
+.workbench-design-size span { flex-shrink: 0; }
 .workbench-setting small, .workbench-settings-note { margin: 0; line-height: 1.6; color: var(--muted-foreground); }
 .workbench-document-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .topbar .workbench-icon { width: 28px; height: 28px; padding: 0; }

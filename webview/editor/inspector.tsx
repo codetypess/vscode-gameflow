@@ -7,11 +7,14 @@ import { addBackgroundImage, defaultStyle, inheritedFlag, NODE_LABELS } from "..
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { ScrollArea } from "../components/ui/scroll-area";
+import { Separator } from "../components/ui/separator";
 import { Field, ColorField, NumericPropertyRow, SliderPropertyRow } from "./fields";
 import { VariableField } from "./variable-field";
 import { LabelProperties, LayoutProperties, PageLayoutProperties, WidgetProperties } from "./ui-properties";
 import { isListContent, COMPONENTS, flowType, PAGE_ROOTS, PAGE_ROOT_TYPES, pageRootType } from "../../shared/ui-components";
-import { resolvePageLayout, constraintsFor, managedAxis } from "../../shared/ui-layout";
+import { AXES, resolvePageLayout, constraintsFor, managedAxis } from "../../shared/ui-layout";
+import { configurePrototype, pageInPrototype, prototypeFrame } from "../../shared/prototype-frame";
+import type { DesignSize } from "../../shared/workbench-settings";
 import { editNodeFrame, setImageUseSourceSize, setNodeAnchor } from "../../shared/ui-edit";
 import { hasNodeSkin, sliderOwner } from "../../shared/ui-parts";
 import { ControlPartsProperties } from "./control-parts";
@@ -51,10 +54,44 @@ function PageBindings({ page, hasPrefabDirectory }: { page: GameFlowPage; hasPre
   </details>;
 }
 
-export function Inspector({ makeId, page, variablePage = page, node, selectedNodes = [], editingPage, hasPrefabDirectory, onNode, onPage, onColorPreview, onClose, onEnter, onImport, onCreateParts, panelRef, panelStyle, resizeHandles, referenceError, referenceName, overrideManager, onOpenSource, onOpenCell, referenceMeta, overrideActions }: {
+function PrototypeProperties({ page, frame, designSize, onPage }: {
+  page: GameFlowPage; frame: Frame; designSize: DesignSize; onPage: (transform: (page: GameFlowPage) => GameFlowPage) => void;
+}) {
+  const custom = page.prototype?.designSize !== undefined;
+  return <details className="property-details" open>
+    <summary>原型属性</summary>
+    <NumericPropertyRow label="画布位置" integer fields={(["x", "y"] as const).map(axis => ({
+      axis: axis.toUpperCase(), ariaLabel: `原型 ${axis.toUpperCase()}`, value: frame[axis],
+      onCommit: value => onPage(item => configurePrototype(item, prototypeFrame(item, designSize)!, { [axis]: value }))
+    }))} />
+    <label className="property-field compact-property-field"><span>尺寸来源</span>
+      <select aria-label="设计尺寸来源" value={custom ? "custom" : "inherit"} onChange={event => {
+        const useCustom = event.target.value === "custom";
+        onPage(item => {
+          const origin = prototypeFrame(item, designSize)!;
+          return configurePrototype(item, origin, { designSize: useCustom ? { width: origin.width, height: origin.height } : undefined });
+        });
+      }}>
+        <option value="inherit">继承默认</option>
+        <option value="custom">自定义</option>
+      </select>
+    </label>
+    <NumericPropertyRow label="设计尺寸" integer fields={(["width", "height"] as const).map(key => ({
+      axis: key === "width" ? "W" : "H", ariaLabel: key === "width" ? "设计宽度" : "设计高度", value: frame[key],
+      readOnly: !custom, min: 1, max: Number.MAX_SAFE_INTEGER,
+      onCommit: value => onPage(item => {
+        const origin = prototypeFrame(item, designSize)!;
+        return configurePrototype(item, origin, { designSize: { width: origin.width, height: origin.height, [key]: value } });
+      })
+    }))} />
+  </details>;
+}
+
+export function Inspector({ makeId, page, authoredPage, designSize, variablePage = page, node, selectedNodes = [], editingPage, hasPrefabDirectory, onNode, onPage, onColorPreview, onClose, onEnter, onImport, onCreateParts, panelRef, panelStyle, resizeHandles, referenceError, referenceName, overrideManager, onOpenSource, onOpenCell, referenceMeta, overrideActions }: {
   makeId?: () => string;
   variablePage?: GameFlowPage;
   page: GameFlowPage; node: GameFlowNode | null; editingPage: boolean;
+  authoredPage: GameFlowPage; designSize: DesignSize;
   hasPrefabDirectory: boolean;
   selectedNodes?: GameFlowNode[];
   panelRef?: (element: HTMLElement | null) => void; panelStyle?: CSSProperties; resizeHandles?: ReactNode;
@@ -71,14 +108,19 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
   const locked = node ? inheritedFlag(page, node, "locked") : false;
   const resources = useSliceResources();
   const geometry = resolvePageLayout(page, resources.sizes);
-  const frame = node ? geometry.nodes.get(node.id)!.local : page.frame;
+  const outer = node ? undefined : prototypeFrame(authoredPage, designSize);
+  const frame = node ? geometry.nodes.get(node.id)!.local : outer ? pageInPrototype(authoredPage, outer) : authoredPage.frame;
   const parent = page.nodes.find((n) => n.id === node?.parentId);
   const sampleContent = !!node && isListContent(page, node);
   const identityLabel = node ? `${NODE_LABELS[node.type]}(${COMPONENTS[node.type].laya})` : `${page.kind === "modal" ? "弹窗" : "页面"}(${pageRootType(page)})`;
   const appearance = { ...defaultStyle(node?.type ?? "rectangle"), ...node?.style };
   const setFrame = (key: keyof Frame, value: string) => {
     if (node) onPage((item) => editNodeFrame(item, node.id, { ...frame, [key]: Number(value) }, "resize", resources.sizes));
-    else if (!editingPage || key === "width" || key === "height") onPage((item) => ({ ...item, frame: { ...item.frame, [key]: Number(value) } }));
+    else onPage(item => {
+      const origin = prototypeFrame(item, designSize);
+      const positioned = origin ? configurePrototype(item, origin, {}) : item;
+      return { ...positioned, frame: { ...positioned.frame, [key]: Number(value) } };
+    });
   };
   const setStyle = (patch: Partial<NodeStyle>) => { if (node) onNode(node.id, { style: { ...node.style, ...patch } }); };
   const previewColor = (property: ColorPreview["property"], value: string | null) => onColorPreview(value === null ? null : { pageId: page.id, nodeId: node?.id, property, value });
@@ -94,10 +136,22 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
       <ul>{selectedNodes.map(item => <li key={item.id}><span>{item.name}</span><small>{COMPONENTS[item.type].laya}</small></li>)}</ul>
       <p className="property-hint">方向键移动整组 · Delete / Backspace 删除<br />单击控件可编辑它的属性</p>
     </div> : <div className="inspector-content">
+      {outer && !editingPage && <>
+        <PrototypeProperties page={authoredPage} frame={outer} designSize={designSize} onPage={onPage} />
+        <Separator />
+      </>}
       <div className="component-identity"><span title={identityLabel}>{identityLabel}</span><code title="稳定节点 ID">{referenceMeta?.target.path.at(-1)?.nodeId ?? node?.id ?? page.id}</code></div>
       {referenceMeta?.ownerId ? <ReferenceBar key={node?.id} meta={referenceMeta} name={referenceName} error={referenceError} manager={overrideManager} onOpenSource={onOpenSource} /> : null}
       {geometry.issues.length ? <div className="layout-diagnostics" role="status"><strong>布局需要调整</strong>{geometry.issues.slice(0, 4).map((issue, i) => <p key={i}>{issue.message}</p>)}<p>暂用原始位置/尺寸显示，可继续修改。</p></div> : null}
-      {!node ? <label className="property-field"><span>页面类型</span><select aria-label="页面类型" value={pageRootType(page)} onChange={(event) => { const rootType = event.target.value as PageRootType; onPage((item) => ({ ...item, rootType })); }}>
+      {!node ? <label className="property-field"><span>页面类型</span><select aria-label="页面类型" value={pageRootType(page)} onChange={event => {
+        const rootType = event.target.value as PageRootType;
+        onPage(item => {
+          const origin = prototypeFrame(item, designSize);
+          if (rootType !== "UIBox" || !origin) return { ...item, rootType };
+          const local = pageInPrototype(item, origin);
+          return { ...item, rootType, prototype: undefined, frame: { ...item.frame, x: origin.x + local.x, y: origin.y + local.y } };
+        });
+      }}>
         {PAGE_ROOT_TYPES.map((type) => <option key={type} value={type}>{PAGE_ROOTS[type].label} ({type})</option>)}
       </select></label> : null}
       <Field label={node ? "名称" : "页面名称"} value={node?.name ?? page.name} disabled={locked} validate={(name) => !!name.trim()} onCommit={(name) => {
@@ -116,8 +170,14 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
       </> :
         <Field label="导出名称" value={page.exportName ?? ""} onCommit={value => onPage(item => ({ ...item, exportName: value.trim() || undefined }))} />}
       <div className="property-section-title">基础属性</div>
-      <NumericPropertyRow label="位置" integer disabled={locked} fields={(["x", "y"] as const).map(key => ({ axis: key.toUpperCase(), ariaLabel: key.toUpperCase(), value: !node && editingPage ? 0 : frame[key], readOnly: !node && editingPage, disabled: !!node && (!!sliderOwner(page, node) || managedAxis(parent, key) || (flowType(parent) !== "free" && node.layout?.crossAxisMode !== "explicit" && !constraintsFor(key).some(k => node.layout?.[k] != null))), onCommit: value => setFrame(key, String(value)) }))} />
-      <NumericPropertyRow label="尺寸" integer disabled={locked || !!parent?.cellPrefab} fields={(["width", "height"] as const).map(key => ({ axis: key === "width" ? "W" : "H", ariaLabel: key === "width" ? "W" : "H", value: frame[key], min: 8, onCommit: value => setFrame(key, String(value)) }))} />
+      <NumericPropertyRow label={outer ? "相对位置" : "位置"} integer disabled={locked} fields={(["x", "y"] as const).map(key => ({ axis: key.toUpperCase(), ariaLabel: key.toUpperCase(), value: !node && !outer && editingPage ? 0 : frame[key],
+        readOnly: !node && (outer ? constraintsFor(key).some(k => page.layout?.[k] != null) : editingPage), disabled: !!node && (!!sliderOwner(page, node) || managedAxis(parent, key) || (flowType(parent) !== "free" && node.layout?.crossAxisMode !== "explicit" && !constraintsFor(key).some(k => node.layout?.[k] != null))), onCommit: value => setFrame(key, String(value)) }))} />
+      <NumericPropertyRow label={outer ? "页面尺寸" : "尺寸"} integer disabled={locked || !!parent?.cellPrefab} fields={(["x", "y"] as const).map(axis => {
+        const { size, leading, trailing } = AXES[axis];
+        const label = axis === "x" ? "W" : "H";
+        return { axis: label, ariaLabel: label, value: frame[size], min: 8,
+          readOnly: !!outer && page.layout?.[leading] != null && page.layout[trailing] != null, onCommit: value => setFrame(size, String(value)) };
+      })} />
       {node ? <>
         {([{ label: "锚点", keys: ["anchorX", "anchorY"], initial: 0 }, { label: "缩放", keys: ["scaleX", "scaleY"], initial: 1 }, { label: "倾斜", keys: ["skewX", "skewY"], initial: 0 }, { label: "旋转", keys: ["rotation"], initial: 0 }] as const).map(row => <NumericPropertyRow key={row.label} label={row.label} precision={2} disabled={locked} fields={row.keys.map((key, i) => ({ axis: key === "rotation" ? "°" : i ? "Y" : "X", ariaLabel: key === "rotation" ? "旋转角度" : `${row.label} ${i ? "Y" : "X"}`, value: node.transform?.[key] ?? row.initial, ...(row.label === "锚点" ? { min: 0, max: 1 } : {}), onCommit: value => key === "anchorX" || key === "anchorY" ? onPage(item => setNodeAnchor(item, node.id, { [key]: value }, resources.sizes)) : onNode(node.id, { transform: { ...node.transform, [key]: value } }) }))} />)}
         <SliderPropertyRow label="不透明度" value={appearance.opacity} disabled={locked} onCommit={opacity => setStyle({ opacity })} />

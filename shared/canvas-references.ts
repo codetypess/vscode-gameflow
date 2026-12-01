@@ -4,6 +4,8 @@ import { descendants, inheritedFlag } from "./editor-ops";
 import { resolvePageLayout, type ResourceSizes } from "./ui-layout";
 import { remapControlReferences } from "./ui-parts";
 import { COMPONENTS } from "./ui-components";
+import { pageCanvasBounds, previewPage, prototypeFrame } from "./prototype-frame";
+import { DEFAULT_DESIGN_SIZE, type DesignSize } from "./workbench-settings";
 
 export interface CanvasSource { source: string; document?: GameFlowDocument; error?: string; readOnly?: boolean; currentFile?: boolean }
 export type CanvasSources = Record<string, CanvasSource>;
@@ -73,18 +75,25 @@ export function canvasExtractionIssue(page: GameFlowPage, id: string, resourceSi
   return null;
 }
 
-export function extractCanvasComponent(document: GameFlowDocument, pageId: string, id: string, makeId: () => string, resourceSizes?: ResourceSizes): GameFlowDocument {
+export function extractCanvasComponent(document: GameFlowDocument, pageId: string, id: string, makeId: () => string, resourceSizes?: ResourceSizes, designSize?: DesignSize): GameFlowDocument {
   const page = document.pages.find(item => item.id === pageId);
   if (!page) throw new Error("页面不存在。");
-  const issue = canvasExtractionIssue(page, id, resourceSizes);
+  const layoutSize = designSize ?? (document.pages.some(item => !!item.prototype) ? DEFAULT_DESIGN_SIZE : undefined);
+  const rendered = layoutSize ? previewPage(page, layoutSize) : page;
+  const issue = canvasExtractionIssue(rendered, id, resourceSizes);
   if (issue) throw new Error(issue);
   const root = page.nodes.find(node => node.id === id)!;
   const ids = descendants(page, id), remap = new Map(ownedCanvasNodes(page.nodes.filter(node=>ids.has(node.id))).map(node => [node.id, makeId()]));
-  const local = resolvePageLayout(page, resourceSizes).nodes.get(id)!.local;
+  const local = resolvePageLayout(rendered, resourceSizes).nodes.get(id)!.local;
   const sourceRoot = remap.get(id)!, componentId = makeId();
+  const right = Math.max(...document.pages.map(item => {
+    const bounds = layoutSize ? pageCanvasBounds(item, layoutSize) : item.frame;
+    return bounds.x + bounds.width;
+  }));
+  const y = (layoutSize && prototypeFrame(page, layoutSize)?.y) ?? page.frame.y;
   const component: GameFlowPage = {
     id: componentId, name: `${root.name} 组件`, kind: "screen", rootType: "UIBox", componentRootId: sourceRoot,
-    background: "transparent", frame: { x: Math.max(...document.pages.map(p => p.frame.x + p.frame.width)) + 80, y: page.frame.y, width: local.width, height: local.height },
+    background: "transparent", frame: { x: right + 80, y, width: local.width, height: local.height },
     nodes: page.nodes.filter(node => ids.has(node.id)).map(node => {
       const next = remapControlReferences(remapCanvasEdits(structuredClone(node), remap, {documentId:document.documentId,pageId:componentId}), remap);
       next.id = remap.get(node.id)!;

@@ -55,6 +55,8 @@ import { usePsdEditor } from "./psd/use-psd-editor";
 import { importedNodes } from "./psd/import-signature";
 import { importPsdPrototype, saveOutput } from "./psd/io";
 import { useWorkbenchSettings, WorkbenchSettingsButton, WorkbenchSettingsPanel } from "./workbench-settings";
+import { DEFAULT_DESIGN_SIZE } from "../shared/workbench-settings";
+import { movePageOnCanvas, pageCanvasBounds, pageInPrototype, previewPage, prototypeFrame } from "../shared/prototype-frame";
 import { PROTOTYPE_PANELS, useFollowingPanels } from "./editor/use-following-panels";
 import { usePanelWidths } from "./components/canvas-panel-resize";
 import { canvasPanelMetrics } from "./lib/canvas-panels";
@@ -109,6 +111,7 @@ export function App() {
   const openBrowserSlice = useRef<OpenBoundSlice>(null);
   const [openingSlice, setOpeningSlice] = useState(false);
   const settings = useWorkbenchSettings();
+  const designSize = settings.settings.designSize ?? DEFAULT_DESIGN_SIZE;
   const [documentActions, setDocumentActions] = useState<HTMLDivElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const { document: canvasDocument, initialOverviewCamera, resourceName, dirty, pending, error, edit, read, history, availableHistory, save, applyCanvas } = useDocument(editingId);
@@ -179,6 +182,10 @@ export function App() {
   const contentDocument = usePageContentDocument(canvasDocument);
   const compositions = useMemo(() => new Map(contentDocument?.pages.map(p => [p.id, composeCanvasPage(contentDocument, p, sources)])), [contentDocument, sources]);
   const updatePage = (id: string, transform: (page: GameFlowPage) => GameFlowPage) => edit(document => { try { return editCanvasPage(document, id, sources, transform); } catch (error) { setNotice(error instanceof Error ? error.message : String(error)); return document; } });
+  const updatePageContent = (id: string, transform: (page: GameFlowPage) => GameFlowPage) => updatePage(id, authored => {
+    const next = transform(previewPage(authored, designSize));
+    return next.frame === authored.frame ? next : { ...next, frame: authored.frame };
+  });
   const loadedPsds = usePagePsds(canvasDocument, read, edit, observePsd, setNotice, (document, page) => composeCanvasPage(document, page, sources), sources, editingId);
   const editedPsd = psdEditor.binding?.loaded.asset;
   const livePageAssets = useMemo(() => Object.fromEntries(Object.entries(loadedPsds.assets).map(([pageId, bound]) => {
@@ -230,9 +237,10 @@ export function App() {
   const composition = useMemo(() => projection && canonicalPage && projection.page.frame !== canonicalPage.frame
     ? { ...projection, page: { ...projection.page, frame: canonicalPage.frame } } : projection, [projection, canonicalPage]);
   const pageContent = resourcePages.find(item => item.id === canonicalPage?.id) ?? null;
-  const page = useMemo(() => pageContent && canonicalPage && pageContent.frame !== canonicalPage.frame
+  const authoredPage = useMemo(() => pageContent && canonicalPage && pageContent.frame !== canonicalPage.frame
     ? { ...pageContent, frame: canonicalPage.frame } : pageContent, [pageContent, canonicalPage]);
-  const readPage = (id: string | null) => { const current = read(), target = current?.pages.find(item => item.id === id); return current && target ? composeCanvasPage(current, target, sources).page : undefined; };
+  const page = useMemo(() => authoredPage && previewPage(authoredPage, designSize), [authoredPage, designSize]);
+  const readPage = (id: string | null) => { const current = read(), target = current?.pages.find(item => item.id === id); return current && target ? previewPage(composeCanvasPage(current, target, sources).page, designSize) : undefined; };
   const currentSelection = page && editingId ? reconcileSelection(page, selection) : singleSelection(null);
   const selectedNodeIds = currentSelection.ids, selectedNodeId = currentSelection.primaryId;
   const selectedNode = editingId ? page?.nodes.find((item) => item.id === selectedNodeId) ?? null : null;
@@ -302,10 +310,11 @@ export function App() {
     const panels = canvasPanelMetrics(bounds, { ...PROTOTYPE_PANELS, ...panelWidths.preferences });
     const left = internal ? panels.margin + panels.leftWidth + panels.gap : 40;
     const right = internal ? panels.margin + panels.rightWidth + panels.gap : 40;
-    const minX = internal ? 0 : Math.min(...pages.map((item) => item.frame.x));
-    const minY = internal ? 0 : Math.min(...pages.map((item) => item.frame.y));
-    const maxX = Math.max(...pages.map((item) => (internal ? 0 : item.frame.x) + item.frame.width));
-    const maxY = Math.max(...pages.map((item) => (internal ? 0 : item.frame.y) + item.frame.height));
+    const frames = pages.map(item => pageCanvasBounds(item, designSize, internal));
+    const minX = Math.min(...frames.map(frame => frame.x));
+    const minY = Math.min(...frames.map(frame => frame.y));
+    const maxX = Math.max(...frames.map(frame => frame.x + frame.width));
+    const maxY = Math.max(...frames.map(frame => frame.y + frame.height));
     const zoom = Math.max(0.1, Math.min(1, (bounds.width - left - right) / (maxX - minX), (bounds.height - 160) / (maxY - minY)));
     setCamera({ x: left + (bounds.width - left - right - (maxX - minX) * zoom) / 2 - minX * zoom, y: 56 + (bounds.height - 160 - (maxY - minY) * zoom) / 2 - minY * zoom, zoom });
   };
@@ -438,12 +447,21 @@ export function App() {
   const addPage = (rootType: PageRootType = "UIStack") => {
     if (!canvasDocument) return;
     // Convert the current page-local view to overview coordinates without moving the page on screen.
-    if (editingId) leavePage(page ? { ...camera, x: camera.x - page.frame.x * camera.zoom, y: camera.y - page.frame.y * camera.zoom } : camera);
+    if (editingId && canonicalPage) {
+      const outer = prototypeFrame(canonicalPage, designSize);
+      const inner = outer && pageInPrototype(canonicalPage, outer);
+      const { x, y } = outer && inner ? { x: outer.x + inner.x, y: outer.y + inner.y } : canonicalPage.frame;
+      leavePage({ ...camera, x: camera.x - x * camera.zoom, y: camera.y - y * camera.zoom });
+    }
     const makeId = newIds();
     const id = makeId();
-    const x = canvasDocument.pages.length ? Math.round(Math.max(...canvasDocument.pages.map((item) => item.frame.x + item.frame.width)) + 80) : 0;
-    const size = rootType === "UIBox" ? { width: 320, height: 240 } : { width: 750, height: 1334 };
-    const next: GameFlowPage = { id, name: `${PAGE_ROOTS[rootType].label} ${canvasDocument.pages.length + 1}`, kind: "screen", rootType, frame: { x, y: 0, ...size }, nodes: [] };
+    const x = canvasDocument.pages.length ? Math.ceil(Math.max(...canvasDocument.pages.map(item => {
+      const bounds = pageCanvasBounds(item, designSize);
+      return bounds.x + bounds.width;
+    })) + 80) : 0;
+    const size = rootType === "UIBox" ? { width: 320, height: 240 } : designSize;
+    const next: GameFlowPage = { id, name: `${PAGE_ROOTS[rootType].label} ${canvasDocument.pages.length + 1}`, kind: "screen", rootType,
+      ...(rootType !== "UIBox" && { prototype: { x, y: 0 } }), frame: { x: rootType === "UIBox" ? x : 0, y: 0, ...size }, nodes: [] };
     edit((document) => ({ ...document, pages: [...document.pages, next] }), null);
     setSelectedPageId(id); setSelectedNodeId(null); setInspectorOpen(true); setInsertOpen(false);
   };
@@ -452,7 +470,7 @@ export function App() {
     if (page?.nodes.some(node => node.id === page.componentRootId)) parentId ??= page.componentRootId;
     const makeId = newIds();
     const id = makeId();
-    updatePage(editingId, item => insertCanvasComponent(item,parentId,type,id,makeId,afterId).page);
+    updatePageContent(editingId, item => insertCanvasComponent(item,parentId,type,id,makeId,afterId).page);
     selectNode(id);
   };
   const scopeParent = page?.nodes.find(item => item.id === scopeId);
@@ -469,19 +487,19 @@ export function App() {
     if (issue) { setNotice(issue); return; }
     const next = removeSelection(currentPage, selectedNodeIds.includes(id) ? selectedNodeIds : [id]);
     if (next === currentPage) return;
-    updatePage(editingId, () => next);
+    updatePageContent(editingId, () => next);
     setSelection(previous => reconcileSelection(next, previous));
   };
-  const moveLayer = (id: string, target: LayerDrop) => { if (editingId) updatePage(editingId, item => moveSelection(item, selectedNodeIds.includes(id) ? selectedNodeIds : [id], target, runtimeResources.sizes)); };
+  const moveLayer = (id: string, target: LayerDrop) => { if (editingId) updatePageContent(editingId, item => moveSelection(item, selectedNodeIds.includes(id) ? selectedNodeIds : [id], target, runtimeResources.sizes)); };
   const copyLayer = (id: string) => {
     const currentPage = readPage(editingId);
-    if (currentPage && composition) { try { setClipboard(copyCanvasSelection(read()!, composition, selectedNodeIds.includes(id) ? selectedNodeIds : [id], runtimeResources.sizes)); } catch(error) {setNotice(String(error));} }
+    if (currentPage && composition) { try { setClipboard(copyCanvasSelection(read()!, { ...composition, page: currentPage }, selectedNodeIds.includes(id) ? selectedNodeIds : [id], runtimeResources.sizes)); } catch(error) {setNotice(String(error));} }
   };
   const pasteLayer = (parentId?: string, afterId?: string) => {
     const currentPage = readPage(editingId);
     if (!currentPage || !clipboard) return;
     const result = pasteNode(currentPage, clipboard, newIds(), parentId, afterId);
-    if (result.id) { updatePage(currentPage.id, () => result.page); selectNodes(result.ids ?? [result.id]); }
+    if (result.id) { updatePageContent(currentPage.id, () => result.page); selectNodes(result.ids ?? [result.id]); }
   };
   const duplicateLayer = (id: string) => {
     const currentPage = readPage(editingId);
@@ -489,11 +507,11 @@ export function App() {
     if (!currentPage || !node || inheritedFlag(currentPage, node, "locked")) return;
     const ids = selectedNodeIds.includes(id) ? selectedNodeIds : [id];
     if (currentPage.nodes.some(item => ids.includes(item.id) && isListContent(currentPage, item))) return;
-    const copies = composition && read() ? copyCanvasSelection(read()!,composition,ids,runtimeResources.sizes) : null;
+    const copies = composition && read() ? copyCanvasSelection(read()!, { ...composition, page: currentPage }, ids, runtimeResources.sizes) : null;
     const result = copies && copies.nodes.some(node => node.prefab) ? pasteNode(currentPage,copies,newIds(),commonSelectionParent(currentPage,ids) ?? undefined) : duplicateSelection(currentPage,ids,newIds());
-    if (result.ids?.length) { updatePage(currentPage.id, () => result.page); selectNodes(result.ids); }
+    if (result.ids?.length) { updatePageContent(currentPage.id, () => result.page); selectNodes(result.ids); }
   };
-  const convertLayer = (id: string, type: InsertType) => { if (editingId) updatePage(editingId, (item) => convertNodeType(item, id, type, runtimeResources.sizes)); };
+  const convertLayer = (id: string, type: InsertType) => { if (editingId) updatePageContent(editingId, item => convertNodeType(item, id, type, runtimeResources.sizes)); };
   const unbindPrefab = (id: string, recursive: boolean) => {
     if (!editingId) return;
     const makeId = newIds();
@@ -507,7 +525,7 @@ export function App() {
     const makeId = newIds();
     edit(document => {
       try {
-        const next = extractCanvasSelection(document, editingId, sources, id, makeId, runtimeResources.sizes);
+        const next = extractCanvasSelection(document, editingId, sources, id, makeId, runtimeResources.sizes, designSize);
         setNotice("已存为画布组件，原位置保留关联引用。"); return next;
       } catch (error) { setNotice(error instanceof Error ? error.message : String(error)); return document; }
     });
@@ -572,7 +590,7 @@ export function App() {
     const node = makeCanvasInstance(sourceDocument, definition, source, newIds()(), runtimeResources.sizes);
     const next = insertNode(current, node, referenceTarget.parentId, referenceTarget.afterId);
     if (next === current) { setNotice("目标位置无法添加引用。"); return; }
-    updatePage(current.id, () => next);
+    updatePageContent(current.id, () => next);
     selectNode(node.id);
     setCanvasSelection(value => value + 1);
     closeReferencePicker();
@@ -582,7 +600,7 @@ export function App() {
     if (editingId && !selectedNode) return;
     const makeId = newIds();
     if (selectedNode) duplicateLayer(selectedNode.id);
-    else { const next = duplicatePage(canonicalPage ?? page, makeId); edit((document) => ({ ...document, pages: [...document.pages, next] })); if (editingId) back(); setSelectedPageId(next.id); fit([...(canvasDocument?.pages ?? []), next], false); }
+    else { const next = duplicatePage(canonicalPage ?? page, makeId, designSize); edit((document) => ({ ...document, pages: [...document.pages, next] })); if (editingId) back(); setSelectedPageId(next.id); fit([...(canvasDocument?.pages ?? []), next], false); }
   };
   const remove = () => {
     if (!page || (selectedNode && inheritedFlag(page, selectedNode, "locked"))) return;
@@ -626,7 +644,7 @@ export function App() {
     const currentPage=readPage(editingId);
     if (!currentPage || !canvasMenu) return;
     const result=placeCanvasComponent(currentPage,parentId ?? null,type,canvasMenu.point,newIds(),afterId);
-    if (result.id) {updatePage(currentPage.id,()=>result.page);selectNode(result.id);setCanvasSelection(value=>value+1);}
+    if (result.id) {updatePageContent(currentPage.id,()=>result.page);selectNode(result.id);setCanvasSelection(value=>value+1);}
   };
   const beginCanvasRename = (nodeId?: string) => {
     const currentPage=readPage(editingId ?? canvasMenu?.pageId ?? null);
@@ -677,12 +695,12 @@ export function App() {
         event.preventDefault(); const node = selectedNode;
         if (selectedNodeIds.length > 1) {
           const step = event.shiftKey ? 10 : 1;
-          updatePage(page.id, item => translateSelection(item, selectedNodeIds, key === "arrowleft" ? -step : key === "arrowright" ? step : 0, key === "arrowup" ? -step : key === "arrowdown" ? step : 0, "nudge", runtimeResources.sizes)); return;
+          updatePageContent(page.id, item => translateSelection(item, selectedNodeIds, key === "arrowleft" ? -step : key === "arrowright" ? step : 0, key === "arrowup" ? -step : key === "arrowdown" ? step : 0, "nudge", runtimeResources.sizes)); return;
         }
         if (node && inheritedFlag(page, node, "locked")) return;
-        const frame = node ? pageLayout(page).nodes.get(node.id)!.local : page.frame, step = event.shiftKey ? 10 : 1;
+        const frame = node ? pageLayout(page).nodes.get(node.id)!.local : prototypeFrame(canonicalPage!, designSize) ?? canonicalPage!.frame, step = event.shiftKey ? 10 : 1;
         const next = { ...frame, x: frame.x + (key === "arrowleft" ? -step : key === "arrowright" ? step : 0), y: frame.y + (key === "arrowup" ? -step : key === "arrowdown" ? step : 0) };
-        if (node) updatePage(page.id, (item) => editNodeFrame(item, node.id, next, "nudge", runtimeResources.sizes)); else if (!editingId) updatePage(page.id, (item) => ({ ...item, frame: { ...next, x: Math.round(next.x), y: Math.round(next.y) } })); return;
+        if (node) updatePageContent(page.id, (item) => editNodeFrame(item, node.id, next, "nudge", runtimeResources.sizes)); else if (!editingId) updatePage(page.id, item => movePageOnCanvas(item, Math.round(next.x), Math.round(next.y), designSize)); return;
       }
       if (command || event.altKey) return;
       if (key === "+") { event.preventDefault(); addPage(); return; }
@@ -727,7 +745,7 @@ export function App() {
         }
       }
       else { setSelectedNodeId(null); if (hitPageId) setInspectorOpen(true); }
-    } else if (hitPageId) { const hit = latest?.pages.find((item) => item.id === hitPageId); if (!hit) return; setSelectedPageId(hit.id); setInspectorOpen(true); kind = "page"; frame = hit.frame; pageId = hit.id; }
+    } else if (hitPageId) { const hit = latest?.pages.find((item) => item.id === hitPageId); if (!hit) return; setSelectedPageId(hit.id); setInspectorOpen(true); kind = "page"; frame = prototypeFrame(hit, designSize) ?? hit.frame; pageId = hit.id; }
     else setSelectedPageId(null);
     gesture.current = { kind, pointerId: event.pointerId, pageId, nodeId, nodeIds, sourcePage, collapseId, handle, transform, clientX: event.clientX, clientY: event.clientY, camera, origin: frame, next: frame, moved: false };
   };
@@ -761,8 +779,8 @@ export function App() {
       const { x, y } = dragPosition(current, event);
       if (current.kind === "pan") setCamera({ ...current.camera, x, y });
       else edit(document => ({ ...document, pages: document.pages.map(item =>
-        item.id === current.pageId ? { ...item, frame: { ...item.frame, x, y } } : item) }));
-    } else if (current.pageId) updatePage(current.pageId, (item) => current.nodeIds ? translateSelection(item, current.nodeIds, current.next.x, current.next.y, "move", runtimeResources.sizes) : editNodeFrame(item, current.nodeId!, current.next, current.kind === "resize" ? "resize" : "move", runtimeResources.sizes));
+        item.id === current.pageId ? movePageOnCanvas(item, x, y, designSize) : item) }));
+    } else if (current.pageId) updatePageContent(current.pageId, (item) => current.nodeIds ? translateSelection(item, current.nodeIds, current.next.x, current.next.y, "move", runtimeResources.sizes) : editNodeFrame(item, current.nodeId!, current.next, current.kind === "resize" ? "resize" : "move", runtimeResources.sizes));
   };
   const requestImport = () => { if (page && selectedNode?.type === "image") { importTarget.current = { pageId: page.id, nodeId: selectedNode.id }; fileInput.current?.click(); } };
   const importImage = async (file?: File) => {
@@ -773,10 +791,10 @@ export function App() {
       updatePage(target.pageId, (item) => ({ ...item, nodes: item.nodes.map((node) => node.id === target.nodeId && !inheritedFlag(item, node, "locked") ? { ...node, imageData, sliceResource: undefined } : node) }));
     } catch { setNotice("图片读取失败，请重试"); }
   };
-  const panelPageFrame = page?.frame;
+  const panelPageFrame = canonicalPage && pageCanvasBounds(canonicalPage, designSize, !!editingId);
   const panels = useFollowingPanels(viewport, mode === "prototype", panelPageFrame ? {
-    x: camera.x + (editingId ? 0 : panelPageFrame.x * camera.zoom),
-    y: camera.y + (editingId ? 0 : panelPageFrame.y * camera.zoom),
+    x: camera.x + panelPageFrame.x * camera.zoom,
+    y: camera.y + panelPageFrame.y * camera.zoom,
     width: panelPageFrame.width * camera.zoom
   } : null, !!editingId, inspectorOpen, panelWidths.preferences, 48);
   let renderPage = page;
@@ -819,9 +837,13 @@ export function App() {
           const id = makeId();
           const ids = layers.map(() => makeId());
           const nodes = importedNodes(layers, ids);
-          const x = current.pages.reduce((right, { frame }) => Math.max(right, frame.x + frame.width + 80), 0);
+          const x = current.pages.reduce((right, item) => {
+            const bounds = pageCanvasBounds(item, designSize);
+            return Math.max(right, bounds.x + bounds.width + 80);
+          }, 0);
           const imported: GameFlowPage = { id, name: file.name.slice(0, -4).trim() || "PSD 原型", kind: "screen", rootType: "UIStack",
-            frame: { x: Math.ceil(x), y: 0, width, height }, nodes, ...(signature && composite && { psdImportPreview: { signature, image: composite, filename: file.name } }) };
+            prototype: { x: Math.ceil(x), y: 0 }, frame: { x: Math.round((designSize.width - width) / 2), y: Math.round((designSize.height - height) / 2), width, height },
+            nodes, ...(signature && composite && { psdImportPreview: { signature, image: composite, filename: file.name } }) };
           const candidate = { ...current, schemaVersion: GAMEFLOW_SCHEMA_VERSION, pages: [...current.pages, imported] };
           const valid = validateGameFlowDocument(candidate);
           if (!valid.ok) throw new Error(valid.errors.join("；"));
@@ -886,7 +908,7 @@ export function App() {
       const surface = viewport.current?.querySelector<HTMLElement>(`[data-page-id="${CSS.escape(target.id)}"] > .page-surface`);
       if (!surface) throw new Error("未找到画板。");
       await waitForPageArtwork(surface);
-      const bytes = await renderPageSnapshot(surface, target.frame);
+      const bytes = await renderPageSnapshot(surface, previewPage(target, designSize).frame);
       const name = pageImageFileName(target.name, "png");
       if (await saveOutput(name, "png", bytes)) setNotice(`已导出「${target.name}」的 PNG 快照。`);
     } catch (error) {
@@ -990,13 +1012,16 @@ export function App() {
           {resourcePages.map((content, index) => {
             const editing = editingId === content.id;
             const inactive = !!editingId && !editing;
-            const item = editing && renderPage ? renderPage : applyColorPreview(content, colorPreview);
-            const frame = canvasDocument.pages[index].frame;
+            const authored = canvasDocument.pages[index];
+            const outer = prototypeFrame(authored, designSize);
+            const inner = outer && pageInPrototype(authored, outer);
+            const frame = outer && inner ? { ...inner, x: outer.x + inner.x, y: outer.y + inner.y } : authored.frame;
+            const item = editing && renderPage ? renderPage : applyColorPreview(previewPage(content, designSize), colorPreview);
             const artBlocked = pagePreviewBlocked(item, pagePsds, resourceMode);
             const status = artBlocked ? <PageArtState page={item} actions={pagePsds} zoom={camera.zoom} /> : null;
-            const version = [previewVersions.get(item.id), resourceMode, resourceMode === "prototype" ? 0 : previewIdentity(runtimeResources),
+            const version = [previewVersions.get(item.id), frame.width, frame.height, resourceMode, resourceMode === "prototype" ? 0 : previewIdentity(runtimeResources),
               previewIdentity(colorPreview), showContainerOutlines, themeRevision, previewPixels].join("|");
-            return <CanvasBoard key={item.id} id={item.id} frame={frame} editing={editing} queue={previewQueue} mode={resourceMode}
+            return <CanvasBoard key={item.id} id={item.id} frame={frame} prototype={outer && inner ? { ...outer, x: -inner.x, y: -inner.y } : undefined} editing={editing} queue={previewQueue} mode={resourceMode}
               version={version} pixels={previewPixels} zoom={camera.zoom} live={snapshotPage === item.id}
               digest={() => previewDigest(item, resourceMode, showContainerOutlines, runtimeResources, livePageAssets, listCells.resolve)}
               checkerboard={!!(item.psdImportPreview || loadedPsds.assets[item.id]?.importSignature) && (!item.background || item.background === "transparent") && resourceMode !== "prefab"}
@@ -1006,7 +1031,7 @@ export function App() {
                 <small>
                   {item.artPsd && <span className="page-status-icon psd-bound" role="img" aria-label="已绑定 PSD" title={`已绑定 PSD · ${item.artPsd.source}`} />}
                   {item.prefabSync && <span className="page-status-icon prefab-synced" role="img" aria-label="已同步预制体" title={`已同步预制体 · ${item.prefabSync.target}`} />}
-                  {Math.round(frame.width)} × {Math.round(frame.height)}
+                  {Math.round((outer ?? frame).width)} × {Math.round((outer ?? frame).height)}
                 </small>
               </div>}>
               <CanvasPageSurface page={item} resources={runtimeResources} mode={resourceMode} source={loadedPsds.assets[item.id]}
@@ -1016,7 +1041,7 @@ export function App() {
           })}
         </div>
         <div className="canvas-top-controls" onPointerDown={event => event.stopPropagation()}>
-          <div className="canvas-zoom floating-panel"><IconTool label="缩小" onClick={() => zoomAtCenter(1 / 1.2)}><Minus size={14} /></IconTool><CanvasZoomMenu zoom={camera.zoom} onZoomChange={value => zoomAtCenter(value, "absolute")} /><IconTool label="放大" onClick={() => zoomAtCenter(1.2)}><Plus size={14} /></IconTool><Separator orientation="vertical" /><IconTool label="适应画布" onClick={() => fit(editingId && page ? [page] : canvasDocument.pages, !!editingId)}><Focus size={16} /></IconTool></div>
+          <div className="canvas-zoom floating-panel"><IconTool label="缩小" onClick={() => zoomAtCenter(1 / 1.2)}><Minus size={14} /></IconTool><CanvasZoomMenu zoom={camera.zoom} onZoomChange={value => zoomAtCenter(value, "absolute")} /><IconTool label="放大" onClick={() => zoomAtCenter(1.2)}><Plus size={14} /></IconTool><Separator orientation="vertical" /><IconTool label="适应画布" onClick={() => fit(editingId && canonicalPage ? [canonicalPage] : canvasDocument.pages, !!editingId)}><Focus size={16} /></IconTool></div>
           {editingId && page ? <nav className="canvas-scope-nav floating-panel" aria-label="编辑层级导航">
             <button type="button" title={`返回页面层：${page.name}`} aria-current={!scopeId ? "location" : undefined} onClick={() => navigateScope(null)}><LayoutPanelTop size={14} /><span>{page.name}</span></button>
             {scopePath.map((node, index) => <span className="canvas-scope-step" key={node.id}><ChevronRight size={12} aria-hidden="true" /><button type="button" title={`编辑 ${node.name} 的子节点 · ${COMPONENTS[node.type].laya}`} aria-current={index === scopePath.length - 1 ? "location" : undefined} onClick={() => navigateScope(node.id)}><NodeIcon type={node.type} /><span>{node.name}</span></button></span>)}
@@ -1038,9 +1063,9 @@ export function App() {
         {selectedGeometry?.inverse && selectionAnchor ? <span className="selection-anchor" aria-hidden="true" style={{ left: camera.x+selectionAnchor.x*camera.zoom, top: camera.y+selectionAnchor.y*camera.zoom }} /> : null}
         {editingId && page ? <LayerTree composition={composition ?? undefined} onRepair={repairOrphan} onCopyOrphan={copyOrphan} key={page.id} panelRef={panels.leftRef} resizeHandles={panelWidths.handles(panels.positions, "left")} panelStyle={panels.leftStyle} page={page} scopeId={scopeId} selectedIds={selectedNodeIds} selectedId={selectedNode?.id ?? null} reveal={canvasSelection} onSelect={selectNode} onPatch={patchNode} onBack={back} onAdd={addLayer} onDelete={deleteLayer} onMove={moveLayer}
           hasClipboard={!!clipboard} onCopy={copyLayer} onPaste={pasteLayer} onDuplicate={duplicateLayer} onConvert={convertLayer} onSaveToCanvas={saveToCanvas} onOpenSource={openSource} onUnbind={unbindPrefab} onInsertReference={openReferencePicker} /> : null}
-        {page && inspectorOpen ? <Inspector makeId={newIds()} hasPrefabDirectory={!!settings.settings.prefabDirectory} variablePage={{...page,nodes:page.nodes.filter(node=>composition?.info.get(node.id)?.scope===selectedMeta?.scope)}} referenceMeta={selectedMeta} referenceName={referenceName} overrideManager={overrideManager} overrideActions={overrideActions} onOpenCell={() => {
+        {page && canonicalPage && inspectorOpen ? <Inspector makeId={newIds()} hasPrefabDirectory={!!settings.settings.prefabDirectory} authoredPage={canonicalPage} designSize={designSize} variablePage={{...page,nodes:page.nodes.filter(node=>composition?.info.get(node.id)?.scope===selectedMeta?.scope)}} referenceMeta={selectedMeta} referenceName={referenceName} overrideManager={overrideManager} overrideActions={overrideActions} onOpenCell={() => {
           if (selectedNode?.cellPrefab && "source" in selectedNode.cellPrefab) openPrototype(selectedNode.cellPrefab, selectedNode.id);
-        }} onOpenSource={() => { if (selectedNode) openSource(selectedNode.id); }} referenceError={selectedMeta?.ownerId ? composition?.errors.get(selectedMeta.ownerId) : undefined} onColorPreview={setColorPreview} selectedNodes={selectionBlocked ? [] : page.nodes.filter(node => selectedNodeIds.includes(node.id))} onCreateParts={() => { if (editingId && selectedNodeId) { const makeId = newIds(); updatePage(editingId, item => createControlParts(item, selectedNodeId, makeId)); } }} panelRef={panels.rightRef} resizeHandles={panelWidths.handles(panels.positions, "right")} panelStyle={panels.rightStyle} page={page} node={selectionBlocked ? null : selectedNode} editingPage={!!editingId} onNode={patchNode} onPage={(transform) => updatePage(page.id, transform)} onClose={() => setInspectorOpen(false)} onEnter={() => enter(page)} onImport={requestImport} /> : null}
+        }} onOpenSource={() => { if (selectedNode) openSource(selectedNode.id); }} referenceError={selectedMeta?.ownerId ? composition?.errors.get(selectedMeta.ownerId) : undefined} onColorPreview={setColorPreview} selectedNodes={selectionBlocked ? [] : page.nodes.filter(node => selectedNodeIds.includes(node.id))} onCreateParts={() => { if (editingId && selectedNodeId) { const makeId = newIds(); updatePageContent(editingId, item => createControlParts(item, selectedNodeId, makeId)); } }} panelRef={panels.rightRef} resizeHandles={panelWidths.handles(panels.positions, "right")} panelStyle={panels.rightStyle} page={page} node={selectionBlocked ? null : selectedNode} editingPage={!!editingId} onNode={patchNode} onPage={(transform) => (selectedNode && !selectionBlocked ? updatePageContent : updatePage)(page.id, transform)} onClose={() => setInspectorOpen(false)} onEnter={() => enter(canonicalPage)} onImport={requestImport} /> : null}
         {canvasDocument.pages.length === 0 ? <div className="empty-canvas"><LayoutPanelTop size={32} /><strong>从第一个页面开始</strong><p>用底部 + 添加游戏界面</p><Button onClick={() => addPage()}><Plus size={15} />添加页面</Button></div> : null}
         <div className="canvas-toolbar floating-panel" onPointerDown={(event) => event.stopPropagation()}>
           <IconTool label="直选模式" active={directSelection} onClick={() => setDirectSelection(!directSelection)}><MousePointerClick size={19} /></IconTool>
@@ -1086,7 +1111,7 @@ export function App() {
                 <DropdownMenu.Separator className="layer-menu-separator" />
                 {pageActions}
               </>}
-              <CanvasViewItems onFit={() => { setCanvasMenu(null); fit([page], true); }} onBack={() => {
+              <CanvasViewItems onFit={() => { setCanvasMenu(null); if (canonicalPage) fit([canonicalPage], true); }} onBack={() => {
                 setCanvasMenu(null);
                 const current = scopePath.at(-1);
                 if (current) navigateScope(current.parentId ?? null, current.id);

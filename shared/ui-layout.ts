@@ -2,7 +2,7 @@ import type { Frame, GameFlowNode, GameFlowPage } from "./model";
 import { nodeImageSlot, builtinPath, builtinImage, progressRatio } from "./image-slots";
 import { canHaveChildren, flowType } from "./ui-components";
 import { listScrollType } from "./list-cell-layout";
-import type { Constraint } from "./ui-config";
+import type { Constraint, ConstraintLayout } from "./ui-config";
 import { layoutLabel } from "./label-text";
 import { sliderOwner } from "./ui-parts";
 import { axisAnchor, axisScale, framePolygon, IDENTITY, intersectPolygons, inverse, multiply, nodeMatrix, polygonBounds, translation, type Matrix, type Point } from "./ui-transform";
@@ -17,6 +17,15 @@ export const AXES = {
 } as const;
 export type Axis = keyof typeof AXES;
 export function constraintsFor(axis: Axis): Constraint[] { const a = AXES[axis]; return [a.leading, a.trailing, a.center]; }
+export function constraintOffset(layout: ConstraintLayout | undefined, key: Constraint, available: number) {
+  return (layout?.[key] ?? 0) * (layout?.layoutUnit === "percent" ? available / 100 : 1);
+}
+export function constrainedPosition(layout: ConstraintLayout | undefined, axis: Axis, available: number, length: number, start = 0, pivot = 0) {
+  const { center, leading, trailing } = AXES[axis];
+  if (layout?.[center] != null) return Math.round(start + (available - length) / 2 + constraintOffset(layout, center, available) + pivot);
+  if (layout?.[leading] != null) return Math.round(start + constraintOffset(layout, leading, available) + pivot);
+  if (layout?.[trailing] != null) return Math.round(start + available - length - constraintOffset(layout, trailing, available) + pivot);
+}
 export function managedAxis(parent: GameFlowNode | undefined, axis: Axis): boolean {
   const flow = flowType(parent); return flow === "grid" || flow === (axis === "x" ? "hbox" : "vbox");
 }
@@ -47,7 +56,6 @@ export function resolvePageLayout(page: GameFlowPage, resourceSizes?: ResourceSi
     if (available < 0) fail(`${parent.name}：内边距超过容器尺寸`);
     return { start, size: available };
   };
-  const offset = (n: GameFlowNode, key: Constraint, available: number) => (n.layout?.[key] ?? 0) * (n.layout?.layoutUnit === "percent" ? available / 100 : 1);
   const size = (n: GameFlowNode, axis: Axis): { value: number; source: SizeSource } => {
     const key = `${n.id}:${axis}`, saved = sizes.get(key); if (saved) return saved;
     if (computing.has(key)) fail(`${n.name}：内容尺寸与子节点约束形成循环依赖`);
@@ -59,7 +67,7 @@ export function resolvePageLayout(page: GameFlowPage, resourceSizes?: ResourceSi
       if (managedAxis(parent, axis) && has(n, axis)) fail(`${n.name}：父容器排布管理${axis === "x" ? "水平" : "垂直"}轴，请清除该轴约束`);
       if (s === "stretch") {
         const p = content(parent, axis);
-        value = (p.size - offset(n, a.leading, p.size) - offset(n, a.trailing, p.size)) / (axisScale(n.transform, axis) || .01);
+        value = (p.size - constraintOffset(l, a.leading, p.size) - constraintOffset(l, a.trailing, p.size)) / (axisScale(n.transform, axis) || .01);
       } else if (s === "measured") {
         const items = children.get(n.id) ?? [], flow = flowType(n), [start, end] = pad(n, axis);
         if (canHaveChildren(n)) {
@@ -142,10 +150,7 @@ export function resolvePageLayout(page: GameFlowPage, resourceSizes?: ResourceSi
       if (!has(n, axis)) return l?.crossAxisMode === "explicit" ? n.frame[axis] : p.start + (p.size - length) * factor;
     }
     if (has(n, axis) && parent && source(parent, axis) === "measured" && (l?.layoutUnit === "percent" || l?.[a.trailing] != null || l?.[a.center] != null)) fail(`${n.name}：相对约束需要父容器固定尺寸`);
-    if (l?.[a.center] != null) return Math.round(p.start + (p.size - length) / 2 + offset(n, a.center, p.size) + pivot);
-    if (l?.[a.leading] != null) return Math.round(p.start + offset(n, a.leading, p.size) + pivot);
-    if (l?.[a.trailing] != null) return Math.round(p.start + p.size - length - offset(n, a.trailing, p.size) + pivot);
-    return n.frame[axis];
+    return constrainedPosition(l, axis, p.size, length, p.start, pivot) ?? n.frame[axis];
   };
   const building = new Set<string>();
   const resolve = (n: GameFlowNode): ResolvedNode => {

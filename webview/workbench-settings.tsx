@@ -1,7 +1,7 @@
 import { DialogHeading } from "./components/dialog-heading";
 import { useEffect, useRef, useState } from "react";
 import { FolderOpen, Settings } from "lucide-react";
-import type { SettingsDirectoryKind, WorkbenchSettings, WorkbenchSettingsAction, WorkbenchSettingsResult } from "../shared/workbench-settings";
+import { DEFAULT_DESIGN_SIZE, isDesignSize, type DesignSize, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsAction, type WorkbenchSettingsResult } from "../shared/workbench-settings";
 import { isBrowserPreview, postHostMessage } from "./vscode-api";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
@@ -43,6 +43,7 @@ export function useWorkbenchSettings() {
     reveal: (directory: SettingsDirectoryKind) => perform({ action: "reveal", directory }),
     choose: (directory: SettingsDirectoryKind) => perform({ action: "choose", directory }),
     clear: (directory: SettingsDirectoryKind) => perform({ action: "clear", directory }),
+    setDesignSize: (designSize: DesignSize) => perform({ action: "setDesignSize", designSize, projectFile: settings.projectFile }),
     project: (action: "createProject" | "openProject") => perform({ action })
   };
 }
@@ -60,7 +61,17 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
   const fileDirectory = useRef<HTMLInputElement>(null);
   const [directory, setDirectory] = useState(file?.directory ?? "");
   const [directoryError, setDirectoryError] = useState<string | null>(null);
+  const { projectFile } = settings.settings;
+  const { width, height } = settings.settings.designSize ?? DEFAULT_DESIGN_SIZE;
+  const [designWidth, setDesignWidth] = useState(String(width));
+  const [designHeight, setDesignHeight] = useState(String(height));
+  const [designSizeError, setDesignSizeError] = useState(false);
   useEffect(() => { setDirectory(file?.directory ?? ""); setDirectoryError(null); }, [file?.directory]);
+  useEffect(() => {
+    setDesignWidth(String(width));
+    setDesignHeight(String(height));
+    setDesignSizeError(false);
+  }, [projectFile, width, height]);
   const commit = () => {
     if (!file) return true;
     const normalized = normalizeExportDirectory(directory), issue = exportDirectoryError(normalized);
@@ -70,7 +81,21 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
     if (normalized !== file.directory) file.change(normalized);
     return true;
   };
-  const close = () => { if (commit()) settings.close(); };
+  const close = () => { if (!settings.busy && commit()) settings.close(); };
+  const finish = async () => {
+    if (settings.busy) return;
+    const designSize = { width: Number(designWidth), height: Number(designHeight) };
+    if (!isDesignSize(designSize)) {
+      setDesignSizeError(true);
+      return;
+    }
+    if (!commit()) return;
+    if (designSize.width !== width || designSize.height !== height) {
+      const result = await settings.setDesignSize(designSize);
+      if (!result || result.error) return;
+    }
+    settings.close();
+  };
   const previewDirectory = normalizeExportDirectory(directory);
   const destination = exportDirectoryError(previewDirectory) ? undefined : exportDestination(settings.settings.prefabDirectory, previewDirectory);
   useEffect(() => {
@@ -88,6 +113,19 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
           <Button variant="secondary" size="sm" disabled={settings.busy} onClick={() => void settings.project("openProject")}>打开</Button>
         </div>
       </div>}
+      <div className="workbench-setting">
+        <span id="workbench-design-size-label" className="workbench-setting-label">设计尺寸</span>
+        <div className="workbench-design-size" role="group" aria-labelledby="workbench-design-size-label" aria-describedby="workbench-design-size-hint">
+          <Input type="number" min={1} step={1} aria-label="设计宽度" value={designWidth} disabled={settings.busy} aria-invalid={designSizeError}
+            onChange={event => { setDesignWidth(event.target.value); setDesignSizeError(false); }} />
+          <span aria-hidden="true">×</span>
+          <Input type="number" min={1} step={1} aria-label="设计高度" value={designHeight} disabled={settings.busy} aria-invalid={designSizeError}
+            onChange={event => { setDesignHeight(event.target.value); setDesignSizeError(false); }} />
+          <span>px</span>
+        </div>
+        <small id="workbench-design-size-hint">用于新建游戏界面。</small>
+        {designSizeError && <p className="psd-warning" role="alert">设计尺寸的宽和高须为正整数。</p>}
+      </div>
       {([{ kind: "resources", label: "资源导出根目录", path: settings.settings.resourceDirectory }, { kind: "prefabs", label: "预制体导出根目录", path: settings.settings.prefabDirectory }] as const).map(field => <div className="workbench-setting" key={field.kind}>
         <label htmlFor={`workbench-${field.kind}`}>{field.label}</label>
         <div className="workbench-directory"><Input id={`workbench-${field.kind}`} readOnly value={field.path ?? ""} placeholder="尚未设置" title={field.path} /><Button ref={field.kind === "resources" ? resources : undefined} variant="secondary" size="sm" disabled={settings.busy || (!isBrowserPreview && !settings.settings.projectFile)} aria-label={`选择${field.label}`} onClick={() => void settings.choose(field.kind)}><FolderOpen size={14} />选择</Button></div>
@@ -111,6 +149,6 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
       </div> : null}
       {settings.error ? <p className="psd-warning" role="alert">{settings.error}</p> : null}
     </div>
-    <footer><Button variant="secondary" onClick={close}>完成</Button></footer>
+    <footer><Button variant="secondary" disabled={settings.busy} onClick={() => void finish()}>完成</Button></footer>
   </dialog>;
 }

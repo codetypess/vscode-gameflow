@@ -126,7 +126,10 @@ button svg { flex-shrink: 0; }
 .canvas-world[data-dense-canvas] .page-surface { content-visibility: auto; will-change: opacity; }
 .canvas-world[data-dense-canvas] .page-art-state { transform: translateZ(0); }
 .page-group { position: absolute; box-shadow: 0 3px 16px #0003; outline: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); cursor: default; }
-.page-selected { outline: 2px solid var(--selection); }
+.page-selected:not(.has-prototype-frame) { outline: 2px solid var(--selection); }
+.page-group.has-prototype-frame { isolation: isolate; }
+.prototype-frame { position: absolute; z-index: -1; background: color-mix(in srgb, var(--foreground) 4%, transparent); outline: 1px solid color-mix(in srgb, var(--foreground) 34%, transparent); }
+.page-selected > .prototype-frame, .page-editing > .prototype-frame { outline-color: var(--selection); }
 .page-editing { cursor: default; }
 .page-caption { position: absolute; bottom: calc(100% + 10px); left: 0; right: 0; display: flex; align-items: center; gap: 6px; color: var(--foreground); font-size: 1.08em; white-space: nowrap; }
 .page-caption-name { overflow: hidden; text-overflow: ellipsis; }
@@ -476,6 +479,7 @@ label.dialog-body > input { margin-top: 0; }
 .page-art-state-card.is-minimal button { width: 26px; padding: 0; }
 /* Prototype component and layout properties retain the compact VS Code shell. */
 .property-details { border-top: 1px solid var(--vscode-panel-border, #353535); padding-top: 8px; }
+.inspector-content > .property-details:first-child { border-top: 0; padding-top: 0; }
 .property-details summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
 .property-details summary small { float: right; font-weight: 400; opacity: .6; }
 .binding-path-row { position: relative; margin-bottom: 8px; }

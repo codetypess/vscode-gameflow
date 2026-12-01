@@ -4,7 +4,7 @@ import type * as vscode from "vscode";
 import { readProject, relativeRoot, resolveRoot, writeProject } from "../src/gameflow-workspace";
 import { WorkbenchSettingsController } from "../src/workbench-settings-controller";
 import { FileSystemError, referenceHost, Uri, TestTextDocument, workspace } from "./vscode-reference-host";
-import { EXPORT_SETTINGS_KEY, isWorkbenchSettingsRequest, readExportSettings } from "../shared/workbench-settings";
+import { EXPORT_SETTINGS_KEY, isWorkbenchSettingsRequest, readExportSettings, type WorkbenchSettingsResult } from "../shared/workbench-settings";
 import { isWebviewToHostMessage } from "../shared/protocol";
 import type { GameFlowPage } from "../shared/model";
 
@@ -139,6 +139,66 @@ export const workbenchSettingsTests = [
       assert.deepEqual(JSON.parse(json), { version: 1, resources: "../art/images", prefabs: "export/prefabs" });
       assert.equal(json.includes("\\"), false);
       assert.deepEqual((await readProject(project)).settings, JSON.parse(json));
+    }
+  } },
+  { name: "design size requests accept only complete positive integer dimensions", run() {
+    const request = { type: "workbenchSettings", requestId: "design-size", action: "setDesignSize" };
+    const designSize = { width: 1080, height: 1920 };
+    assert.ok(isWebviewToHostMessage({ ...request, designSize }));
+    assert.ok(isWebviewToHostMessage({ ...request, designSize, projectFile: "/team/game.gameflow-workspace" }));
+    for (const invalid of [undefined, { width: 1080 }, { width: 0, height: 10 }, { width: 1.5, height: 10 }, { width: 10, height: -1 }, { width: "10", height: 10 }, { width: 1, height: Infinity }, { width: 1, height: Number.MAX_SAFE_INTEGER + 1 }, { ...designSize, unit: "px" }]) {
+      assert.equal(isWebviewToHostMessage({ ...request, designSize: invalid }), false);
+    }
+    assert.equal(isWebviewToHostMessage({ ...request, designSize, projectFile: 3 }), false);
+    assert.equal(isWebviewToHostMessage({ ...request, designSize, path: "/other" }), false);
+    assert.equal(isWebviewToHostMessage({ ...request, action: "read", designSize }), false);
+  } },
+  { name: "design sizes persist locally and in projects, broadcast, and stay with the selected project", async run() {
+    referenceHost.reset();
+    const context = contextWith(new Map());
+    const controller = new WorkbenchSettingsController(context);
+    const messages: WorkbenchSettingsResult[] = [];
+    let send!: (message: unknown) => Promise<void>;
+    const panel = { webview: {
+      postMessage: async (message: WorkbenchSettingsResult) => { messages.push(message); },
+      onDidReceiveMessage: (receive: typeof send) => { send = receive; return { dispose() {} }; }
+    } } as unknown as vscode.WebviewPanel;
+    const registration = controller.attach(panel, uri("/team/canvas.gameflow.json"));
+    const localSize = { width: 1080, height: 1920 }, projectSize = { width: 1280, height: 720 };
+    const request = { type: "workbenchSettings", requestId: "design-size", action: "setDesignSize" };
+    await send({ ...request, designSize: localSize });
+    assert.deepEqual(messages.at(-1)?.settings.designSize, localSize);
+    assert.ok(messages.some(message => !message.requestId && message.settings.designSize?.width === localSize.width));
+    const reopened = new WorkbenchSettingsController(context);
+    try {
+      assert.deepEqual((await reopened.snapshot()).designSize, localSize);
+      const project = "/team/game.gameflow-workspace", other = "/team/other.gameflow-workspace";
+      referenceHost.picked = new Uri(project);
+      assert.ok(await controller.createProject());
+      assert.deepEqual((await readProject(uri(project))).settings, { version: 1, designSize: localSize });
+      referenceHost.directories.add("/team/images");
+      await Promise.all([
+        controller.set("resources", uri("/team/images")),
+        send({ ...request, designSize: projectSize, projectFile: project })
+      ]);
+      assert.equal(messages.at(-1)?.error, undefined);
+      assert.deepEqual((await readProject(uri(project))).settings, { version: 1, resources: "images", designSize: projectSize });
+      assert.deepEqual((await reopened.snapshot()).designSize, projectSize);
+
+      referenceHost.files.set(other, '{"version":1}');
+      await controller.openProject(uri(other));
+      assert.equal((await controller.snapshot()).designSize, undefined);
+      await send({ ...request, designSize: localSize, projectFile: project });
+      assert.match(messages.at(-1)?.error ?? "", /项目已切换/);
+      assert.deepEqual((await readProject(uri(other))).settings, { version: 1 });
+      assert.deepEqual((await readProject(uri(project))).settings.designSize, projectSize);
+
+      referenceHost.files.set(other, '{"version":1,"designSize":{"width":0,"height":720}}');
+      await assert.rejects(readProject(uri(other)), /设计尺寸/);
+    } finally {
+      reopened.dispose();
+      registration.dispose();
+      controller.dispose();
     }
   } },
   { name: "portable project roots round trip on Windows drives and UNC shares", run() {

@@ -6,6 +6,8 @@ import { CONSTRAINTS } from "./ui-config";
 import { allocateVariableName } from "./node-variable";
 import { decomposeNode, IDENTITY, inverse, mapPoint, multiply, nodeMatrix, translation } from "./ui-transform";
 import { controlHidden, controlSelected, hasNodeSkin, reconcileControlReferences, remapControlReferences, supportsNodeSkin } from "./ui-parts";
+import { duplicatePagePosition } from "./prototype-frame";
+import type { DesignSize } from "./workbench-settings";
 
 export type InsertType = NodeType;
 export type Handle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
@@ -163,14 +165,15 @@ export function duplicateNode(page: GameFlowPage, id: string, makeId: () => stri
   return { page: { ...page, nodes: [...page.nodes, ...copies] }, id: mapping.get(id)! };
 }
 
-export function duplicatePage(page: GameFlowPage, makeId: () => string): GameFlowPage {
+export function duplicatePage(page: GameFlowPage, makeId: () => string, designSize?: DesignSize): GameFlowPage {
+  const positioned = designSize || page.prototype ? duplicatePagePosition(page, designSize) : { ...page, frame: { ...page.frame, x: page.frame.x + page.frame.width + 80 } };
   const mapping = new Map(ownedCanvasNodes(page.nodes).map((node) => [node.id, makeId()]));
   const pageId = makeId();
   return {
-    ...page, psdSync: undefined, prefabSync: undefined, id: pageId, name: `${page.name} 副本`,
+    ...positioned, psdSync: undefined, prefabSync: undefined, id: pageId, name: `${page.name} 副本`,
     ...(page.componentRootId ? { componentRootId: mapping.get(page.componentRootId) ?? page.componentRootId } : {}),
     ...(page.layout ? { layout: { ...page.layout } } : {}),
-    frame: { ...page.frame, x: page.frame.x + page.frame.width + 80 },
+    ...(positioned.prototype ? { prototype: structuredClone(positioned.prototype) } : {}),
     nodes: page.nodes.map((node) => remapControlReferences({ ...structuredClone(node), id: mapping.get(node.id)!, frame: { ...node.frame },
       ...(node.parentId ? { parentId: mapping.get(node.parentId)! } : {}),
       ...(node.style ? { style: { ...node.style } } : {}) }, mapping)).map(node=>remapCanvasEdits(node,mapping,{pageId}))

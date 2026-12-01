@@ -9,6 +9,7 @@ import { exportDirectoryError } from "./export-directory";
 import { isSliceResourceRef, type SliceResourceRef } from "./slice-resources";
 import { validateControlReferences } from "./ui-parts";
 import { validateNodeTransform, type NodeTransform } from "./ui-transform";
+import { isDesignSize, type DesignSize } from "./workbench-settings";
 import { isCanvasProperty, readProperty, targetKey, ownedCanvasNodes, validCanvasTarget, writeProperty, type CanvasInstanceEdits } from "./canvas-instance-data";
 export type { NodeTransform } from "./ui-transform";
 export type { ConstraintLayout, NodeLayout, WidgetProps } from "./ui-config";
@@ -105,6 +106,8 @@ export function isPagePsdBinding(value: unknown): value is PagePsdBinding {
   return isRecord(value) && Object.keys(value).every(key => key === "source" || key === "documentId") && isPagePsdSource(value.source) && typeof value.documentId === "string" && value.documentId.trim().length > 0 && value.documentId.length <= 128;
 }
 
+export interface PrototypeFrame { x: number; y: number; designSize?: DesignSize }
+
 export interface GameFlowPage {
   psdImportPreview?: { signature: string; image: string; filename?: string };
   /** Explicit art source, relative to this GameFlow file. */
@@ -117,6 +120,8 @@ export interface GameFlowPage {
   exportName?: string;
   kind: PageKind;
   rootType?: PageRootType;
+  /** When present, frame.x/y are local to this viewport. */
+  prototype?: PrototypeFrame;
   frame: Frame;
   nodes: GameFlowNode[];
   background?: string;
@@ -434,6 +439,12 @@ function validatePage(
     errors.push(`${path}.prefabSync 同步记录无效`); return false;
   }
   const layoutValid = validateRootLayout(value.layout, `${path}.layout`, errors);
+  const prototype = value.prototype;
+  if (prototype !== undefined && !(isRecord(prototype) && Object.keys(prototype).every(key => ["x", "y", "designSize"].includes(key)) &&
+    Number.isFinite(prototype.x) && Number.isFinite(prototype.y) && (prototype.designSize === undefined || isDesignSize(prototype.designSize)))) {
+    errors.push(`${path}.prototype must contain finite x/y and an optional positive integer design size`);
+    return false;
+  }
   const componentValid = value.componentRootId === undefined || validateString(value.componentRootId, `${path}.componentRootId`, errors);
   const frameValid = validateFrame(value.frame, `${path}.frame`, errors);
   const backgroundValid = value.background === undefined || isColor(value.background);
@@ -581,6 +592,7 @@ export function validateGameFlowDocument(value: unknown): ValidationResult {
     }
     for (const page of pages) {
       if (page.componentRootId !== undefined && Number(value.schemaVersion) < 4) errors.push(`page ${page.id} componentRootId requires schemaVersion 4`);
+      if (page.prototype !== undefined && value.schemaVersion !== GAMEFLOW_SCHEMA_VERSION) errors.push(`page ${page.id} prototype requires schemaVersion ${GAMEFLOW_SCHEMA_VERSION}`);
       validateControlReferences(page, errors);
       if (value.schemaVersion === 1 && page.rootType !== undefined) {
         errors.push(`page ${page.id} rootType requires schemaVersion 2`);

@@ -61,6 +61,10 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.equal(await outlines.getAttribute("aria-pressed"), "false");
     assert.equal(await page.locator(".container-outlines").count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem("gameflow.prototype.v1")), beforeViewing);
+    const selectedBoard = page.locator('[data-page-id="pagea001"]');
+    const designFrame = selectedBoard.locator(".prototype-frame");
+    const outline = locator => locator.evaluate(el => getComputedStyle(el).outlineColor);
+    const pageOutline = await outline(selectedBoard), frameOutline = await outline(designFrame);
     await checkMore(false);
     await openBoardMenu("pagea001");
     assert.deepEqual((await boardMenu.getByRole("menuitem").allTextContents()).slice(1, 10),
@@ -74,7 +78,9 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await boardMenu.waitFor({ state: "hidden" });
     await page.locator('[data-page-id="pagea001"] .page-caption').click();
     await checkMore(true);
-    assert.equal(await page.locator('[data-page-id="pagea001"]').getAttribute("class"), "page-group page-selected");
+    assert.equal(await selectedBoard.evaluate(el => el.classList.contains("page-selected")), true);
+    assert.equal(await outline(selectedBoard), pageOutline);
+    assert.notEqual(await outline(designFrame), frameOutline);
     await page.locator(".canvas-viewport").click({ position: { x: 35, y: 150 } });
     await checkMore(false);
     const overviewCamera = await page.locator(".canvas-world").getAttribute("style");

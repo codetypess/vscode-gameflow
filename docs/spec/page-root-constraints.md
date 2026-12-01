@@ -4,6 +4,8 @@ Status: Done
 Date: 2026-11-16
 Scope: 页面根的布局约束配置及持久化
 
+画布现在使用设计外框预览页面根约束。当前行为见 [原型设计外框](prototype-design-frame.md)。
+
 ## Context and Behavior
 
 UIStack、UITop、UIScene 与独立 UIBox 页面根在游戏中也支持相对父容器的六项约束。用户确认本次配置并保存约束，原型画布继续按设计尺寸展示，供后续生成 Prefab 使用；不增加父容器预览。

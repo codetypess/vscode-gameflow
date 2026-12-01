@@ -1,4 +1,4 @@
-import type { SettingsDirectoryKind, WorkbenchSettings, WorkbenchSettingsRequest, WorkbenchSettingsResult } from "../shared/workbench-settings";
+import { DESIGN_SIZE_KEY, isDesignSize, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsRequest, type WorkbenchSettingsResult } from "../shared/workbench-settings";
 import { customImageMime, isCustomImagePath, listCustomImages, MAX_CUSTOM_IMAGE_BYTES, type CustomImageReader } from "../shared/custom-images";
 
 export interface BrowserFile {
@@ -13,7 +13,13 @@ export interface BrowserDirectory {
 }
 const directories: Partial<Record<SettingsDirectoryKind, BrowserDirectory>> = {};
 export const browserDirectory = (kind: SettingsDirectoryKind) => directories[kind];
-const snapshot = (): WorkbenchSettings => ({ resourceDirectory: directories.resources?.name, prefabDirectory: directories.prefabs?.name, customImageDirectory: directories.customImages?.name });
+function browserDesignSize() {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(DESIGN_SIZE_KEY) ?? "null");
+    if (isDesignSize(value)) return value;
+  } catch { /* Use the default when storage is unavailable or invalid. */ }
+}
+const snapshot = (): WorkbenchSettings => ({ designSize: browserDesignSize(), resourceDirectory: directories.resources?.name, prefabDirectory: directories.prefabs?.name, customImageDirectory: directories.customImages?.name });
 function imageReader(): CustomImageReader {
   const root = directories.customImages;
   if (!root) throw new Error("请先在设置中选择自定义图片目录。");
@@ -46,6 +52,7 @@ export async function browserSettings(request: WorkbenchSettingsRequest): Promis
     let images: string[] | undefined, image: WorkbenchSettingsResult["image"];
     if (request.action === "reveal") throw new Error("浏览器预览不支持打开系统文件管理器，请在 VS Code 中使用此功能。");
     if (request.action === "clear") delete directories[request.directory];
+    else if (request.action === "setDesignSize") localStorage.setItem(DESIGN_SIZE_KEY, JSON.stringify(request.designSize));
     else if (request.action === "choose") {
       const picker = (window as unknown as { showDirectoryPicker?: (options: { mode: "readwrite" | "read" }) => Promise<BrowserDirectory> }).showDirectoryPicker;
       if (!picker) throw new Error("当前浏览器不支持选择本地目录，请在 VS Code 中设置导出目录。");

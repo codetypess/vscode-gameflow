@@ -4,6 +4,8 @@ Status: Done
 Date: 2026-11-16
 Scope: 页面根属性在总览和页内编辑之间的坐标语义
 
+游戏界面的坐标语义已改为区分外框画布位置和页面局部位置。当前行为见 [原型设计外框](prototype-design-frame.md)。
+
 ## Root Cause and Expected Behavior
 
 用户在进入页面后选中根节点，位置仍显示总览摆放坐标（例如 -628/-463）。`App` 已用 editingId 区分作用域，页内画板绘制位置为 0/0；但 Inspector 没有接收作用域，在 node 为空时始终使用 page.frame，导致显示/编辑的坐标系与画布不一致。根约束配置不参与预览布局，与本问题无关。
