@@ -227,7 +227,11 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
     onPointerDownCapture={() => { if (!drag.current?.active) suppressClick.current = false; }}
     onPointerDown={(event) => event.stopPropagation()} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancelDrag} onLostPointerCapture={cancelDrag}
     onClickCapture={(event) => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; } }}>
-    <div className="floating-heading"><strong>图层</strong><span aria-live="polite">{filtering ? `${matches.size-Number(!!componentRoot && matches.has(componentRoot.id))}/${page.nodes.length-Number(!!componentRoot)}` : page.nodes.length-Number(!!componentRoot)}</span><Button variant="ghost" size="icon" aria-label="返回总览" onClick={onBack}><X size={14} /></Button></div>
+    <div className="floating-heading">
+      <strong>图层</strong>
+      <span aria-live="polite">{filtering && `${matches.size-Number(!!componentRoot && matches.has(componentRoot.id))}/${page.nodes.length-Number(!!componentRoot)}`}</span>
+      <Button variant="ghost" size="icon" aria-label="返回总览" onClick={onBack}><X size={14} /></Button>
+    </div>
     <div className="layer-search"><Search size={13} aria-hidden="true" /><input ref={searchInput} type="search" aria-label="搜索图层" placeholder="搜索名称、变量、类型或 ID" value={query}
       onChange={(event) => changeQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); clearSearch(); } }} />
       {query ? <button aria-label="清除图层搜索" title="清除搜索 (Esc)" onClick={clearSearch}><X size={12} /></button> : null}
