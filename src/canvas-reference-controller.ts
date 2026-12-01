@@ -21,7 +21,8 @@ export class CanvasReferenceController implements vscode.Disposable {
   get loadedSources(): CanvasSources { return this.sources; }
   private extra = new Set<string>();
   private watchers = new Map<string, vscode.Disposable>();
-  private picked: string | undefined;
+  private picked: { pickedSource: string; sourceRequestId?: string } | undefined;
+  private choiceEpoch = 0;
   private subscription: vscode.Disposable;
   private timer: ReturnType<typeof setTimeout> | undefined;
   constructor(private document: CanvasText, private webview: vscode.Webview, private access?: CanvasDocumentAccess) {
@@ -66,21 +67,31 @@ export class CanvasReferenceController implements vscode.Disposable {
         const subscriptions = [watcher, watcher.onDidChange(this.schedule), watcher.onDidCreate(this.schedule), watcher.onDidDelete(this.schedule)];
         this.watchers.set(source, vscode.Disposable.from(...subscriptions));
       }
-      const pickedSource = this.picked; this.picked = undefined;
-      this.post({ type: "canvasSources", sources, ...(pickedSource !== undefined ? { pickedSource } : {}) });
+      const picked = this.picked; this.picked = undefined;
+      this.post({ type: "canvasSources", sources, ...picked });
     } catch { /* The document snapshot reports errors for the active file. */ }
   }
-  async choose(): Promise<void> {
+  async choose(request?: { requestId: string; uri: string }): Promise<void> {
+    const choice = ++this.choiceEpoch;
+    const sourceRequestId = request?.requestId;
     try {
-      const files = await vscode.window.showOpenDialog({ canSelectMany: false, openLabel: "引用画布", filters: { "GameFlow 画布": ["gameflow.json"] } });
-      if (this.disposed || !files?.[0]) return;
-      const uri = files[0];
-      if (!/\.gameflow\.json$/i.test(uri.path) || uri.scheme !== this.document.uri.scheme || uri.authority !== this.document.uri.authority) throw new Error("请选择同一文件系统中的 .gameflow.json 画布。");
-      const source = uri.toString() === this.document.uri.toString() ? "" : path.posix.relative(path.posix.dirname(this.document.uri.path), uri.path);
+      const uri = request ? vscode.Uri.parse(request.uri, true) :
+        (await vscode.window.showOpenDialog({ canSelectMany: false, openLabel: "引用画布", filters: { "GameFlow 画布": ["gameflow.json"] } }))?.[0];
+      if (this.disposed || choice !== this.choiceEpoch || !uri) return;
+      if (!/\.gameflow\.json$/i.test(uri.path) || uri.scheme !== this.document.uri.scheme || uri.authority !== this.document.uri.authority ||
+          (request && (!uri.path.startsWith("/") || uri.query || uri.fragment))) throw new Error("请选择同一文件系统中的 .gameflow.json 画布。");
+      const owner = this.document.uri;
+      const windowsFiles = uri.scheme === "file" && /^\/[a-z]:\//i.test(owner.path) && /^\/[a-z]:\//i.test(uri.path);
+      const sameFile = windowsFiles ? path.win32.relative(owner.path.slice(1), uri.path.slice(1)) === "" : uri.toString() === owner.toString();
+      let source = "";
+      if (!sameFile) source = windowsFiles
+        ? path.win32.relative(path.win32.dirname(owner.path.slice(1)), uri.path.slice(1)).replaceAll("\\", "/")
+        : path.posix.relative(path.posix.dirname(owner.path), uri.path);
       if (!isCanvasReferenceSource(source)) throw new Error("无法保存此相对引用路径；请使用同一磁盘中名称不含特殊字符的 .gameflow.json 文件。");
       if (this.extra.size >= 64 && !this.extra.has(source)) throw new Error("本次会话已载入 64 个源画布文件，请重新打开编辑器后再选择。");
       // Complete the existing one-time identity migration before issuing references to a legacy source.
-      const text = this.access ? await this.access.open(uri) : await vscode.workspace.openTextDocument(uri);
+      const text = !source ? this.document : this.access ? await this.access.open(uri) : await vscode.workspace.openTextDocument(uri);
+      if (this.disposed || choice !== this.choiceEpoch) return;
       const original = parseGameFlowDocument(text.getText());
       const migrated = migrateDocumentElementIds(original);
       if (migrated !== original) {
@@ -92,10 +103,13 @@ export class CanvasReferenceController implements vscode.Disposable {
         if (!await vscode.workspace.applyEdit(edit)) throw new Error("源画布的节点身份迁移未能完成。");
         }
       }
+      if (this.disposed || choice !== this.choiceEpoch) return;
       if (source) this.extra.add(source);
-      this.picked = source;
+      this.picked = { pickedSource: source, sourceRequestId };
       await this.refresh();
-    } catch (error) { this.post({ type: "canvasSources", sources: this.sources, error: error instanceof Error ? error.message : String(error) }); }
+    } catch (error) {
+      if (choice === this.choiceEpoch) this.post({ type: "canvasSources", sources: this.sources, sourceRequestId, error: error instanceof Error ? error.message : String(error) });
+    }
   }
   async open(source: string): Promise<void> {
     if (!Object.hasOwn(this.sources, source)) return;

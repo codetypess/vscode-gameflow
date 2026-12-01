@@ -1,6 +1,6 @@
 import type { CanvasComposition, CanvasOrphan } from "../../shared/canvas-instances";
 import { skinOwner } from "../../shared/ui-parts";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Eye, EyeOff, LockKeyhole, UnlockKeyhole, Package, Plus, Search, X } from "lucide-react";
 import type { GameFlowNode, GameFlowPage } from "../../shared/model";
 import { inheritedFlag, type InsertType, type LayerDrop } from "../../shared/editor-ops";
@@ -15,6 +15,8 @@ import { LayerRoot, LayerRow, NodeIcon } from "./layer-row";
 import { canInsertChildren, isListContent, pageRootType } from "../../shared/ui-components";
 import { searchLayers } from "../lib/layer-search";
 import { revealLayerRow, useStickyLayerLevels } from "../lib/layer-tree-scroll";
+import { isExplorerFileDrag } from "../lib/explorer-file-drop";
+import { layerInsertionTarget } from "../lib/layer-insertion";
 
 export { NodeIcon } from "./layer-row";
 
@@ -23,8 +25,9 @@ export function componentLayerRoot(page: GameFlowPage) {
 }
 
 interface TreeDrag { id: string; pointerId: number; x: number; y: number; active: boolean; drop: LayerDrop | null }
+const EXPLORER_DROP_HINT = "可把画布文件拖到资源管理器的「原型组件拖放」";
 
-export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSelect, onPatch, onBack, onAdd, onInsertReference, onDelete, onMove, panelRef, panelStyle, resizeHandles, hasClipboard, onCopy, onPaste, onDuplicate, onConvert, onSaveToCanvas, onOpenSource, onUnbind, composition, onRepair, onCopyOrphan }: {
+export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSelect, onPatch, onBack, onAdd, onInsertReference, onDropReference, onDelete, onMove, panelRef, panelStyle, resizeHandles, hasClipboard, onCopy, onPaste, onDuplicate, onConvert, onSaveToCanvas, onOpenSource, onUnbind, composition, onRepair, onCopyOrphan }: {
   onUnbind?: (id: string, recursive: boolean) => void;
   composition?: CanvasComposition; onRepair?: (orphan: CanvasOrphan, parentId?: string) => void; onCopyOrphan?: (orphan: CanvasOrphan) => void;
   page: GameFlowPage; selectedId: string | null; selectedIds: string[]; reveal: number; onSelect: (id: string | null, intent?: SelectionIntent) => void;
@@ -33,6 +36,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
   onPatch: (id: string, patch: Partial<GameFlowNode>) => void; onBack: () => void;
   onAdd: (type: InsertType, parentId?: string, afterId?: string) => void;
   onInsertReference: (parentId?: string, afterId?: string) => void;
+  onDropReference?: (transfer: DataTransfer, parentId?: string, afterId?: string) => void;
   onDelete: (id: string) => void; onMove: (id: string, drop: LayerDrop) => void;
   hasClipboard: boolean; onCopy: (id: string) => void; onPaste: (parentId?: string, afterId?: string) => void;
   onDuplicate: (id: string) => void; onConvert: (id: string, type: InsertType) => void;
@@ -51,6 +55,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
   const [menu, setMenu] = useState<LayerMenuTarget | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [drop, setDrop] = useState<LayerDrop | null>(null);
+  const [fileDrop, setFileDrop] = useState<LayerDrop | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const renameInput = useRef<HTMLInputElement | null>(null);
   const renameCancelled = useRef(false);
@@ -112,8 +117,9 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
   });
   useEffect(() => {
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && drag.current) { event.preventDefault(); event.stopPropagation(); cancelDrag(); } };
-    window.addEventListener("keydown", escape, true); window.addEventListener("blur", cancelDrag);
-    return () => { window.removeEventListener("keydown", escape, true); window.removeEventListener("blur", cancelDrag); };
+    const blur = () => { cancelDrag(); setFileDrop(null); };
+    window.addEventListener("keydown", escape, true); window.addEventListener("blur", blur);
+    return () => { window.removeEventListener("keydown", escape, true); window.removeEventListener("blur", blur); };
   }, []);
   useEffect(() => { if (menu?.id && !page.nodes.some((item) => item.id === menu.id)) setMenu(null); }, [page, menu]);
   useEffect(() => { if (renaming) { renameInput.current?.focus(); renameInput.current?.select(); } }, [renaming?.id]);
@@ -179,7 +185,37 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
     }
     cancelDrag();
   };
-  const dropClass = (id?: string) => drop && drop.targetId === id ? `layer-drop-${drop.position}` : undefined;
+  const fileDropTarget = (event: DragEvent<HTMLElement>) => {
+    if (!(event.target instanceof Element) || !event.target.closest("[data-layer-root], .layer-tree-scroll")) return null;
+    const row = event.target.closest<HTMLElement>("[data-layer-id]");
+    const node = row ? page.nodes.find(item => item.id === row.dataset.layerId) : undefined;
+    return layerInsertionTarget(page, node);
+  };
+  const dragFileOver = (event: DragEvent<HTMLElement>) => {
+    if (!onDropReference || !isExplorerFileDrag(event.dataTransfer)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const target = fileDropTarget(event);
+    const allowed = target && !target.referenceDisabled;
+    event.dataTransfer.dropEffect = allowed ? "copy" : "none";
+    const next = allowed ? { targetId: target.afterId ?? target.parentId, position: target.afterId ? "after" as const : "inside" as const } : null;
+    setFileDrop(previous => previous?.targetId === next?.targetId && previous?.position === next?.position ? previous : next);
+  };
+  const dropFile = (event: DragEvent<HTMLElement>) => {
+    setFileDrop(null);
+    if (!onDropReference || !isExplorerFileDrag(event.dataTransfer)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const target = fileDropTarget(event);
+    if (!target || target.referenceDisabled) return;
+    setMenu(null);
+    panel.current?.focus({ preventScroll: true });
+    onDropReference(event.dataTransfer, target.parentId, target.afterId);
+  };
+  const dropClass = (id?: string) => {
+    const indicator = fileDrop ?? drop;
+    return indicator && indicator.targetId === id ? `layer-drop-${indicator.position}` : undefined;
+  };
   const branch = (parentId: string | undefined, depth: number): React.ReactNode => page.nodes.filter((node) => node.parentId === parentId && visible.has(node.id)).map((node) => {
     const hasChildren = page.nodes.some((item) => item.parentId === node.id && visible.has(item.id));
     const open = hasChildren && !activeCollapsed.has(node.id);
@@ -226,9 +262,11 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
     onKeyDown={(event) => { if (event.key === "F2" && selectedIds.length === 1 && selectedId && !renaming && !menu && !(event.target instanceof HTMLInputElement)) { event.preventDefault(); event.stopPropagation(); beginRename(selectedId); } }}
     onPointerDownCapture={() => { if (!drag.current?.active) suppressClick.current = false; }}
     onPointerDown={(event) => event.stopPropagation()} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancelDrag} onLostPointerCapture={cancelDrag}
+    onDragEnter={dragFileOver} onDragOver={dragFileOver} onDrop={dropFile}
+    onDragLeave={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setFileDrop(null); }}
     onClickCapture={(event) => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; } }}>
     <div className="floating-heading">
-      <strong>图层</strong>
+      <strong title={onDropReference ? EXPLORER_DROP_HINT : undefined}>图层</strong>
       <span aria-live="polite">{filtering && `${matches.size-Number(!!componentRoot && matches.has(componentRoot.id))}/${page.nodes.length-Number(!!componentRoot)}`}</span>
       <Button variant="ghost" size="icon" aria-label="返回总览" onClick={onBack}><X size={14} /></Button>
     </div>
@@ -238,7 +276,10 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
     </div>
     <LayerRoot name={page.name} rootType={pageRootType(page)} data-layer-root className={cn((componentRoot ? selectedId===componentRoot.id : !selectedId && !scopeId) && "is-selected", dropClass())} aria-haspopup="menu" onContextMenu={(event) => openMenu(event, null)}
       onPointerDown={(event) => { if (event.button === 0) { event.preventDefault(); panel.current?.focus({ preventScroll: true }); } }} onClick={() => onSelect(componentRoot?.id ?? null)} />
-    <ScrollArea className="layer-tree-scroll sticky-layer-scroll" label="图层内容" viewportRef={treeViewport}><div role="tree" aria-multiselectable="true" aria-label={page.name} data-layer-root className="layer-tree" onContextMenu={(event) => openMenu(event, null)}>{branch(componentRoot?.id, 0)}{filtering && matches.size===Number(!!componentRoot && matches.has(componentRoot.id)) ? <p className="empty-layers" role="status">没有匹配的图层</p> : page.nodes.length===Number(!!componentRoot) ? <p className="empty-layers">当前页面暂无节点</p> : null}
+    <ScrollArea className="layer-tree-scroll sticky-layer-scroll" label="图层内容" viewportRef={treeViewport}><div role="tree" aria-multiselectable="true" aria-label={page.name} data-layer-root className="layer-tree" onContextMenu={(event) => openMenu(event, null)}>{branch(componentRoot?.id, 0)}
+      {filtering && matches.size===Number(!!componentRoot && matches.has(componentRoot.id)) ? <p className="empty-layers" role="status">没有匹配的图层</p> : page.nodes.length===Number(!!componentRoot) ? (
+        <p className="empty-layers">当前页面暂无节点{onDropReference && <><br />{EXPLORER_DROP_HINT}</>}</p>
+      ) : null}
       <div className={cn("tree-root-drop", drop && !drop.targetId && "layer-drop-inside")} data-layer-root>{dragging ? "移到页面根节点" : ""}</div>
     </div></ScrollArea>
     {filtering ? <div className="layer-footer">搜索中 · 清除搜索后可拖动排序</div> : null}

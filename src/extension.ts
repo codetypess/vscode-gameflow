@@ -47,6 +47,8 @@ export function activate(context: vscode.ExtensionContext) {
   const updates = activateSelfUpdate(context, "gameflow");
   const psd = new PsdEditorProvider(context, updates);
   const workbench = new GameFlowEditorProvider(context, psd);
+  const referenceDrop = new vscode.TreeItem("拖入画布文件以引用");
+  referenceDrop.iconPath = new vscode.ThemeIcon("references");
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(PSD_EDITOR_VIEW_TYPE, psd, { supportsMultipleEditorsPerDocument: false, webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand("gameflow.openPsd", (uri?: vscode.Uri) => workbench.activeDocument ? workbench.openPsd(workbench.activeDocument, uri) : psd.open(uri)),
@@ -66,6 +68,27 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("gameflow.createPrototypeCanvas", (uri?: vscode.Uri) =>
       createGameFlowDocument("prototype", uri)
     ),
+    vscode.commands.registerCommand("gameflow.referenceCanvasFile", (uri?: vscode.Uri, selection?: vscode.Uri[]) =>
+      workbench.referenceCanvasFile(uri, selection)
+    ),
+    vscode.window.createTreeView("gameflow.referenceDrop", {
+      treeDataProvider: { getChildren: () => [referenceDrop], getTreeItem: item => item },
+      dragAndDropController: {
+        dragMimeTypes: [],
+        dropMimeTypes: ["text/uri-list"],
+        async handleDrop(_target, transfer, token) {
+          const data = await transfer.get("text/uri-list")?.asString();
+          if (token.isCancellationRequested) return;
+          const uris = data?.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
+          let uri: vscode.Uri | undefined;
+          if (uris?.length === 1) {
+            try { uri = vscode.Uri.parse(uris[0], true); }
+            catch { /* The file reference action reports unsupported input. */ }
+          }
+          await workbench.referenceCanvasFile(uri);
+        },
+      },
+    }),
     vscode.commands.registerCommand("gameflow.editAsJson", (uri?: vscode.Uri) =>
       switchCanvasEditor(workbench, "default", uri)),
     vscode.commands.registerCommand("gameflow.editAsPrototype", (uri?: vscode.Uri) =>

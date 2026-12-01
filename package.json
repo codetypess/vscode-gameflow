@@ -89,6 +89,11 @@
         "icon": "$(new-file)"
       },
       {
+        "command": "gameflow.referenceCanvasFile",
+        "title": "引用到当前图层…",
+        "category": "原型工作台"
+      },
+      {
         "command": "gameflow.editAsJson",
         "title": "打开 JSON 编辑器",
         "category": "原型工作台",
@@ -107,6 +112,16 @@
         "label": "原型工作台"
       }
     ],
+    "views": {
+      "explorer": [
+        {
+          "id": "gameflow.referenceDrop",
+          "name": "原型组件拖放",
+          "when": "activeCustomEditorId == gameflow.canvasEditor",
+          "visibility": "visible"
+        }
+      ]
+    },
     "menus": {
       "editor/title": [
         {
@@ -121,6 +136,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "gameflow.referenceCanvasFile",
+          "when": "false"
+        },
         {
           "command": "gameflow.editAsJson",
           "when": "false"
@@ -146,6 +165,10 @@
         },
         {
           "command": "gameflow.createPrototypeCanvas"
+        },
+        {
+          "command": "gameflow.referenceCanvasFile",
+          "when": "activeCustomEditorId == gameflow.canvasEditor && resourceFilename =~ /\\.gameflow\\.json$/i"
         }
       ]
     },

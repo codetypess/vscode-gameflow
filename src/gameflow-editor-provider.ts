@@ -92,6 +92,18 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
     }));
   }
   get activeDocument() { return [...this.documents.values()].find(doc => [...doc.panels].some(panel => panel.active)); }
+  async referenceCanvasFile(uri?: vscode.Uri, selection?: readonly vscode.Uri[]) {
+    const panel = [...(this.activeDocument?.panels ?? [])].find(item => item.active);
+    if (!panel) {
+      void vscode.window.showInformationMessage("请先进入目标画板。");
+      return;
+    }
+    if (!uri || !/\.gameflow\.json$/i.test(uri.path) || (selection?.length ?? 0) > 1) {
+      void vscode.window.showInformationMessage("请选择一个 .gameflow.json 文件。");
+      return;
+    }
+    await panel.webview.postMessage({ type: "referenceCanvasFile", uri: uri.toString() } satisfies HostToWebviewMessage);
+  }
   private stateKey(uri: vscode.Uri) { return `gameflow.workbench.psd.${uri.toString()}`; }
   private envelope(doc: WorkbenchDocument): Checkpoint {
     return { schema: "gameflow.workbench-draft", version: 1, source: doc.uri.toString(), text: doc.getText(), baseline: doc.baseline, diskHash: doc.diskHash, psds: [...doc.psds.keys()], currentPsd: doc.currentPsd?.uri.toString() };
@@ -371,6 +383,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
         } else if (raw.type === "workbenchFlushed") doc.flushes.get(raw.requestId)?.();
         else if (raw.type === "openPsdEditor") { if (!doc.currentPsd) await this.openPsd(doc); }
         else if (raw.type === "chooseCanvasSource") await references.choose();
+        else if (raw.type === "loadCanvasSource") await references.choose(raw);
         else if (raw.type === "openCanvasSource") await references.open(raw.source);
         else if (raw.type === "openPrototype" || raw.type === "returnToPrototype") {
           try { await this.navigation.navigate(doc, references.loadedSources, raw); }

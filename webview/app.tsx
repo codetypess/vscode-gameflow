@@ -48,6 +48,8 @@ import { CanvasBoard } from "./editor/canvas-board";
 import { useDocument } from "./use-document";
 import { consumeHistoryShortcut } from "./lib/history-shortcut";
 import { useToolbarChoice } from "./lib/use-toolbar-choice";
+import { explorerFileUri } from "./lib/explorer-file-drop";
+import { layerInsertionTarget } from "./lib/layer-insertion";
 import { isBrowserPreview, postHostMessage } from "./vscode-api";
 import { cn } from "./lib/utils";
 import { PsdWorkspace, type OpenBoundSlice, type WorkspaceMode } from "./psd/workspace";
@@ -170,6 +172,13 @@ export function App() {
   const [cellPicker, setCellPicker] = useState<{pageId:string; nodeId:string} | null>(null);
   const [pickerSource, setPickerSource] = useState<string | null>(null);
   const [referenceTarget, setReferenceTarget] = useState<ReferenceTarget | null>(null);
+  const pendingFileReference = useRef<{ requestId: string; target: ReferenceTarget } | null>(null);
+  useLayoutEffect(() => () => { pendingFileReference.current = null; }, [editingId, mode]);
+  const requestFileReference = useCallback((uri: string, target: ReferenceTarget) => {
+    const requestId = crypto.randomUUID();
+    pendingFileReference.current = { requestId, target };
+    postHostMessage({ type: "loadCanvasSource", requestId, uri });
+  }, []);
   const [clipboard, setClipboard] = useState<NodeClipboard | null>(null);
   const [syncSession,setSyncSession]=useState<SyncSession|null>(null);
   const [psdAssets, setPsdAssets] = useState<PsdAsset[]>([]);
@@ -208,6 +217,7 @@ export function App() {
         return pages.get(key)!;
       },
       choose(pageId:string, nodeId:string, binding?: CellReference) {
+        pendingFileReference.current = null;
         setCellPicker({pageId,nodeId});
         setPickerSource(binding && "source" in binding && sources[binding.source] ? binding.source : "");
       }
@@ -379,7 +389,19 @@ export function App() {
       if (message?.type !== "canvasSources") return;
       setSources(message.sources);
       setSourcesReady(true);
-      if (message.pickedSource !== undefined) setPickerSource(message.pickedSource);
+      const pickedSource = message.pickedSource;
+      if (message.sourceRequestId) {
+        const requested = pendingFileReference.current;
+        if (requested?.requestId !== message.sourceRequestId) return;
+        pendingFileReference.current = null;
+        if (pickedSource !== undefined) {
+          setInsertOpen(false);
+          setCanvasMenu(null);
+          setCellPicker(null);
+          setReferenceTarget(requested.target);
+          setPickerSource(pickedSource);
+        }
+      } else if (pickedSource !== undefined) setPickerSource(current => current === null ? null : pickedSource);
       if (message.error) setNotice(message.error);
     };
     window.addEventListener("message", listener);
@@ -555,12 +577,40 @@ export function App() {
   };
   const openReferencePicker = (parentId?: string, afterId?: string) => {
     if (!editingId) return;
+    pendingFileReference.current = null;
     setInsertOpen(false);
     setCellPicker(null);
     setReferenceTarget({ pageId: editingId, parentId, afterId });
     setPickerSource("");
   };
+  const dropReference = (transfer: DataTransfer, parentId?: string, afterId?: string) => {
+    if (!editingId) return;
+    pendingFileReference.current = null;
+    try {
+      requestFileReference(explorerFileUri(transfer), { pageId: editingId, parentId, afterId });
+    } catch {
+      setNotice("请一次拖入一个 .gameflow.json 文件。");
+    }
+  };
+  useLayoutEffect(() => {
+    const listener = (event: MessageEvent<HostToWebviewMessage>) => {
+      if (event.data?.type !== "referenceCanvasFile") return;
+      if (!editingId || mode !== "prototype" || !page) {
+        setNotice("请先进入目标画板。");
+        return;
+      }
+      const { parentId, afterId, referenceDisabled } = layerInsertionTarget(page, selectedNode ?? undefined);
+      if (referenceDisabled) {
+        setNotice("当前图层无法添加引用。");
+        return;
+      }
+      requestFileReference(event.data.uri, { pageId: editingId, parentId, afterId });
+    };
+    window.addEventListener("message", listener);
+    return () => window.removeEventListener("message", listener);
+  }, [editingId, mode, page, selectedNode, requestFileReference]);
   const closeReferencePicker = () => {
+    pendingFileReference.current = null;
     setPickerSource(null);
     setCellPicker(null);
     setReferenceTarget(null);
@@ -1062,7 +1112,7 @@ export function App() {
         </div> : null}
         {selectedGeometry?.inverse && selectionAnchor ? <span className="selection-anchor" aria-hidden="true" style={{ left: camera.x+selectionAnchor.x*camera.zoom, top: camera.y+selectionAnchor.y*camera.zoom }} /> : null}
         {editingId && page ? <LayerTree composition={composition ?? undefined} onRepair={repairOrphan} onCopyOrphan={copyOrphan} key={page.id} panelRef={panels.leftRef} resizeHandles={panelWidths.handles(panels.positions, "left")} panelStyle={panels.leftStyle} page={page} scopeId={scopeId} selectedIds={selectedNodeIds} selectedId={selectedNode?.id ?? null} reveal={canvasSelection} onSelect={selectNode} onPatch={patchNode} onBack={back} onAdd={addLayer} onDelete={deleteLayer} onMove={moveLayer}
-          hasClipboard={!!clipboard} onCopy={copyLayer} onPaste={pasteLayer} onDuplicate={duplicateLayer} onConvert={convertLayer} onSaveToCanvas={saveToCanvas} onOpenSource={openSource} onUnbind={unbindPrefab} onInsertReference={openReferencePicker} /> : null}
+          hasClipboard={!!clipboard} onCopy={copyLayer} onPaste={pasteLayer} onDuplicate={duplicateLayer} onConvert={convertLayer} onSaveToCanvas={saveToCanvas} onOpenSource={openSource} onUnbind={unbindPrefab} onInsertReference={openReferencePicker} onDropReference={isBrowserPreview || mode !== "prototype" ? undefined : dropReference} /> : null}
         {page && canonicalPage && inspectorOpen ? <Inspector makeId={newIds()} hasPrefabDirectory={!!settings.settings.prefabDirectory} authoredPage={canonicalPage} designSize={designSize} variablePage={{...page,nodes:page.nodes.filter(node=>composition?.info.get(node.id)?.scope===selectedMeta?.scope)}} referenceMeta={selectedMeta} referenceName={referenceName} overrideManager={overrideManager} overrideActions={overrideActions} onOpenCell={() => {
           if (selectedNode?.cellPrefab && "source" in selectedNode.cellPrefab) openPrototype(selectedNode.cellPrefab, selectedNode.id);
         }} onOpenSource={() => { if (selectedNode) openSource(selectedNode.id); }} referenceError={selectedMeta?.ownerId ? composition?.errors.get(selectedMeta.ownerId) : undefined} onColorPreview={setColorPreview} selectedNodes={selectionBlocked ? [] : page.nodes.filter(node => selectedNodeIds.includes(node.id))} onCreateParts={() => { if (editingId && selectedNodeId) { const makeId = newIds(); updatePageContent(editingId, item => createControlParts(item, selectedNodeId, makeId)); } }} panelRef={panels.rightRef} resizeHandles={panelWidths.handles(panels.positions, "right")} panelStyle={panels.rightStyle} page={page} node={selectionBlocked ? null : selectedNode} editingPage={!!editingId} onNode={patchNode} onPage={(transform) => (selectedNode && !selectionBlocked ? updatePageContent : updatePage)(page.id, transform)} onClose={() => setInspectorOpen(false)} onEnter={() => enter(canonicalPage)} onImport={requestImport} /> : null}

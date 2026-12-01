@@ -52,9 +52,9 @@ test("prototype navigation waits for the target editor, follows nested visits an
     assert.equal(referenceHost.commands.length, 1);
   } finally { f.controller.dispose(); }
 });
-function fixture() {
+function fixture(ownerPath = "/workspace/modules/demo.gameflow.json") {
   referenceHost.reset();
-  const document = new TestTextDocument(new Uri("/workspace/modules/demo.gameflow.json"), readFileSync("sample/canvas-reference-demo.gameflow.json", "utf8"));
+  const document = new TestTextDocument(new Uri(ownerPath), readFileSync("sample/canvas-reference-demo.gameflow.json", "utf8"));
   const source = readFileSync("sample/shared-components.gameflow.json", "utf8");
   referenceHost.files.set("/workspace/modules/shared-components.gameflow.json", source);
   workspace.textDocuments.push(document);
@@ -166,6 +166,26 @@ test("host invalid dependency JSON reports an error and recovers when the file i
     referenceHost.files.set("/workspace/modules/shared-components.gameflow.json", f.source);
     const next = f.nextMessage(); referenceHost.watchers[0].change.fire(); await next;
     assert.ok(f.messages.at(-1)!.sources["shared-components.gameflow.json"].document);
+  } finally { f.controller.dispose(); }
+});
+
+test("Explorer drops resolve mixed-case Windows paths and associate each result with the drop", async () => {
+  const f = fixture("/D:/Workspace/Modules/demo.gameflow.json");
+  const name = "公共 组件.gameflow.json";
+  try {
+    referenceHost.files.set("/d:/workspace/modules/" + name, f.source);
+    referenceHost.files.set("/D:/Workspace/Modules/" + name, f.source);
+    await f.controller.choose({ requestId: "external", uri: "file:///d%3A/workspace/modules/" + encodeURIComponent(name) });
+    const result = f.messages.at(-1)!;
+    assert.equal(result.sourceRequestId, "external");
+    assert.equal(result.pickedSource, name);
+    assert.ok(result.sources[name].document);
+    await f.controller.choose({ requestId: "local", uri: "file:///d%3A/workspace/modules/demo.gameflow.json" });
+    assert.equal(f.messages.at(-1)?.sourceRequestId, "local");
+    assert.equal(f.messages.at(-1)?.pickedSource, "");
+    await f.controller.choose({ requestId: "wrong-drive", uri: "file:///e%3A/workspace/modules/other.gameflow.json" });
+    assert.equal(f.messages.at(-1)?.sourceRequestId, "wrong-drive");
+    assert.match(f.messages.at(-1)?.error ?? "", /同一磁盘/);
   } finally { f.controller.dispose(); }
 });
 

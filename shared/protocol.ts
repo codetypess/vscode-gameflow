@@ -45,6 +45,7 @@ export type WebviewToHostMessage =
   | { type: "save" }
   | { type: "applyCanvasOverrides"; requestId: string; baseVersion: number; request: CanvasApplyRequest; expectedSources: Record<string, string> }
   | { type: "chooseCanvasSource" }
+  | { type: "loadCanvasSource"; requestId: string; uri: string }
   | { type: "openPrototype"; source: string; origin: PrototypeLocation; target: PrototypeLocation; continuing: boolean }
   | { type: "returnToPrototype"; pageId: string }
   | { type: "openCanvasSource"; source: string }
@@ -74,7 +75,8 @@ export type HostToWebviewMessage =
   | { type: "sliceResourcesChanged"; directory: string }
   | { type: "workbenchFlush"; requestId: string }
   | { type: "psdResourceExportResult"; requestId: string; directory?: string; count?: number; cancelled?: boolean; error?: string; conflicts?: ResourceConflict[] }
-  | { type: "canvasSources"; sources: CanvasSources; pickedSource?: string; error?: string }
+  | { type: "canvasSources"; sources: CanvasSources; pickedSource?: string; error?: string; sourceRequestId?: string }
+  | { type: "referenceCanvasFile"; uri: string }
   | { type: "psdOutputResult"; requestId: string; saved: boolean; error?: string }
   | { type: "commandCompleted"; action: "save" | "undo" | "redo" | "applyCanvas"; requestId?: string }
   | {
@@ -164,6 +166,8 @@ export function isWebviewToHostMessage(
     return typeof value.requestId === "string" && value.requestId.length <= 80 && Number.isInteger(value.baseVersion) && isRecord(request) && typeof request.pageId === "string" && typeof request.ownerId === "string" && (request.target === undefined || validCanvasTarget(request.target)) && (request.fields === undefined || Array.isArray(request.fields) && request.fields.length <= 200 && request.fields.every(field => typeof field === "string" && isCanvasProperty(field))) && isRecord(value.expectedSources) && Object.keys(value.expectedSources).length <= 64 && Object.entries(value.expectedSources).every(([source, stamp]) => isCanvasReferenceSource(source) && typeof stamp === "string" && stamp.length <= 100);
   }
   if (value.type === "chooseCanvasSource") return true;
+  if (value.type === "loadCanvasSource") return typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 &&
+    typeof value.uri === "string" && value.uri.length > 0 && value.uri.length <= 8192 && !/[\x00-\x1f]/.test(value.uri);
   if (value.type === "openPrototype") return isCanvasReferenceSource(value.source) && isPrototypeLocation(value.origin) && isPrototypeLocation(value.target) && typeof value.continuing === "boolean";
   if (value.type === "returnToPrototype") return typeof value.pageId === "string" && !!value.pageId;
   if (value.type === "openCanvasSource") return isCanvasReferenceSource(value.source) && value.source !== "";
