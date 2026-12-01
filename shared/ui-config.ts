@@ -31,6 +31,11 @@ export function validateRootLayout(raw: unknown, path: string, errors: string[])
   return errors.length === before;
 }
 export const DEFAULT_LABEL_OVERFLOW = "visible";
+export const DEFAULT_IMAGE_COLOR = "#ffffff";
+
+export function isImageColor(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+}
 
 export interface WidgetProps {
   skinNodeId?: string | null;
@@ -47,6 +52,8 @@ export interface WidgetProps {
   templateVars?: Record<string, string | number | boolean | null> | null;
   scrollX?: number; scrollY?: number;
   imageFit?: "contain" | "cover" | "fill";
+  color?: string;
+  useSourceSize?: boolean;
 }
 
 /** Only accepts known, bounded UI fields; layout dependency errors are editable diagnostics. */
@@ -61,13 +68,14 @@ export function validateUIConfig(node: Record<string, unknown>, path: string, er
       layoutUnit: ["absolute", "percent"], widthMode: ["explicit", "measured"], heightMode: ["explicit", "measured"], crossAxisMode: ["aligned", "explicit"],
       align: ["left", "center", "right", "justify"], valign: ["top", "middle", "bottom", "justify"], direction: ["horizontal", "vertical"]
     } : { mode: ["horizontal", "circular"], direction: ["horizontal", "vertical"], overflow: ["visible", "hidden", "scroll", "shrink", "ellipsis"], valign: ["top", "middle", "bottom"], imageFit: ["contain", "cover", "fill"] };
-    const booleans = group === "layout" ? ["clipContent"] : ["selected", "disabled", "password", "wordWrap", "html", "ubb"];
+    const booleans = group === "layout" ? ["clipContent"] : ["selected", "disabled", "password", "wordWrap", "html", "ubb", "useSourceSize"];
     const numbers = group === "layout" ? [...CONSTRAINTS, "paddingLeft", "paddingRight", "paddingTop", "paddingBottom", "gap", "gapX", "gapY", "wrapCount", "scrollX", "scrollY", "positionOffsetX", "positionOffsetY"] : ["min", "max", "value", "maxChars", "selectedIndex", "leading", "letterSpacing", "scrollX", "scrollY"];
     for (const [key, value] of Object.entries(values)) {
       let valid = false;
       if (group === "layout" && key === "scrollType") valid = node.type === "list" && [0,1,2].includes(value as number);
       else if (Object.hasOwn(enums, key)) valid = typeof value === "string" && enums[key].includes(value) && (key !== "mode" || node.type === "progress");
       else if (booleans.includes(key)) valid = typeof value === "boolean";
+      else if (group === "widget" && key === "color") valid = isImageColor(value);
       else if (numbers.includes(key)) {
         valid = (group === "layout" && CONSTRAINTS.includes(key as Constraint) && value === null) || (typeof value === "number" && Number.isFinite(value));
         if (key.startsWith("padding") || ["scrollX", "scrollY", "maxChars"].includes(key)) valid = valid && Number(value) >= 0;

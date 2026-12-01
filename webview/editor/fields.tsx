@@ -71,8 +71,9 @@ export function ReadOnlyPropertyRow({ label, fields }: {
   </div>;
 }
 
-export function ColorField({ label, value, onCommit, onPreview, disabled = false }: {
+export function ColorField({ label, value, onCommit, onPreview, disabled = false, validate = next => /^(#[0-9a-f]{6}|transparent)$/i.test(next) }: {
   label: string; value: string; onCommit: (value: string) => void; onPreview: (value: string | null) => void; disabled?: boolean;
+  validate?: (value: string) => boolean;
 }) {
   const picker = useRef<HTMLInputElement>(null);
   const session = useRef(new ColorEditSession());
@@ -96,8 +97,7 @@ export function ColorField({ label, value, onCommit, onPreview, disabled = false
     session.current.cancel(); setDraft(null); onPreview(null);
   }, [value, disabled]);
   const displayed = draft ?? value;
-  return <div className="color-field"><Field label={label} value={displayed} disabled={disabled} validate={(next) => /^(#[0-9a-f]{6}|transparent)$/i.test(next)}
-    onCommit={(next) => { if (/^(#[0-9a-f]{6}|transparent)$/i.test(next)) onCommit(next); }} />
+  return <div className="color-field"><Field label={label} value={displayed} disabled={disabled} validate={validate} onCommit={onCommit} />
     <input ref={picker} type="color" aria-label={`${label}取色器`} disabled={disabled} value={displayed === "transparent" ? "#ffffff" : displayed}
       onPointerDown={() => session.current.begin(value)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") session.current.begin(value); }}
       onInput={(event) => { const next = event.currentTarget.value; session.current.update(next, value); setDraft(next); onPreview(next); }}

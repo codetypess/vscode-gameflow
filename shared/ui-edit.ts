@@ -82,16 +82,35 @@ export function setNodeConstraint(page: GameFlowPage, id: string, key: Constrain
   const next = { ...page, nodes: page.nodes.map((item) => item.id === id ? { ...item, frame, layout } : item) };
   return compensatePosition(next, id, { [axis]: local[axis] }, resourceSizes);
 }
+function fixImageSize(node: GameFlowNode, { width, height }: Pick<Frame, "width" | "height">): GameFlowNode {
+  const layout = { ...node.layout };
+  if (layout.widthMode === "measured") layout.widthMode = "explicit";
+  if (layout.heightMode === "measured") layout.heightMode = "explicit";
+  return { ...node, frame: { ...node.frame, width, height }, ...(node.layout ? { layout } : {}), widget: { ...node.widget, useSourceSize: false } };
+}
+
+export function setImageUseSourceSize(page: GameFlowPage, id: string, enabled: boolean, resourceSizes?: ResourceSizes): GameFlowPage {
+  const node = page.nodes.find(item => item.id === id);
+  if (node?.type !== "image" || inheritedFlag(page, node, "locked") || (node.widget?.useSourceSize ?? false) === enabled) return page;
+  const updated = enabled ? { ...node, widget: { ...node.widget, useSourceSize: true } }
+    : fixImageSize(node, resolvePageLayout(page, resourceSizes).nodes.get(id)!.local);
+  return { ...page, nodes: page.nodes.map(item => item.id === id ? updated : item) };
+}
+
 /** Converts a resolved local rectangle back into authored coordinates/constraints. */
 export function editNodeFrame(page: GameFlowPage, id: string, next: Frame, intent: "move" | "resize" | "nudge" = "resize", resourceSizes?: ResourceSizes): GameFlowPage {
   const node = page.nodes.find((n) => n.id === id);
   if (!node || inheritedFlag(page, node, "locked")) return page;
   if (page.nodes.find(item => item.id === node.parentId)?.cellPrefab) return page;
-  if (sliderOwner(page, node)) {
-    if (intent !== "resize" || (next.width === resolvePageLayout(page, resourceSizes).nodes.get(id)!.local.width && next.height === resolvePageLayout(page, resourceSizes).nodes.get(id)!.local.height)) return page;
-    return { ...page, nodes: page.nodes.map(item => item.id === id ? { ...item, frame: { ...item.frame, width: Math.max(1, Math.round(next.width)), height: Math.max(1, Math.round(next.height)) }, layout: { ...item.layout, widthMode: "explicit", heightMode: "explicit" } } : item) };
-  }
+  const thumb = sliderOwner(page, node);
+  if (thumb && intent !== "resize") return page;
   const geometry = resolvePageLayout(page, resourceSizes), old = geometry.nodes.get(id)!.local;
+  if (thumb) {
+    if (next.width === old.width && next.height === old.height) return page;
+    const updated: GameFlowNode = { ...node, frame: { ...node.frame, width: Math.max(1, Math.round(next.width)), height: Math.max(1, Math.round(next.height)) }, layout: { ...node.layout, widthMode: "explicit", heightMode: "explicit" } };
+    const resized = node.type === "image" && node.widget?.useSourceSize ? fixImageSize(updated, updated.frame) : updated;
+    return { ...page, nodes: page.nodes.map(item => item.id === id ? resized : item) };
+  }
   next = { ...next };
   for (const key of ["x", "y", "width", "height"] as const) {
     if (next[key] !== old[key]) next[key] = key === "width" || key === "height" ? Math.max(1, Math.round(next[key])) : Math.round(next[key]);
@@ -137,7 +156,10 @@ export function editNodeFrame(page: GameFlowPage, id: string, next: Frame, inten
     if (layout[a.trailing] != null) layout[a.trailing] = (start + available - position - length) / unit;
     if (layout[a.center] != null) layout[a.center] = (position - start - (available - length) / 2) / unit;
   }
-  const updated = { ...node, frame, ...(node.layout || Object.keys(layout).length ? { layout } : {}) };
+  let updated = { ...node, frame, ...(node.layout || Object.keys(layout).length ? { layout } : {}) };
+  if (node.type === "image" && node.widget?.useSourceSize && (next.width !== old.width || next.height !== old.height)) {
+    updated = fixImageSize(updated, next);
+  }
   return compensatePosition({ ...result, nodes: result.nodes.map((n) => n.id === id ? updated : n) }, id, positionTargets, resourceSizes);
 }
 

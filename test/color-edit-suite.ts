@@ -93,3 +93,12 @@ test("color previews ignore other pages, missing nodes and inherited locks", () 
   const nested = { ...locked, nodes: [...locked.nodes, child] };
   assert.equal(applyColorPreview(nested, { ...preview, nodeId: "child" }), nested);
 });
+
+test("UIImage color preview changes the widget tint without editing the image or node style", () => {
+  const p = page();
+  const image = { ...p.nodes[0], type: "image" as const, image: { builtin: "icon/star" }, widget: { useSourceSize: true } };
+  p.nodes = [image];
+  const preview = applyColorPreview(p, { pageId: "page", nodeId: "node", property: "imageColor", value: "#804020" });
+  assert.deepEqual(preview.nodes[0], { ...image, widget: { useSourceSize: true, color: "#804020" } });
+  assert.deepEqual(p.nodes[0].widget, { useSourceSize: true });
+});

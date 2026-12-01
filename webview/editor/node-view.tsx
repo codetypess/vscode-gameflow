@@ -12,11 +12,24 @@ import { defaultStyle, inheritedFlag } from "../../shared/editor-ops";
 import { resolvePageLayout, type ResolvedNode } from "../../shared/ui-layout";
 import { intersectPolygons, mapPoint } from "../../shared/ui-transform";
 import { skinOwner } from "../../shared/ui-parts";
-import { DEFAULT_LABEL_OVERFLOW } from "../../shared/ui-config";
+import { DEFAULT_IMAGE_COLOR, DEFAULT_LABEL_OVERFLOW } from "../../shared/ui-config";
 import { LabelView } from "./label-view";
 import { ResourceCanvas, SliceResourcesProvider, useSliceResources } from "../runtime/resource-context";
 
 export { orderedNodes } from "../../shared/editor-ops";
+
+function ImageColorFilter({ id, color }: { id: string; color: string }) {
+  const [red, green, blue] = [1, 3, 5].map(start => parseInt(color.slice(start, start + 2), 16) / 255);
+  return <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute", pointerEvents: "none" }}><defs>
+    <filter id={id} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+      <feComponentTransfer>
+        <feFuncR type="linear" slope={red} />
+        <feFuncG type="linear" slope={green} />
+        <feFuncB type="linear" slope={blue} />
+      </feComponentTransfer>
+    </filter>
+  </defs></svg>;
+}
 
 export function NodeView({ page, node, geometry, hitId, referenceError, cellTrail = [], previewBudget = 5000 }: { page: GameFlowPage; node: GameFlowNode; geometry?: ResolvedNode; hitId?: string; referenceError?: string; cellTrail?: string[]; previewBudget?: number }) {
   const importedImage = useContext(ImportedImageCorrections).get(node.id) ?? node.imageData;
@@ -37,6 +50,9 @@ export function NodeView({ page, node, geometry, hitId, referenceError, cellTrai
     style={{ position: "absolute", left: bitmap.frame.x * bounds.width, top: bitmap.frame.y * bounds.height,
       width: bitmap.frame.width * bounds.width, height: bitmap.frame.height * bounds.height, pointerEvents: "none" }} src={bitmap.image}/>;
   const widget = node.widget ?? {};
+  const imageColor = node.type === "image" ? widget.color?.toLowerCase() : undefined;
+  const tint = imageColor && imageColor !== DEFAULT_IMAGE_COLOR ? imageColor : undefined;
+  const tintId = filterId + "-tint";
   const showTextOverflow = node.type === "text" && (widget.overflow ?? DEFAULT_LABEL_OVERFLOW) === "visible";
   const clipped = resolved.clipPolygon && !showTextOverflow ? intersectPolygons(resolved.corners, resolved.clipPolygon) : resolved.clipPolygon;
   const clipLocal = clipped && resolved.inverse ? clipped.map(p => mapPoint(resolved.inverse!, p)) : undefined;
@@ -53,7 +69,8 @@ export function NodeView({ page, node, geometry, hitId, referenceError, cellTrai
     opacity *= (parent.style?.opacity ?? 1) * disabledOpacity(parent);
     parentId = parent.parentId;
   }
-  const style: CSSProperties = {
+  const style: CSSProperties & { "--image-color-filter"?: string } = {
+    "--image-color-filter": tint ? `url(#${tintId})` : undefined,
     filter: effects && effects.length ? `url(#${filterId})` : undefined,
     mixBlendMode: paintLeaf ? part?.blend as CSSProperties["mixBlendMode"] : undefined,
     left: 0, top: 0, width: bounds.width, height: bounds.height,
@@ -71,6 +88,7 @@ export function NodeView({ page, node, geometry, hitId, referenceError, cellTrai
     ...(!resolved.inverse || (clipped && clipped.length < 3) ? { visibility: "hidden" } : {})
   };
   return <>{effects && effects.length > 0 && <EffectFilter id={filterId} effects={effects}/>}
+  {tint && <ImageColorFilter id={tintId} color={tint} />}
   <div className={`node-body node-${node.type}${referenceError ? " reference-broken" : ""}`} data-node-id={hitId ?? node.id} data-cell-index={page.nodes.find(item => item.id === node.parentId)?.cellPrefab ? page.nodes.filter(item => item.parentId === node.parentId).indexOf(node) : undefined} data-reference-error={referenceError} data-locked={inheritedFlag(page, node, "locked")} style={style}>
     {referenceError ? <span className="reference-error-label" role="status">组件引用失效<br />{referenceError}</span> : null}
     {node.type === "list" && node.cellPrefab && !page.nodes.some(item => item.parentId === node.id) && <ListCellPreview list={node} bounds={bounds} trail={cellTrail} budget={previewBudget} />}

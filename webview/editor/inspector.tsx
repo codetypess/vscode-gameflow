@@ -12,7 +12,7 @@ import { VariableField } from "./variable-field";
 import { LabelProperties, LayoutProperties, PageLayoutProperties, WidgetProperties } from "./ui-properties";
 import { isListContent, COMPONENTS, flowType, PAGE_ROOTS, PAGE_ROOT_TYPES, pageRootType } from "../../shared/ui-components";
 import { resolvePageLayout, constraintsFor, managedAxis } from "../../shared/ui-layout";
-import { editNodeFrame, setNodeAnchor } from "../../shared/ui-edit";
+import { editNodeFrame, setImageUseSourceSize, setNodeAnchor } from "../../shared/ui-edit";
 import { hasNodeSkin, sliderOwner } from "../../shared/ui-parts";
 import { ControlPartsProperties } from "./control-parts";
 import type { ColorPreview } from "../lib/color-edit";
@@ -125,7 +125,9 @@ export function Inspector({ makeId, page, variablePage = page, node, selectedNod
         {locked ? <div className="locked-message"><LockKeyhole size={13} />控件已锁定，请在图层树中解锁</div> : null}
         <LayoutProperties page={page} node={node} locked={locked} structureProtected={!!referenceMeta?.inherited || !!referenceMeta?.reference} onNode={onNode} onPage={onPage} onOpenCell={onOpenCell} />
         {!node.prefab ? <><ControlPartsProperties page={page} node={node} locked={locked} onNode={onNode} onPage={onPage} onCreateParts={onCreateParts} />
-        <WidgetProperties node={node} locked={locked} onNode={onNode} /></> : null}
+        <WidgetProperties node={node} locked={locked} onNode={onNode}
+          onImageColorPreview={value => previewColor("imageColor", value)}
+          onUseSourceSize={enabled => onPage(item => setImageUseSourceSize(item, node.id, enabled, resources.sizes))} /></> : null}
         {(["text", "input"].includes(node.type)) ? <>
           <div className="property-section-title">文字</div>
           <Field label="文字内容" multiline={node.type === "text"} value={node.text ?? node.name} disabled={locked} onCommit={(text) => onNode(node.id, { text })} />

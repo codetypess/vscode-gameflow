@@ -25,6 +25,22 @@ function merge(entries: Map<string, RuntimeResource>, entry: RuntimeResource, ow
 
 export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowPage[], root?: string, mode: ResourceMode = "art", pageAssets: Record<string, PsdAsset> = {}) {
   const assets = useMemo(() => Array.from(new Set([...observedAssets, ...Object.values(pageAssets)])), [observedAssets, pageAssets]);
+  const [embeddedSizes, setEmbeddedSizes] = useState(new Map<string, { width: number; height: number } | null>());
+  useEffect(() => {
+    const sources = new Set<string>();
+    for (const page of pages) for (const node of page.nodes) {
+      if (node.type === "image" && node.widget?.useSourceSize && node.imageData) sources.add(node.imageData);
+    }
+    if (sources.size === embeddedSizes.size && [...sources].every(source => embeddedSizes.has(source))) return;
+    let cancelled = false;
+    void Promise.all([...sources].map(async source => {
+      const cached = embeddedSizes.get(source);
+      if (cached !== undefined) return [source, cached] as const;
+      const pixels = await loadSliceImage(source).catch(() => null);
+      return [source, pixels ? { width: pixels.naturalWidth, height: pixels.naturalHeight } : null] as const;
+    })).then(entries => { if (!cancelled) setEmbeddedSizes(new Map(entries)); });
+    return () => { cancelled = true; };
+  }, [pages, embeddedSizes]);
   const [revision, setRevision] = useState(0);
   const [exportRevision, setExportRevision] = useState(0);
   useEffect(() => {
@@ -129,6 +145,12 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
           const request = imageSlotRequest(nodeImageSlot(node, mode), mode);
           if (request.kind === "builtin" || request.kind === "custom") sizes.set("@node:" + node.id, request.image);
           if (request.kind === "resource") { const resource = resolve(request.ref); if (resource.status === "ready") sizes.set("@node:" + node.id, resource.description.logicalSize ?? resource.description); }
+          if (request.kind === "empty" && node.widget?.useSourceSize && node.imageData &&
+            (node.image === undefined || (mode === "prototype" && !!node.image?.art)) &&
+            (!node.sliceResource || (mode === "prototype" && page.psdImportPreview))) {
+            const embedded = embeddedSizes.get(node.imageData);
+            if (embedded) sizes.set("@node:" + node.id, embedded);
+          }
         }
         const resolveForExport = (ref: SliceResourceRef) => {
           if (ref.source && legacyDefaultPath(ref.path) && sources.get(sourceKey(ref.source)) === builtinPath("image/default"))
@@ -147,6 +169,6 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
       modes.set(mode, resources);
       return resources;
     };
-  }, [memory, disk, diskStamp, pathsKey, assets, pageAssets, pages, root]);
+  }, [memory, disk, diskStamp, pathsKey, assets, pageAssets, pages, root, embeddedSizes]);
   return resourcesForMode(mode);
 }

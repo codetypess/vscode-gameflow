@@ -172,6 +172,8 @@
                     "widget.overflow",
                     "widget.valign",
                     "widget.imageFit",
+                    "widget.color",
+                    "widget.useSourceSize",
                     "widget.leading",
                     "widget.letterSpacing",
                     "widget.html",
@@ -401,6 +403,8 @@
         "widget.overflow": {"enum": ["visible","hidden","scroll","shrink","ellipsis"]},
         "widget.valign": {"enum": ["top","middle","bottom"]},
         "widget.imageFit": {"enum": ["contain","cover","fill"]},
+        "widget.color": {"$ref": "#/$defs/imageColor"},
+        "widget.useSourceSize": {"type": "boolean"},
         "transform.anchorX": {"type": "number","minimum": 0,"maximum": 1},
         "transform.anchorY": {"type": "number","minimum": 0,"maximum": 1},
         "transform.scaleX": {"type": "number"},
@@ -462,6 +466,7 @@
       "not": { "enum": ["await","break","case","catch","class","const","continue","debugger","default","delete","do","else","enum","export","extends","false","finally","for","function","if","implements","import","in","instanceof","interface","let","new","null","package","private","protected","public","return","static","super","switch","this","throw","true","try","typeof","var","void","while","with","yield","eval","arguments"] }
     },
     "color": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6}|transparent)$" },
+    "imageColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
     "style": {
       "type": "object",
       "additionalProperties": false,
@@ -735,6 +740,8 @@
         "overflow": { "enum": ["visible","hidden","scroll","shrink","ellipsis"] },
         "valign": { "enum": ["top","middle","bottom"] },
         "imageFit": { "enum": ["contain","cover","fill"] },
+        "color": { "$ref": "#/$defs/imageColor" },
+        "useSourceSize": { "type": "boolean" },
         "mode": {
           "enum": [
             "horizontal",

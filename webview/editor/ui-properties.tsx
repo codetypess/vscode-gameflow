@@ -7,11 +7,11 @@ import type { ConstraintLayout, GameFlowNode, GameFlowPage, NodeLayout, WidgetPr
 import { canHaveChildren, COMPONENTS, flowType } from "../../shared/ui-components";
 import { AXES, managedAxis, resolvePageLayout } from "../../shared/ui-layout";
 import { changeContainerType, setNodeConstraint } from "../../shared/ui-edit";
-import { Field, NumericPropertyRow, ReadOnlyPropertyRow } from "./fields";
+import { ColorField, Field, NumericPropertyRow, ReadOnlyPropertyRow } from "./fields";
 import { ConstraintControl, ContainerAlignment, PaddingControl } from "./layout-controls";
 import { sliderOwner } from "../../shared/ui-parts";
 import { useOverrideAttributes } from "./override-properties";
-import { DEFAULT_LABEL_OVERFLOW, isTemplateVars } from "../../shared/ui-config";
+import { DEFAULT_IMAGE_COLOR, DEFAULT_LABEL_OVERFLOW, isImageColor, isTemplateVars } from "../../shared/ui-config";
 
 function Select({ label, value, options, disabled, compact, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; disabled?: boolean; compact?: boolean; onChange: (value: string) => void }) {
   const override=useOverrideAttributes(label);
@@ -30,7 +30,6 @@ export function PageLayoutProperties({ page, onPage }: {
   return <details className="property-details" open><summary>根节点布局</summary>
     <Select compact label="约束单位" value={layout.layoutUnit ?? "absolute"} options={[["absolute", "像素"], ["percent", "百分比 %"]]} onChange={value => set({ layoutUnit: value as "absolute" | "percent" })} />
     <ConstraintControl layout={layout} disabledX={false} disabledY={false} onChange={set} onToggle={(key, enabled) => onPage(p => ({ ...p, layout: { ...p.layout, [key]: enabled ? p.layout?.[key] ?? 0 : null } }))} />
-    <p className="property-hint">相对于游戏父容器生效，画布保持设计尺寸。切换单位保留数值。</p>
   </details>;
 }
 
@@ -108,7 +107,12 @@ export function LayoutProperties({ page, node, locked, onNode, onPage, structure
   </>;
 }
 
-export function WidgetProperties({ node, locked, onNode }: { node: GameFlowNode; locked: boolean; onNode: (id: string, patch: Partial<GameFlowNode>) => void }) {
+export function WidgetProperties({ node, locked, onNode, onUseSourceSize, onImageColorPreview }: {
+  node: GameFlowNode; locked: boolean;
+  onNode: (id: string, patch: Partial<GameFlowNode>) => void;
+  onUseSourceSize: (enabled: boolean) => void;
+  onImageColorPreview: (value: string | null) => void;
+}) {
   const w = node.widget ?? {};
   const set = (patch: Partial<WidgetProps>) => onNode(node.id, { widget: { ...w, ...patch } });
   const interactive = ["button", "input", "checkbox", "radio", "slider", "combo"].includes(node.type);
@@ -123,7 +127,11 @@ export function WidgetProperties({ node, locked, onNode }: { node: GameFlowNode;
     </> : null}
     {node.type === "input" ? <><Field label="占位文字" value={w.placeholder ?? "请输入内容"} disabled={locked} onCommit={(v) => set({ placeholder: v })} /><Field label="最大字数（0不限）" type="number" min={0} value={w.maxChars ?? 0} disabled={locked} onCommit={(v) => set({ maxChars: Math.round(Number(v)) })} /><Toggle label="密码显示" value={w.password ?? false} disabled={locked} onChange={(v) => set({ password: v })} /></> : null}
     {node.type === "combo" ? <><Field label="选项（用 | 分隔）" value={(w.options ?? ["选项一", "选项二", "选项三"]).join(" | ")} disabled={locked} onCommit={(v) => { const options = v.split("|").map((s) => s.trim()).filter(Boolean).slice(0, 1000); set({ options, selectedIndex: options.length ? 0 : -1 }); }} /><Select label="当前选项" value={String(w.selectedIndex ?? 0)} disabled={locked} options={[["-1", "未选中"], ...(w.options ?? ["选项一", "选项二", "选项三"]).map((s, i) => [String(i), s] as const)]} onChange={(v) => set({ selectedIndex: Number(v) })} /></> : null}
-    {node.type === "image" ? <Select label="图片填充" value={w.imageFit ?? "contain"} disabled={locked} options={[["contain", "完整显示"], ["cover", "覆盖裁剪"], ["fill", "拉伸"]]} onChange={(v) => set({ imageFit: v as WidgetProps["imageFit"] })} /> : null}
+    {node.type === "image" ? <>
+      <ColorField label="颜色" value={w.color ?? DEFAULT_IMAGE_COLOR} disabled={locked} validate={isImageColor}
+        onPreview={onImageColorPreview} onCommit={color => set({ color: color.toLowerCase() })} />
+      <Toggle label="使用源尺寸" value={w.useSourceSize ?? false} disabled={locked} onChange={onUseSourceSize} />
+    </> : null}
   </details>;
 }
 

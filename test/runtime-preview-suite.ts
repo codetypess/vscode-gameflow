@@ -8,7 +8,7 @@ import { isSliceResourcePath, isSliceResourceRef, readExportedSlice, resolveSlic
 import { compactNineGrid, nineGridPatches } from "../shared/nine-grid";
 import { isSliceExportBatch, planSliceExport } from "../shared/psd-export";
 import { resolvePageLayout } from "../shared/ui-layout";
-import { convertNodeType, editNodeFrame, setNodeAnchor, setNodeConstraint } from "../shared/ui-edit";
+import { convertNodeType, editNodeFrame, setImageUseSourceSize, setNodeAnchor, setNodeConstraint } from "../shared/ui-edit";
 import { reparentNode } from "../shared/editor-ops";
 import { copyNode } from "../shared/node-clipboard";
 import { composeCanvasPage, editCanvasPage, revertCanvasProperties } from "../shared/canvas-instances";
@@ -62,6 +62,11 @@ test("slice references inherit and override independently in scoped component in
   assert.deepEqual(source.pages[0].nodes.at(-1)!.sliceResource, ref);
   const restored = revertCanvasProperties(saved, ids[0][1].ownerId!, ids[0][1].target, ["sliceResource"]);
   assert.deepEqual(composeCanvasPage(restored, restored.pages[0], sources).page.nodes.find(n => n.id === ids[0][0])!.sliceResource, ref);
+  const sourceSize = editCanvasPage(restored, restored.pages[0].id, sources, p => setImageUseSourceSize(p, ids[0][0], true));
+  const reopened = parseGameFlowDocument(serializeGameFlowDocument(sourceSize));
+  const instances = composeCanvasPage(reopened, reopened.pages[0], sources).page.nodes;
+  assert.equal(instances.find(n => n.id === ids[0][0])!.widget?.useSourceSize, true);
+  assert.equal(instances.find(n => n.id === ids[1][0])!.widget?.useSourceSize, undefined);
 });
 test("known renamed or disabled sources cannot silently resolve their old disk resource", () => {
   const ready: SliceResourceState<string> = { status: "ready", description, pixels: "old disk image" }, entries = new Map([[ref.path, ready]]);
@@ -84,6 +89,35 @@ test("resource natural size feeds measured image layout while fixed dimensions r
   const sizes = new Map([[ref.path, { width: 17, height: 23 }]]);
   assert.deepEqual(resolvePageLayout(page(measured), sizes).nodes.get(image.id)!.local, { x: 5, y: 6, width: 17, height: 23 });
   assert.deepEqual(resolvePageLayout(page(image), sizes).nodes.get(image.id)!.local, image.frame);
+});
+test("UIImage source size follows resources and can be fixed without changing the visible size", () => {
+  const sizes = new Map([[ref.path, { width: 17, height: 23 }]]);
+  const replacement = new Map([[ref.path, { width: 41, height: 43 }]]);
+  const original = page(image);
+  const enabled = setImageUseSourceSize(original, image.id, true, sizes);
+  const resizedFrame = (width: number, height: number) => ({ ...image.frame, width, height });
+  const frame = (current: GameFlowPage, resources?: typeof sizes) => resolvePageLayout(current, resources).nodes.get(image.id)!.local;
+  assert.deepEqual(frame(enabled), image.frame);
+  assert.deepEqual(frame(enabled, sizes), resizedFrame(17, 23));
+  assert.deepEqual(frame(enabled, replacement), resizedFrame(41, 43));
+  const moved = editNodeFrame(enabled, image.id, { ...frame(enabled, sizes), x: 27 }, "move", sizes);
+  assert.deepEqual(frame(moved, replacement), { ...resizedFrame(41, 43), x: 27 });
+  const disabled = setImageUseSourceSize(enabled, image.id, false, sizes);
+  assert.equal(disabled.nodes[0].widget?.useSourceSize, false);
+  assert.deepEqual(frame(disabled, replacement), resizedFrame(17, 23));
+  const resized = editNodeFrame(enabled, image.id, resizedFrame(31, 23), "resize", sizes);
+  assert.equal(resized.nodes[0].widget?.useSourceSize, false);
+  assert.deepEqual(frame(resized, replacement), resizedFrame(31, 23));
+
+  const constrained = page({ ...enabled.nodes[0], layout: { left: 10, right: 10 } });
+  const layout = resolvePageLayout(constrained, sizes).nodes.get(image.id)!;
+  assert.deepEqual([layout.local.width, layout.local.height, layout.widthSource, layout.heightSource], [380, 23, "stretch", "measured"]);
+  assert.deepEqual(frame(setImageUseSourceSize(constrained, image.id, false, sizes), replacement), layout.local);
+
+  const doc = { ...createDefaultGameFlowDocument(), pages: [enabled], interactions: [] };
+  assert.deepEqual(parseGameFlowDocument(serializeGameFlowDocument(doc)).pages[0].nodes[0].widget, { useSourceSize: true });
+  const locked = page({ ...image, locked: true });
+  assert.equal(setImageUseSourceSize(locked, image.id, true, sizes), locked);
 });
 test("moving a resource-sized image preserves measured modes and resizing fixes only the edited axis", () => {
   const measured = { ...image, layout: { widthMode: "measured" as const, heightMode: "measured" as const } };

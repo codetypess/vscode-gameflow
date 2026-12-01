@@ -2,7 +2,7 @@ import { defaultStyle } from "./editor-ops";
 import type { GameFlowNode, GameFlowPage, NodeType } from "./model";
 import type { SyncProperties, SyncPropertyValue } from "./page-sync";
 import { canHaveChildren } from "./ui-components";
-import { CONSTRAINTS, DEFAULT_LABEL_OVERFLOW, type NodeLayout, type WidgetProps } from "./ui-config";
+import { CONSTRAINTS, DEFAULT_IMAGE_COLOR, DEFAULT_LABEL_OVERFLOW, isImageColor, type NodeLayout, type WidgetProps } from "./ui-config";
 import type { NodeTransform } from "./ui-transform";
 
 type RecordNode = Record<string, unknown>;
@@ -38,7 +38,7 @@ export const prefabPropertyNames: Record<string,string> = {
   "widget.password":"密码显示","widget.maxChars":"最大字数","widget.options":"选项","widget.selectedIndex":"当前选项",
   "widget.wordWrap":"自动换行","widget.overflow":"文字溢出","widget.valign":"垂直对齐","widget.leading":"行距",
   "widget.letterSpacing":"字距","widget.html":"HTML","widget.ubb":"UBB","widget.templateVars":"模板变量",
-  "widget.scrollX":"文字滚动 X","widget.scrollY":"文字滚动 Y","widget.imageFit":"图片填充"
+  "widget.scrollX":"文字滚动 X","widget.scrollY":"文字滚动 Y","widget.imageFit":"图片填充","widget.color":"图片颜色"
 };
 
 const rootPaths = ["layout.layoutUnit",...CONSTRAINTS.map(key=>"layout."+key)];
@@ -66,7 +66,7 @@ function widgetDefaults(type:NodeType,side:"prototype"|"prefab"):Partial<Record<
   if(type==="input") Object.assign(result,{placeholder:"请输入内容",password:false,maxChars:0,valign:"middle"});
   if(type==="combo") Object.assign(result,{options:["选项一","选项二","选项三"],selectedIndex:0,textLabelNodeId:null});
   if(type==="radioGroup") Object.assign(result,{optionNodeIds:[],selectedIndex:-1});
-  if(type==="image") result.imageFit="fill";
+  if(type==="image") Object.assign(result,{imageFit:"fill",color:DEFAULT_IMAGE_COLOR});
   if(type==="text") Object.assign(result,{wordWrap:side==="prototype",overflow:DEFAULT_LABEL_OVERFLOW,valign:"top",leading:0,letterSpacing:0,html:false,ubb:false,templateVars:null,scrollX:0,scrollY:0});
   return result;
 }
@@ -105,7 +105,10 @@ export function prototypeNodeProperties(node:GameFlowNode):SyncProperties {
     put(properties,"style.fontWeight",style.fontWeight>=600?700:400);
   }
   for(const key of nodeLayoutKeys(node)) put(properties,"layout."+key,(node.layout?.[key]??layoutDefault(node.type,key)) as SyncPropertyValue);
-  for(const [key,fallback] of Object.entries(widgetDefaults(node.type,"prototype")) as [keyof WidgetProps,SyncPropertyValue][]) put(properties,"widget."+key,(node.widget?.[key]??fallback) as SyncPropertyValue);
+  for(const [key,fallback] of Object.entries(widgetDefaults(node.type,"prototype")) as [keyof WidgetProps,SyncPropertyValue][]) {
+    const value = node.widget?.[key] ?? fallback;
+    put(properties,"widget."+key,key === "color" && isImageColor(value) ? value.toLowerCase() : value as SyncPropertyValue);
+  }
   if (node.type === "list") {
     const ref = node.cellPrefab;
     put(properties,"cellPrefab",ref && "source" in ref ? {source:ref.source,documentId:ref.documentId,pageId:ref.pageId} : ref ? {uuid:ref.uuid} : null);
@@ -146,6 +149,7 @@ export function recordNodeProperties(type:NodeType,source:RecordNode,resolveRef:
     let value:unknown=source[key];
     if(key==="placeholder") value=source.prompt;
     if(key==="password") value=source.type==="password";
+    if(key==="color") value=isImageColor(value) ? value.toLowerCase() : fallback;
     if(key==="options") value=source.labels;
     if(key==="skinNodeId") value=resolveRef(source.skin);
     if(key==="textLabelNodeId") value=resolveRef(source.textLabel);

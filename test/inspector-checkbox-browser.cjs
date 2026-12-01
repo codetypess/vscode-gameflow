@@ -18,7 +18,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
         node("radio001", "radio", "测试单选", 140),
         node("input001", "input", "测试输入", 200),
         node("text0001", "text", "测试文字", 260, { text: "文字内容" }),
-        node("locked01", "button", "锁定按钮", 320, { locked: true })
+        node("locked01", "button", "锁定按钮", 320, { locked: true }),
+        node("image001", "image", "测试图片", 380, { image: { builtin: "icon/star" } })
       ]
     }]
   };
@@ -28,6 +29,21 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await settle();
   };
   const checkbox = name => page.locator(".inspector").getByRole("checkbox", { name, exact: true });
+  const assertSourceSizeLabelFits = async () => {
+    const label = checkbox("使用源尺寸").locator("..").locator("span");
+    const text = await label.evaluate(span => {
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const rect = range.getBoundingClientRect();
+      return { lines: new Set(Array.from(range.getClientRects(), item => item.top)).size,
+        width: rect.width, labelWidth: span.getBoundingClientRect().width };
+    });
+    assert.equal(text.lines, 1, `使用源尺寸 wraps with a ${text.labelWidth}px label column`);
+    assert.ok(text.width <= text.labelWidth, "使用源尺寸 fits entirely inside its label column");
+    const constraints = await page.locator(".inspector").getByRole("combobox", { name: "约束单位", exact: true }).boundingBox();
+    const toggle = await checkbox("使用源尺寸").boundingBox();
+    assert.equal(toggle.x, constraints.x, "checkbox and select share the input column");
+  };
   const exerciseToggle = async name => {
     const input = checkbox(name);
     await input.scrollIntoViewIfNeeded();
@@ -56,6 +72,15 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await page.goto(process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5191");
     await page.locator(".page-caption").dblclick();
     await page.locator(".page-editing").waitFor();
+    const imageLayer = page.locator(".layer-panel").getByRole("button", { name: "测试图片", exact: true });
+    await imageLayer.hover();
+    assert.equal(await imageLayer.evaluate(element => getComputedStyle(element).cursor), "default");
+    await selectNode("测试图片");
+    assert.equal(await page.locator(".inspector").getByRole("combobox", { name: "图片填充", exact: true }).count(), 0);
+    await assertSourceSizeLabelFits();
+    await page.evaluate(() => document.body.style.setProperty("--vscode-font-size", "16px"));
+    await assertSourceSizeLabelFits();
+    await page.evaluate(() => document.body.style.removeProperty("--vscode-font-size"));
     await selectNode("测试按钮");
     for (const name of ["选中状态", "禁用状态", "裁剪内容"]) await exerciseToggle(name);
 
@@ -114,6 +139,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     }
 
     await page.setViewportSize({ width: 360, height: 700 });
+    await selectNode("测试图片");
+    await assertSourceSizeLabelFits();
     await selectNode("测试按钮");
     for (const name of ["选中状态", "禁用状态", "裁剪内容"]) await exerciseToggle(name);
     await page.screenshot({ path: path.join(output, "checkbox-narrow.png") });
@@ -127,7 +154,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await checkbox("选中状态").scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(output, "checkbox-normal.png") });
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ passed: true, checks: ["blank-space isolation", "label/checkbox/Space activation", "button/container/input/text/checkbox/radio", "undo/redo", "locked properties", "compact syntax labels", "360px narrow viewport"], output }, null, 2));
+    console.log(JSON.stringify({ passed: true, checks: ["single-line five-character labels", "blank-space isolation", "label/checkbox/Space activation", "button/container/input/text/checkbox/radio", "undo/redo", "locked properties", "compact syntax labels", "360px narrow viewport"], output }, null, 2));
   } catch (error) {
     await page.screenshot({ path: path.join(output, "failure.png") }).catch(() => {});
     console.error("Browser artifacts:", output);

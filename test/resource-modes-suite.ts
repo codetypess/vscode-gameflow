@@ -33,6 +33,34 @@ import { listCellPositions, resolveCellPage } from "../shared/list-cell";
 import { planListPrefabExport } from "../shared/list-prefab-export";
 import { loadCanvasSources } from "../shared/canvas-references";
 
+test("UIImage color persists and syncs with the Laya color property while sharing the original texture", async () => {
+  const original = makeNode("image", "image001", 0, 0);
+  const tinted = { ...original, widget: { ...original.widget, color: "#804020" } };
+  const screen = page([tinted, { ...original, id: "image002" }]);
+  const document = doc(screen);
+  const saved = parseGameFlowDocument(serializeGameFlowDocument(document));
+  assert.equal(saved.pages[0].nodes[0].widget?.color, "#804020");
+  assert.equal(saved.pages[0].nodes[1].widget?.color, undefined);
+  assert.equal(validateGameFlowDocument(doc(page([{ ...tinted, widget: { color: "transparent" } }]))).ok, false);
+
+  const { batch } = await planPrefabExport(document, screen, missing);
+  const [native, untinted] = batch.prefab._$child as Record<string, unknown>[];
+  assert.equal(native.color, "#804020");
+  assert.equal(untinted.color, undefined);
+  assert.equal(native.skin, untinted.skin);
+  assert.equal(batch.images.length, 1);
+  assert.equal(batch.images[0].base64, builtinImage(original.image!.builtin!)!.dataUri.split(",")[1]);
+
+  const synced = { ...screen, prefabSync: initialPrefabBase(document, screen, batch.name) };
+  const edited = { ...batch.prefab, _$child: [{ ...native, color: "#ABCDEF" }, untinted] };
+  const review = inspectPrefab(document, synced, batch.name, edited);
+  const change = review.comparison.changes.find(item => item.property === "widget.color")!;
+  assert.equal(change.suggested, "psd");
+  const pulled = mergePrefab(review, { [change.key]: "psd" }, batch);
+  assert.equal(pulled.page.nodes[0].widget?.color, "#abcdef");
+  assert.deepEqual(inspectPrefab(document, pulled.page, batch.name, edited).comparison.changes, []);
+});
+
 test("disabled export skips a whole subtree, resources and template resolution", async () => {
   const group = { ...makeNode("container", "group", 0, 0), exportEnabled: false };
   const picture = { ...makeNode("image", "picture", 0, 0), parentId: group.id, image: { art: { path: "unclassified/omitted.png" } } };

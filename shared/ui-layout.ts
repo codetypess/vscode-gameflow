@@ -38,7 +38,8 @@ export function resolvePageLayout(page: GameFlowPage, resourceSizes?: ResourceSi
   const pad = (n: GameFlowNode, axis: Axis) => [n.layout?.[AXES[axis].padStart] ?? 0, n.layout?.[AXES[axis].padEnd] ?? 0];
   const source = (n: GameFlowNode, axis: Axis): SizeSource => {
     const a = AXES[axis], l = n.layout;
-    return l?.[a.leading] != null && l?.[a.trailing] != null ? "stretch" : l?.[a.mode] === "measured" ? "measured" : "explicit";
+    if (l?.[a.leading] != null && l?.[a.trailing] != null) return "stretch";
+    return l?.[a.mode] === "measured" || (n.type === "image" && n.widget?.useSourceSize) ? "measured" : "explicit";
   };
   const content = (parent: GameFlowNode | undefined, axis: Axis): { start: number; size: number } => {
     if (!parent) return { start: 0, size: page.frame[AXES[axis].size] };

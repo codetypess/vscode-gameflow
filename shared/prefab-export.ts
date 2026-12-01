@@ -183,7 +183,11 @@ export async function planPrefabExport(document: GameFlowDocument, page: GameFlo
     if (node.variableName) record._$var=true;
     if (node.hidden) record.visible=false;
     if (style.opacity!==undefined) record.alpha=style.opacity;
-    if (node.type === "image") {record.skin=skin(node,"image"); record.imageFit=widget.imageFit ?? "fill";}
+    if (node.type === "image") {
+      record.skin = skin(node,"image");
+      record.imageFit = widget.imageFit ?? "fill";
+      if (widget.color !== undefined) record.color = widget.color;
+    }
     if (node.type === "button") for(const field of ["normalSkin","selectedSkin","disabledSkin"] as const) record[field]=skin(node,field);
     if (node.type === "text" || node.type === "input") {
       record.text=node.text ?? "";

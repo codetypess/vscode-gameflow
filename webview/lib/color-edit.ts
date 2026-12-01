@@ -19,7 +19,7 @@ export class ColorEditSession {
 export interface ColorPreview {
   pageId: string;
   nodeId?: string;
-  property: "fill" | "borderColor" | "color" | "background";
+  property: "fill" | "borderColor" | "color" | "background" | "imageColor";
   value: string;
 }
 
@@ -29,5 +29,8 @@ export function applyColorPreview(page: GameFlowPage, preview: ColorPreview | nu
   if (preview.property === "background") return { ...page, background: preview.value };
   const node = page.nodes.find(node => node.id === preview.nodeId);
   if (!node || inheritedFlag(page, node, "locked")) return page;
-  return { ...page, nodes: page.nodes.map(item => item.id === node.id ? { ...item, style: { ...item.style, [preview.property]: preview.value } } : item) };
+  const updated = preview.property === "imageColor"
+    ? { ...node, widget: { ...node.widget, color: preview.value } }
+    : { ...node, style: { ...node.style, [preview.property]: preview.value } };
+  return { ...page, nodes: page.nodes.map(item => item.id === node.id ? updated : item) };
 }

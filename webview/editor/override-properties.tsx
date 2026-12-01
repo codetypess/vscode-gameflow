@@ -9,6 +9,8 @@ export interface OverrideActions {
 }
 const labels: Record<string, string> = {
   "渲染项":"cellPrefab", "滚动方向":"layout.scrollType",
+  "使用源尺寸":"widget.useSourceSize",
+  "颜色":"widget.color",
   "切图资源":"sliceResource", "图片资源":"image", "普通图片":"normalSkin", "选中图片":"selectedSkin", "禁用图片":"disabledSkin", "进度模式":"widget.mode", "文本节点":"widget.textLabelNodeId", "填充图片":"widget.skinNodeId",
   "行距":"widget.leading", "字距":"widget.letterSpacing", "HTML":"widget.html", "UBB":"widget.ubb", "模板":"widget.templateVars", "模板变量":"widget.templateVars", "文字语法":"widget.html widget.ubb widget.templateVars", "文字滚动":"widget.scrollX widget.scrollY", "文字滚动 X":"widget.scrollX", "文字滚动 Y":"widget.scrollY",
   "名称":"name", "变量":"variableName", "文字内容":"text", "字号":"style.fontSize", "文字颜色":"style.color", "填充":"style.fill", "描边":"style.borderColor", "描边宽度":"style.borderWidth", "圆角":"style.radius", "不透明度":"style.opacity",
@@ -40,6 +42,10 @@ export function canvasOverrideDependencies(fields:string[],overrides:string[]) {
   const result=new Set(fields.filter(field=>overrides.includes(field)));
   const axes=[["frame.x","frame.width","layout.left","layout.right","layout.centerX","layout.widthMode","layout.positionOffsetX","transform.anchorX"],["frame.y","frame.height","layout.top","layout.bottom","layout.centerY","layout.heightMode","layout.positionOffsetY","transform.anchorY"]];
   for(const axis of axes)if(fields.some(field=>axis.includes(field))||fields.includes("layout.layoutUnit"))for(const field of axis)if(overrides.includes(field))result.add(field);
+  const imageSizeFields = ["widget.useSourceSize", "frame.width", "frame.height", "layout.widthMode", "layout.heightMode"];
+  if (overrides.includes("widget.useSourceSize") && fields.some(field => imageSizeFields.includes(field))) {
+    for (const field of imageSizeFields) if (overrides.includes(field)) result.add(field);
+  }
   if(fields.some(field=>["widget.min","widget.max","widget.value"].includes(field)))for(const field of ["widget.min","widget.max","widget.value"])if(overrides.includes(field))result.add(field);
   return [...result];
 }
