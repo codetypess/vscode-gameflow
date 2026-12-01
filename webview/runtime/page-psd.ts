@@ -20,7 +20,7 @@ export interface PagePsdActions {
   assets: Record<string, PsdAsset>;
   busy: ReadonlySet<string>;
   bindingChoice: { name: string; bytes: Uint8Array; finish: (path?: string) => void } | null;
-  run(pageId: string, action: "choose" | "generate", wholeFile?: true): Promise<void>;
+  run(pageId: string, action: "choose" | "generate"): Promise<void>;
   retry(pageId: string): void;
 }
 const browserAssets = new Map<string, PsdAsset>();
@@ -100,7 +100,7 @@ export async function requestPsd(request: Omit<PagePsdRequest, "type" | "request
       if (!file) return;
       if (file.size > 32 * 1024 * 1024) throw new Error("当前支持不超过 32 MB 的 PSD。");
       const contents = new Uint8Array(await file.arrayBuffer());
-      const path = !request.wholeFile && chooseBinding && hasEmbeddedPsd(contents) ? await chooseBinding(file.name, contents) : "";
+      const path = chooseBinding && hasEmbeddedPsd(contents) ? await chooseBinding(file.name, contents) : "";
       if (path === undefined) return;
       source = file.name;
       asset = await read(source, contents);
@@ -244,7 +244,7 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
     };
     window.addEventListener("message", changed); return () => window.removeEventListener("message", changed);
   }, []);
-  const run = async (pageId: string, action: "choose" | "generate", wholeFile?: true) => {
+  const run = async (pageId: string, action: "choose" | "generate") => {
     const current = latest.current.read(), page = current?.pages.find(page => page.id === pageId);
     if (!current || !page || actions.current.size) return;
     const token = {}, expected = pagePsdKey(page.artPsd); actions.current.set(pageId, token);
@@ -260,7 +260,7 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
       if (action === "generate" && JSON.stringify(latest.current.read()) !== JSON.stringify(current))
         throw new Error("画布已变化，请重新生成 PSD。");
       const name = pagePsdFileName(page.name);
-      const result = await requestPsd({ pageId, action, scope, expected: page.artPsd, name, wholeFile,
+      const result = await requestPsd({ pageId, action, scope, expected: page.artPsd, name,
         ...(generated && { componentOutputs: generated.outputs, componentChecks: generated.checks }) }, bytes, chooseBinding);
       if (!result || !alive.current || actions.current.get(pageId) !== token) return;
       const now = latest.current.read(), target = now?.pages.find(page => page.id === pageId);

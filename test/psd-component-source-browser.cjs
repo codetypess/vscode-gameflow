@@ -109,8 +109,15 @@ async function main() {
     const bind = async (index, name, bytes) => {
       await captions.nth(index).click();
       const chooser = page.waitForEvent("filechooser");
-      await menu(index === 0 ? "绑定整个 PSD" : "重新绑定 PSD");
+      await menu("重新绑定 PSD");
       await (await chooser).setFiles({ name, mimeType, buffer: bytes });
+      if (index === 0) {
+        const picker = page.getByRole("dialog", { name: "选择 PSD 绑定目标" });
+        await picker.getByRole("treeitem", { name: "整个 PSD", exact: true }).click();
+        await picker.getByRole("button", { name: "绑定", exact: true }).click();
+        await page.waitForFunction(({ key, name }) => JSON.parse(localStorage.getItem(key)).pages[0].artPsd?.source === name,
+          { key: storageKey, name });
+      }
     };
     const open = async () => { await captions.first().click(); await menu("PSD 同步"); };
     const apply = async () => {

@@ -155,8 +155,12 @@ async function main() {
       await page.getByRole("menuitem", { name, exact: true }).click();
     }
     const chooser = page.waitForEvent("filechooser");
-    await menu("绑定整个 PSD");
+    await menu("重新绑定 PSD");
     await (await chooser).setFiles({ name: "legacy.psd", mimeType: "image/vnd.adobe.photoshop", buffer: Buffer.from(result.old,"base64") });
+    const picker = page.getByRole("dialog", { name: "选择 PSD 绑定目标" });
+    await picker.getByRole("treeitem", { name: "整个 PSD", exact: true }).click();
+    await picker.getByRole("button", { name: "绑定", exact: true }).click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[0].artPsd?.source === "legacy.psd");
     await menu("PSD 同步");
     const dialog = page.getByRole("dialog", { name: "PSD 同步" });
     await dialog.getByRole("button", { name: "预演应用", exact: true }).click();

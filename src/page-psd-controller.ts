@@ -429,7 +429,7 @@ export class PagePsdController {
       else uri = await vscode.window.showSaveDialog({ defaultUri: vscode.Uri.joinPath(doc.uri, "..", request.name!), filters: { Photoshop: ["psd"] }, saveLabel: "生成并绑定 PSD" });
       if (!uri) return { ...result, cancelled: true };
       source ??= boundFile ? page.artPsd!.source : relativeSource(doc.uri, uri);
-      if (selectionHash || layerPath || request.action === "choose" && !request.wholeFile) {
+      if (selectionHash || layerPath || request.action === "choose") {
         const container = await vscode.workspace.fs.readFile(uri);
         currentPage();
         if (selectionHash && bytesHash(container) !== selectionHash) throw new Error("PSD 文件已变化，请重新选择绑定。");

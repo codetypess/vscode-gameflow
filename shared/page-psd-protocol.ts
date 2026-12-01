@@ -25,8 +25,7 @@ export function validPagePsdSelection(request: Record<string, unknown>) {
     return id(request.selectionId) && (request.layerPath === undefined
       ? request.wholeFile === undefined || request.wholeFile === true
       : request.wholeFile === undefined && typeof request.layerPath === "string" && isPsdLayerPath(request.layerPath));
-  return request.selectionId === undefined && request.layerPath === undefined &&
-    (request.wholeFile === undefined || request.action === "choose" && request.wholeFile === true);
+  return request.selectionId === undefined && request.layerPath === undefined && request.wholeFile === undefined;
 }
 export function validComponentPsdFields(request: Record<string, unknown>) {
   const { action, component, componentChecks, componentOutputs } = request;
