@@ -36,6 +36,8 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 - [更新检查遇到全零 JSON](self-update-json-errors.md) — 验签后自动重建损坏的本地状态，保留可恢复的修订号和待生效版本。
 
+- [release-0.1.20-validation.md](release-0.1.20-validation.md) — Done：实例覆盖测试使用纯内存数据，修正图标清单和 VSCE 无依赖枚举；444 项共享、34 项分发及 CLI 产物测试通过。已发布 0.1.20，签名与公开下载校验通过。
+
 - [总览与画板编辑的独立历史](scoped-prototype-history.md) — 总览和各画板分别处理撤销与重做。
 
 - [原型块引用、缓存同步与多源 PSD 合并](prototype-block-sync.md) — Draft：引入页内容器级块引用（本地实体缓存节点 + `blockSync` 三方同步），对删除/改型/换父等结构变更提供强风险感知与审阅，并基于块来源整组合并多份美术 PSD 生成工程页唯一 PSD。

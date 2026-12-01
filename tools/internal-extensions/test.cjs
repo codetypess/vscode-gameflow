@@ -326,12 +326,13 @@ test("updater automatically discovers installed catalog extensions on startup an
 module.exports = { fixture };
 test("GameFlow package excludes debug traces, credentials and unrelated dist artifacts", async () => {
   const root = path.resolve(__dirname, "../..");
-  const files = await require("@vscode/vsce").listFiles({ cwd: root, dependencies: false });
-  const allowed = /^(package\.json|README\.md|LICENSE|schemas\/[^/]+\.json|dist\/(?:extension|gameflow)\.js|dist\/webview\/.*|\.agents\/skills\/gameflow-artifacts\/SKILL\.md)$/;
+  const vsce = require("@vscode/vsce");
+  const files = await vsce.listFiles({ cwd: root, packageManager: vsce.PackageManager.None });
+  const allowed = /^(package\.json|README\.md|LICENSE|assets\/extension-icon\.png|schemas\/[^/]+\.json|dist\/(?:extension|gameflow)\.js|dist\/webview\/.*|\.agents\/skills\/gameflow-artifacts\/SKILL\.md)$/;
   assert.ok(files.length >= 6);
   for (const file of files) assert.match(file.replaceAll("\\", "/"), allowed, `Unintended package entry: ${file}`);
   assert.ok(files.some((file) => file.replaceAll("\\", "/") === "dist/extension.js"));
-  for (const required of ["dist/gameflow.js", "dist/webview/artifacts.html", ".agents/skills/gameflow-artifacts/SKILL.md"]) {
+  for (const required of ["assets/extension-icon.png", "dist/gameflow.js", "dist/webview/artifacts.html", ".agents/skills/gameflow-artifacts/SKILL.md"]) {
     assert.ok(files.some(file => file.replaceAll("\\", "/") === required), required);
   }
 });
@@ -352,7 +353,8 @@ test("GameFlow package excludes leftover PhotoCraft binaries and ZIP caches", as
     fs.mkdirSync(path.dirname(output), { recursive: true });
     fs.writeFileSync(output, "fixture");
   }
-  const files = await require("@vscode/vsce").listFiles({ cwd: directory, manifest: {}, dependencies: false });
+  const vsce = require("@vscode/vsce");
+  const files = await vsce.listFiles({ cwd: directory, manifest: {}, packageManager: vsce.PackageManager.None });
   assert.deepEqual(files.map(file => file.replaceAll("\\", "/")), [runtime]);
 });
 test("Windows install roots compare drive/path casing while rejecting other directories", () => {

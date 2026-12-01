@@ -315,10 +315,37 @@ test("canvas prefab instances export as UUID references instead of expanded sour
   assert.deepEqual(repeated.comparison.changes,[]);
 });
 
-test("leaderboard prefab export preserves instance text and visibility in Laya override records",async()=>{
-  const document=parseGameFlowDocument(readFileSync("sample/排行榜-线框版.gameflow.json","utf8"));
-  document.exportDirectory="ui";
-  const screen=document.pages.find(page=>page.name==="探索度 · 本服")!;
+function prefabOverrideFixture() {
+  const playerLabel=makeNode("text","rankname",20,0);
+  playerLabel.variableName="playerLabel";
+  playerLabel.text="浮光";
+  const avatar=makeNode("image","rankavtr",0,0);
+  avatar.variableName="avatarImage";
+  avatar.image={builtin:"image/default"};
+  const highlight=makeNode("image","rankback",0,0);
+  highlight.hidden=true;
+  highlight.image={builtin:"image/default"};
+  const template:GameFlowPage={...page([highlight,avatar,playerLabel]),id:"rankrow1",name:"排行条目",exportName:"UIRankRow",rootType:"UIBox"};
+  const owner=makeNode("container","myrank01",0,120);
+  owner.name="本人排行 · 固定";
+  const list=makeNode("list","ranklist",0,0);
+  const screen:GameFlowPage={...page([list,owner]),id:"screen01",name:"排行榜",exportName:"UIRankMain"};
+  const document=doc(screen);
+  const ref={source:"",documentId:document.documentId,pageId:template.id};
+  const target=(nodeId:string)=>({path:[{kind:"node" as const,documentId:document.documentId,pageId:template.id,nodeId}]});
+  owner.prefab=ref;
+  owner.instanceEdits={overrides:[{target:target(playerLabel.id),set:{text:"我"},unset:[]},{target:target(highlight.id),set:{hidden:false},unset:[]}],additions:[]};
+  const cellRow=makeNode("container","cellrow1",0,0);
+  cellRow.prefab=ref;
+  cellRow.instanceEdits={overrides:[{target:target(playerLabel.id),set:{text:""},unset:[]}],additions:[]};
+  const cell:GameFlowPage={...page([cellRow]),id:"listcell",name:"滚动列表项",exportName:"UIRankListCell",rootType:"UIBox"};
+  list.cellPrefab={source:"",documentId:document.documentId,pageId:cell.id};
+  document.pages.push(template,cell);
+  return {document,screen,template,avatar,owner};
+}
+
+test("prefab export preserves instance text and visibility in Laya override records",async()=>{
+  const {document,screen}=prefabOverrideFixture();
   const resources=memoryDirectory(), files=memoryDirectory(), target={directory:"ui",name:prefabFileName(screen)};
   const planned=await planListPrefabExport(document,screen,{},()=>missing,t=>readPrefabSnapshot(files.io,t,hash),target);
   await exportPrefabToDirectories(resources.io,files.io,planned.plan.batch,codec);
@@ -361,11 +388,7 @@ test("leaderboard prefab export preserves instance text and visibility in Laya o
 });
 
 test("instance image overrides follow the existing template's native node ID and importer UUID",async()=>{
-  const document=parseGameFlowDocument(readFileSync("sample/排行榜-线框版.gameflow.json","utf8"));
-  document.exportDirectory="ui";
-  const template=document.pages.find(page=>page.exportName==="UIRankRow")!;
-  const screen=document.pages[0], avatar=template.nodes.find(node=>node.variableName==="avatarImage")!;
-  const owner=screen.nodes.find(node=>node.name==="本人排行 · 固定")!;
+  const {document,screen,template,avatar,owner}=prefabOverrideFixture();
   owner.instanceEdits!.overrides.push({target:{path:[{kind:"node",documentId:document.documentId,pageId:template.id,nodeId:avatar.id}]},
     set:{image:{builtin:"icon/star"}},unset:[]});
   const resources=memoryDirectory(), files=memoryDirectory();

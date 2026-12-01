@@ -2,7 +2,7 @@
   "name": "vscode-gameflow",
   "displayName": "原型工作台",
   "description": "在 VS Code 中分析策划需求并组织游戏 UI 页面画布。",
-  "version": "0.1.19",
+  "version": "0.1.21",
   "publisher": "codetypess",
   "license": "MIT",
   "icon": "assets/extension-icon.png",
@@ -137,15 +137,25 @@
         }
       ],
       "gameflow.prototypeWorkbench": [
-        { "command": "gameflow.createProject" },
-        { "command": "gameflow.openProject", "when": "resourceExtname == .gameflow-workspace" },
+        {
+          "command": "gameflow.createProject"
+        },
+        {
+          "command": "gameflow.openProject",
+          "when": "resourceExtname == .gameflow-workspace"
+        },
         {
           "command": "gameflow.createPrototypeCanvas"
         }
       ]
     },
     "languages": [
-      { "id": "json", "extensions": [".gameflow-workspace"] }
+      {
+        "id": "json",
+        "extensions": [
+          ".gameflow-workspace"
+        ]
+      }
     ],
     "customEditors": [
       {
