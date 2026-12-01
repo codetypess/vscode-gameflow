@@ -5,7 +5,7 @@ import { resolvePageLayout, type ResourceSizes } from "./ui-layout";
 import { remapControlReferences } from "./ui-parts";
 import { COMPONENTS } from "./ui-components";
 
-export interface CanvasSource { source: string; document?: GameFlowDocument; error?: string; readOnly?: boolean }
+export interface CanvasSource { source: string; document?: GameFlowDocument; error?: string; readOnly?: boolean; currentFile?: boolean }
 export type CanvasSources = Record<string, CanvasSource>;
 export const MAX_CANVAS_SOURCES = 64;
 
@@ -23,7 +23,7 @@ export function resolveCanvasSource(containing: string, relative: string): strin
 }
 
 /** Loads a bounded dependency closure. Failed files remain explicit registry entries. */
-export async function loadCanvasSources(document: GameFlowDocument, read: (source: string) => Promise<GameFlowDocument>, extra: string[] = []): Promise<CanvasSources> {
+export async function loadCanvasSources(document: GameFlowDocument, read: (source: string) => Promise<GameFlowDocument>, extra: string[] = [], isCurrentFile?: (source: string) => boolean): Promise<CanvasSources> {
   const sources: CanvasSources = {};
   const queue: { source: string; document?: GameFlowDocument }[] = [{ source: "", document }, ...extra.map(source => ({ source }))];
   const seen = new Set<string>();
@@ -31,6 +31,10 @@ export async function loadCanvasSources(document: GameFlowDocument, read: (sourc
     const item = queue.shift()!;
     if (seen.has(item.source)) continue;
     seen.add(item.source);
+    if (item.source && isCurrentFile?.(item.source)) {
+      sources[item.source] = { source: item.source, document, currentFile: true };
+      continue;
+    }
     let current = item.document;
     if (!current) {
       try { current = await read(item.source); sources[item.source] = { source: item.source, document: current }; }
@@ -112,7 +116,8 @@ export function makeCanvasInstance(document: GameFlowDocument, page: GameFlowPag
 }
 
 export function findCanvasTarget(document: GameFlowDocument, sources: CanvasSources, reference: CanvasReference, containing = "") {
-  const key = resolveCanvasSource(containing, reference.source);
+  const resolved = resolveCanvasSource(containing, reference.source);
+  const key = sources[resolved]?.currentFile ? "" : resolved;
   const entry = key ? sources[key] : { source: "", document };
   if (!entry?.document) return { key, error: entry?.error ?? `源画布不可用：${key || "当前文件"}` };
   if (entry.document.documentId !== reference.documentId) return { key, error: "源文件身份已变化，请重新选择画布引用。" };

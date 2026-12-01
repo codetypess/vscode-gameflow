@@ -471,7 +471,10 @@ export function planCanvasApply(document: GameFlowDocument, sources: CanvasSourc
   if (request.selections && (request.target !== undefined || request.fields !== undefined)) throw new Error("属性选择不能混用两种范围。");
   const patches = request.selections ? selectedCanvasOverrides(owner.instanceEdits?.overrides ?? [], request.selections) : owner.instanceEdits?.overrides.filter(patch => !request.target || sameTarget(patch.target, request.target)).map(patch => ({ ...patch, set: Object.fromEntries(Object.entries(patch.set).filter(([field]) => !request.fields || request.fields.includes(field))), unset: patch.unset.filter(field => !request.fields || request.fields.includes(field)) })).filter(patch => Object.keys(patch.set).length || patch.unset.length) ?? [];
   if (!patches.length) throw new Error("没有可应用的属性覆盖。");
-  const sourceSources: CanvasSources = target.key ? Object.fromEntries(Object.entries(sources).map(([key,entry])=>[relativeCanvasSource(target.key,key),{...entry,source:relativeCanvasSource(target.key,key)}])) : sources;
+  const sourceSources: CanvasSources = target.key ? Object.fromEntries(Object.entries(sources).map(([key, entry]) => {
+    const source = relativeCanvasSource(target.key, key);
+    return [source, { ...entry, source, document: entry.currentFile ? document : entry.document, currentFile: key === target.key }];
+  })) : sources;
   const sourceComposition = composeCanvasPage(sourceDocument, target.page, sourceSources);
   const locate = (address: CanvasTarget): string => {
     if (!address.path.length) {

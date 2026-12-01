@@ -73,3 +73,16 @@ Relative paths break when files move and are reported visibly. Expansion is boun
 - `npm run build`: type checks and production extension/Webview builds passed. Existing Vite bundle-size advisory remains.
 - Browser at the authorized `http://127.0.0.1:5176/`: UIBox “存到画布” preserved original content/position, single undo/redo restored the subtree/instance, source navigation and text edits updated the original instance, insertion produced a second linked instance, and direct selection on projected text selected the owning instance. External File selection listed the shared module board, insertion displayed its content/source path without diagnostics, and save/reload restored both local and cross-file instances. Browser warning/error log was empty.
 - Evidence: `canvas-cross-file-reference.jpg` in the task visualization directory. The browser source import is a snapshot; filesystem watching is exercised by host-controller tests.
+
+## 12. 跨文件回指校验
+
+Status: Done
+Date: 2026-12-01
+
+当 B 已引用 A，A 再引用 B 会形成闭环。原事务沿 B 回到 A 时读取了依赖表里的旧快照，因此允许写入，刷新来源后才诊断循环。
+
+VS Code 按源文件 URI 识别当前文件的回指，Windows 文件路径遵循大小写等价规则。浏览器预览按已导入快照的文档身份识别回指。来源解析对回指使用事务传入的当前文档，使编辑前后使用各自版本检查。跨文件应用覆盖时，以实际被编辑的文件为来源解析基准。
+
+验收覆盖跨文件闭环写入被拒绝、有回指但无闭环的合法编辑，以及同身份的不同 VS Code 文件路径仍可独立引用。
+
+VS Code 宿主适配器和图层菜单浏览器测试覆盖了上述事务。工作区 458 项共享测试及生产构建通过。

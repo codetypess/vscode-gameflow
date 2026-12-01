@@ -6,6 +6,8 @@ import { PrototypeEditorNavigation } from "../src/prototype-editor-navigation";
 import type { WorkbenchDocument } from "../src/workbench-document";
 import type { PrototypeReveal } from "../shared/prototype-navigation";
 import { canvasFingerprint, composeCanvasPage, editCanvasPage } from "../shared/canvas-instances";
+import { makeCanvasInstance } from "../shared/canvas-references";
+import { insertNode } from "../shared/editor-ops";
 import { parseGameFlowDocument } from "../shared/model";
 import type { HostToWebviewMessage } from "../shared/protocol";
 import { referenceHost, TestTextDocument, Uri, workspace } from "./vscode-reference-host";
@@ -122,6 +124,36 @@ test("host file selection returns relative module paths, migrates legacy identit
     await f.controller.open(result.pickedSource!);
     assert.equal(referenceHost.commands[0].command, "vscode.openWith");
     assert.equal(referenceHost.commands[0].uri.path, "/workspace/common/ui.gameflow.json");
+  } finally { f.controller.dispose(); }
+});
+
+test("host rejects a new cross-file cycle against the candidate document", async () => {
+  const f = fixture();
+  try {
+    const current = parseGameFlowDocument(f.document.text);
+    const first = current.pages[0];
+    first.nodes = [];
+    const second = { ...first, id: "second01", nodes: [] };
+    current.pages.push(second);
+    f.document.text = JSON.stringify(current);
+    const sourceKey = "shared-components.gameflow.json";
+    const external = parseGameFlowDocument(f.source);
+    const definition = external.pages[0];
+    definition.nodes.push({ ...makeCanvasInstance(current, first, "demo.gameflow.json", "backref1"), parentId: definition.componentRootId });
+    referenceHost.files.set("/workspace/modules/" + sourceKey, JSON.stringify(external));
+    referenceHost.files.set("/workspace/modules/copy.gameflow.json", JSON.stringify(current));
+    referenceHost.picked = new Uri("/workspace/modules/copy.gameflow.json");
+    await f.controller.choose();
+    referenceHost.picked = new Uri("/workspace/modules/" + sourceKey);
+    await f.controller.choose();
+    const sources = f.messages.at(-1)!.sources;
+    const insert = (targetPageId: string) => editCanvasPage(current, targetPageId, sources, page =>
+      insertNode(page, makeCanvasInstance(external, definition, sourceKey, "outgoing")));
+    assert.throws(() => insert(first.id), /循环画布引用/);
+    assert.equal(first.nodes.length, 0);
+    assert.equal(insert(second.id).pages.at(-1)?.nodes[0].prefab?.source, sourceKey);
+    const copy = editCanvasPage(current, first.id, sources, page => insertNode(page, makeCanvasInstance(current, first, "copy.gameflow.json", "copyref1")));
+    assert.equal(copy.pages[0].nodes[0].prefab?.source, "copy.gameflow.json");
   } finally { f.controller.dispose(); }
 });
 

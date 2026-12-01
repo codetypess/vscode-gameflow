@@ -47,10 +47,11 @@ function createBrowserPreviewApi(): VsCodeApi {
   });
   const refreshSources = async (pickedSource?: string) => {
     const epoch = ++sourceEpoch;
-    const next = await loadCanvasSources(document, async source => {
+    const current = document;
+    const next = await loadCanvasSources(current, async source => {
       if (!Object.hasOwn(imported, source)) throw new Error(`请重新导入 ${source}（浏览器使用文件快照）`);
       return imported[source];
-    }, Object.keys(imported));
+    }, Object.keys(imported), source => imported[source]?.documentId === current.documentId);
     if (epoch !== sourceEpoch) return;
     sources = next; send({ type: "canvasSources", sources, ...(pickedSource !== undefined ? { pickedSource } : {}) });
   };

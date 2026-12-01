@@ -1,14 +1,16 @@
 const assert = require("node:assert/strict");
+const { createServer: createHttpServer } = require("node:http");
 const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
 
 (async () => {
   const { createServer } = await import("vite");
-  const server = await createServer({
-    server: { host: "127.0.0.1", port: 0 },
-    optimizeDeps: { noDiscovery: true, include: [] },
+  const vite = await createServer({
+    server: { middlewareMode: true, hmr: false },
+    optimizeDeps: { entries: ["index.html"], include: ["react-dom/client"] },
     logLevel: "error"
   });
-  await server.listen();
+  const server = createHttpServer(vite.middlewares);
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   let browser;
   try {
     browser = await chromium.launch({ channel: process.env.GAMEFLOW_BROWSER_CHANNEL || "msedge" });
@@ -30,7 +32,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       ]
     };
     await tab.addInitScript(({ key, fixture }) => localStorage.setItem(key, JSON.stringify(fixture)), { key, fixture });
-    await tab.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+    await tab.goto(`http://127.0.0.1:${server.address().port}`);
     const enter = id => tab.locator(`[data-page-id="${id}"] .page-caption`).dblclick();
     const layers = tab.getByRole("complementary", { name: "控件层级树" });
     const layer = id => layers.locator(`[data-layer-id="${id}"] .layer-name`);
@@ -60,6 +62,20 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.equal(instance.parentId, undefined);
     await tab.getByRole("button", { name: /^撤销/ }).click();
     await layers.locator(".empty-layers").waitFor();
+    assert.deepEqual(await nodes("empty001"), []);
+
+    await layers.locator(".empty-layers").click({ button: "right" });
+    await item.click();
+    const cycleUpload = tab.waitForEvent("filechooser");
+    await reference("引用其他画布…").click();
+    const back = node("backref1", "返回空画板", "container", {
+      prefab: { source: "current.gameflow.json", documentId: fixture.documentId, pageId: "empty001" }
+    });
+    const cyclic = { ...fixture, documentId: "cyclic", pages: [board("cyclic01", "回指组件", 0, [back])] };
+    const file = (name, contents) => ({ name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(contents)) });
+    await (await cycleUpload).setFiles([file("cyclic.gameflow.json", cyclic), file("current.gameflow.json", fixture)]);
+    await reference(/回指组件/).click();
+    await tab.getByRole("status").getByText("检测到循环画布引用。", { exact: true }).waitFor();
     assert.deepEqual(await nodes("empty001"), []);
 
     const overview = () => tab.getByRole("button", { name: "总览", exact: true }).click();
@@ -96,6 +112,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.ok((await nodes("target01")).some(entry => entry.parentId === "group001" && entry.prefab?.pageId === "source01"));
 
     await overview();
+    await tab.getByRole("button", { name: "关闭属性面板", exact: true }).click();
     await enter("locked02");
     await layers.getByRole("button", { name: /锁定组件画板/ }).click({ button: "right" });
     await item.waitFor();
@@ -104,6 +121,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     console.log("PASS layer reference menu placement, focus, local and external insertion, target rules, undo and toolbar");
   } finally {
     await browser?.close();
-    await server.close();
+    await new Promise(resolve => server.close(resolve));
+    await vite.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });

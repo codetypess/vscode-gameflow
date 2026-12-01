@@ -31,6 +31,14 @@ export class CanvasReferenceController implements vscode.Disposable {
     this.subscription = access ? vscode.Disposable.from(textSubscription, access.onDidChange(uri => { if (Object.keys(this.sources).some(source => this.uri(source).toString() === uri.toString())) this.schedule(); })) : textSubscription;
   }
   private uri(source: string) { return vscode.Uri.joinPath(this.document.uri, "..", source); }
+  private isCurrentFile = (source: string) => {
+    const owner = this.document.uri;
+    const uri = this.uri(source);
+    if (owner.scheme === "file" && /^\/[a-z]:\//i.test(owner.path) && /^\/[a-z]:\//i.test(uri.path)) {
+      return path.win32.relative(owner.path.slice(1), uri.path.slice(1)) === "";
+    }
+    return uri.toString() === owner.toString();
+  };
   private post(message: HostToWebviewMessage) { if (!this.disposed) void this.webview.postMessage(message); }
   private schedule = () => {
     if (this.timer) clearTimeout(this.timer);
@@ -47,7 +55,7 @@ export class CanvasReferenceController implements vscode.Disposable {
         const opened = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri.toString());
         const text = opened?.isDirty ? opened.getText() : Buffer.from(await vscode.workspace.fs.readFile(uri)).toString("utf8");
         return parseGameFlowDocument(text);
-      }, [...this.extra]);
+      }, [...this.extra], this.isCurrentFile);
       await Promise.all(Object.entries(sources).map(async ([source,entry])=>{try {const stat=await vscode.workspace.fs.stat(this.uri(source));entry.readOnly=!!(stat.permissions && stat.permissions & vscode.FilePermission.Readonly) || vscode.workspace.fs.isWritableFileSystem(this.document.uri.scheme) === false;} catch { /* Unavailable sources already carry their read diagnostic. */ }}));
       if (this.disposed || epoch !== this.epoch) return;
       this.sources = sources;
@@ -116,8 +124,8 @@ export class CanvasReferenceController implements vscode.Disposable {
       const document = this.access ? await this.access.open(this.uri(source)) : await vscode.workspace.openTextDocument(this.uri(source));
       opened.set(source, { document, version: document.version });
       return parseGameFlowDocument(document.getText());
-    });
-    for (const [source, entry] of Object.entries(sources)) if (entry.document && expectedSources[source] !== canvasFingerprint(entry.document)) throw new Error("源组件已变化，请查看最新源值后重新应用。");
+    }, [], this.isCurrentFile);
+    for (const [source, entry] of Object.entries(sources)) if (entry.document && !entry.currentFile && expectedSources[source] !== canvasFingerprint(entry.document)) throw new Error("源组件已变化，请查看最新源值后重新应用。");
     const plan = planCanvasApply(current, sources, request);
     for (const uri of [this.document.uri,...plan.source?[this.uri(plan.source)]:[]]) {
       const stat=await vscode.workspace.fs.stat(uri);
