@@ -25,8 +25,8 @@ export function parsePsdBinary(bytes: Uint8Array): ParsedPsd {
   const maskLengthAt = p, maskLength = u32(); need(maskLength); const maskEnd = p + maskLength;
   const infoLength = u32(); need(infoLength, maskEnd); const infoStart = p, infoEnd = p + infoLength;
   if (!infoLength) throw new Error("PSD 没有可编辑图层信息。");
-  const rawCount = u16(), count = Math.abs(rawCount > 32767 ? rawCount - 65536 : rawCount);
-  if (count > 256) throw new Error("当前支持不超过 128 个图层及其分组标记。");
+  need(2, infoEnd);
+  const count = Math.abs(v.getInt16(p)); p += 2;
   const records: PsdRecord[] = []; let pixels = width * height;
   for (let key = 0; key < count; key++) {
     need(18, infoEnd); const start = p, top = i32(), left = i32(), bottom = i32(), right = i32();
@@ -61,18 +61,21 @@ export function parsePsdBinary(bytes: Uint8Array): ParsedPsd {
     records.push({ key, start, extraLengthAt, extraStart, tagsStart, tagsEnd: p, end, blocks, nativeId, name, divider, left, top, width: w, height: h, hidden, metadata, parentKey: null }); p = end;
   }
   const recordsEnd = p, layers: PsdRecord[] = [], stack: number[] = [];
-  for (const r of [...records].reverse()) {
+  for (let i = records.length - 1; i >= 0; i--) {
+    const r = records[i];
     if (r.divider === 3) { stack.pop(); continue; }
     r.parentKey = stack.at(-1) ?? null; layers.push(r);
     if (r.divider === 1 || r.divider === 2) stack.push(r.key);
   }
-  if (layers.length > 128) throw new Error("当前支持最多 128 个图层/分组。");
   return { width, height, records, layers, maskLengthAt, maskEnd, infoStart, infoEnd, recordsEnd };
 }
 
 export function patchPsdMetadata(source: Uint8Array, updates: Map<number, unknown>): Uint8Array {
   const doc = parsePsdBinary(source);
-  if ([...updates.keys()].some(key => !doc.layers.some(r => r.key === key))) throw new Error("元数据引用了不存在的 PSD 图层。");
+  const layerKeys = new Set(doc.layers.map(layer => layer.key));
+  for (const key of updates.keys()) {
+    if (!layerKeys.has(key)) throw new Error("元数据引用了不存在的 PSD 图层。");
+  }
   const patched = doc.records.map(r => {
     if (!updates.has(r.key)) return source.subarray(r.start, r.end);
     let json = text(JSON.stringify(updates.get(r.key))); if (json.length > 65536) throw new Error("单层元数据过大。");

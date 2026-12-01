@@ -1,8 +1,10 @@
 import { psdSlotField } from "./psd-slot-markers";
 import { allocateElementId } from "./element-id";
-import type { ParsedPsd } from "./psd-binary";
+import type { ParsedPsd, PsdRecord } from "./psd-binary";
 import { inheritLayerVisibility, validAtlasName, validConfig, validIndependentDirectory, type PsdAsset, type PsdLayerMeta, type SliceConfig } from "./psd-meta";
 import { normalizeAtlasName } from "./psd-naming";
+
+const isGroup = (record: PsdRecord) => record.divider === 1 || record.divider === 2;
 
 function metadata(value: unknown): PsdLayerMeta | null {
   if (value === undefined) return null;
@@ -27,15 +29,27 @@ export function createPsdStructure(raw: ParsedPsd, name: string, sourceHash: str
   if (documentIds.size > 1) throw new Error("此 PSD 含多个文档谱系，请先处理跨文档身份。");
   const documentId = documentIds.values().next().value ?? crypto.randomUUID();
   const reserved = new Set(existing.filter(Boolean).map(m => m!.layerId));
-  const bounds = (r: ParsedPsd["layers"][number]): { left:number; top:number; width:number; height:number } => {
-    if (![1,2].includes(r.divider)) return r;
-    const children = raw.layers.filter(child => child.parentKey === r.key && !child.hidden).map(bounds).filter(child => child.width > 0 && child.height > 0);
-    if (!children.length) return {left:r.left,top:r.top,width:0,height:0};
-    const left=Math.min(...children.map(c=>c.left)),top=Math.min(...children.map(c=>c.top));
-    return {left,top,width:Math.max(...children.map(c=>c.left+c.width))-left,height:Math.max(...children.map(c=>c.top+c.height))-top};
-  };
+  const groupBounds = new Map<number, { left: number; top: number; width: number; height: number }>();
+  // The parser lists parents before children. Walk backward to build each group's bounds once.
+  for (let i = raw.layers.length - 1; i >= 0; i--) {
+    const record = raw.layers[i];
+    if (record.hidden || record.parentKey === null) continue;
+    const bounds = isGroup(record) ? groupBounds.get(record.key) : record;
+    if (!bounds || bounds.width <= 0 || bounds.height <= 0) continue;
+    const { left, top, width, height } = bounds;
+    const siblings = groupBounds.get(record.parentKey);
+    if (!siblings) {
+      groupBounds.set(record.parentKey, { left, top, width, height });
+      continue;
+    }
+    const minLeft = Math.min(left, siblings.left), minTop = Math.min(top, siblings.top);
+    groupBounds.set(record.parentKey, { left: minLeft, top: minTop,
+      width: Math.max(left + width, siblings.left + siblings.width) - minLeft,
+      height: Math.max(top + height, siblings.top + siblings.height) - minTop });
+  }
   const layers = raw.layers.map((record, i) => {
-    const r = {...record,...bounds(record)};
+    const group = isGroup(record);
+    const r = group ? { ...record, ...(groupBounds.get(record.key) ?? { width: 0, height: 0 }) } : record;
     const embedded = existing[i];
     const m: PsdLayerMeta = embedded ?? { namespace: "com.codetypes.gameflow", version: 1, documentId, layerId: allocateElementId(reserved) };
     let config: SliceConfig = { enabled: r.parentKey !== null && !!psdSlotField(r.name), name: r.name, nineGrid: null };
@@ -46,7 +60,7 @@ export function createPsdStructure(raw: ParsedPsd, name: string, sourceHash: str
       const candidate = { enabled: true, name: r.name, nineGrid: { ...m.slice, repeat: false } };
       if (validConfig(candidate, r.width, r.height)) config = candidate;
     }
-    return { key: r.key, nativeId: r.nativeId, parentKey: r.parentKey, name: r.name, group: r.divider === 1 || r.divider === 2, left: r.left, top: r.top, width: r.width, height: r.height, hidden: r.hidden, sourceHidden: r.hidden, identityOrigin: embedded ? "embedded" as const : "new" as const, metadata: m, config };
+    return { key: r.key, nativeId: r.nativeId, parentKey: r.parentKey, name: r.name, group, left: r.left, top: r.top, width: r.width, height: r.height, hidden: r.hidden, sourceHidden: r.hidden, identityOrigin: embedded ? "embedded" as const : "new" as const, metadata: m, config };
   });
   return { name, ...(atlasName === undefined ? {} : { atlasName }), ...(independentDirectory ? { independentDirectory: true } : {}), sourceHash, documentId, hasEmbeddedIdentity: !!documentIds.size, width: raw.width, height: raw.height, layers: inheritLayerVisibility(layers), preview: "" };
 }

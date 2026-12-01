@@ -1,7 +1,8 @@
-import { readPsd, writePsdUint8Array, type Layer, type LinkedFile } from "ag-psd";
+import { readPsd, type Layer, type LinkedFile } from "ag-psd";
 import type { Frame } from "../../shared/model";
 import type { PsdComponentSource } from "../../shared/psd-meta";
 import { mapPoint, type Matrix } from "../../shared/ui-transform";
+import { writeLayeredPsd } from "./write-psd";
 
 export async function embedPsdGroup(group: Layer, component: string, fileName: string, frame: Frame,
   placement?: { matrix: Matrix; composite?: HTMLCanvasElement; preserveLayerIds?: boolean; linkedFiles?: LinkedFile[] }) {
@@ -55,8 +56,7 @@ export async function embedPsdGroup(group: Layer, component: string, fileName: s
 
   const children = group.children?.map(layer => localize(layer, true)) ?? [];
   if (placement?.composite) ctx.drawImage(placement.composite, -left, -top);
-  const data = writePsdUint8Array({ width, height, canvas: bitmap, children: children.length ? children : [{ name: "内容", canvas: bitmap }], linkedFiles: placement?.linkedFiles },
-    { generateThumbnail: false, invalidateTextLayers: false });
+  const data = writeLayeredPsd({ width, height, canvas: bitmap, children: children.length ? children : [{ name: "内容", canvas: bitmap }], linkedFiles: placement?.linkedFiles });
   const identity = new TextEncoder().encode(component);
   const contents = new Uint8Array(identity.length + 1 + data.length);
   contents.set(identity);

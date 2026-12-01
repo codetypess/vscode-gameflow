@@ -1,4 +1,4 @@
-import { initializeCanvas, writePsdUint8Array, type Layer, type LinkedFile } from "ag-psd";
+import { initializeCanvas, type Layer, type LinkedFile } from "ag-psd";
 import { CANVAS_INSTANCE_LAYOUT_KEYS, type GameFlowDocument, type GameFlowNode, type GameFlowPage } from "../../shared/model";
 import { defaultStyle, descendants } from "../../shared/editor-ops";
 import { allocateElementId } from "../../shared/element-id";
@@ -22,6 +22,7 @@ import type { CanvasSources } from "../../shared/canvas-references";
 import { placeListCells, type PsdCellTemplate } from "./psd-list-cells";
 import { pagePsdFileName } from "../../shared/page-psd";
 import type { PsdComponentInstance } from "../../shared/page-sync";
+import { writeLayeredPsd } from "./write-psd";
 
 interface PrototypePsdOptions {
   reserved?: Iterable<string>;
@@ -49,8 +50,7 @@ export async function generatePrototypePsd(document: GameFlowDocument, page: Gam
   componentPsds?: ReadonlyMap<string, ComponentPsd>): Promise<Uint8Array> {
   const { composite, children, linkedFiles, metadata } = await renderPrototypePsd(document, page, components, options, componentPsds);
   const layers = options.preserveComponentRoot ? children : componentLayers(page, children, metadata, true);
-  const bytes = writePsdUint8Array({ width: composite.width, height: composite.height, canvas: composite, children: layers, linkedFiles },
-    { generateThumbnail: false, invalidateTextLayers: false });
+  const bytes = writeLayeredPsd({ width: composite.width, height: composite.height, canvas: composite, children: layers, linkedFiles });
   const raw = parsePsdBinary(bytes);
   return patchPsdMetadata(bytes, new Map(raw.layers.filter(layer => layer.nativeId !== null && metadata.has(layer.nativeId)).map(layer => [layer.key, metadata.get(layer.nativeId!)!])));
 }
@@ -90,7 +90,6 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
   const meta = (nodeId: string, slot?: string): PsdLayerMeta => ({ ...identity(layerKey(nodeId, slot)),
     prototype: { documentId: document.documentId, pageId: page.id, nodeId, ...(slot ? { slot } : {}) } });
   const withMeta=(layer:Layer,m:PsdLayerMeta)=>{
-    if (nativeId >= 128) throw new Error("当前支持最多 128 个图层/分组。");
     layer.id=++nativeId;metadata.set(layer.id,m);return layer;
   };
   const references = { referenceDocument: options.referenceDocument ?? document, sources: options.sources ?? {} };
@@ -121,8 +120,8 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
       const nested = await renderPrototypePsd(target.document, visual, new Map(), references, undefined, templates, [...trail, key]);
       const bitmap = nested.composite;
       const layers = componentLayers(visual, nested.children, nested.metadata);
-      const data = writePsdUint8Array({ width: bitmap.width, height: bitmap.height, canvas: bitmap,
-        children: layers, linkedFiles: nested.linkedFiles }, { generateThumbnail: false, invalidateTextLayers: false });
+      const data = writeLayeredPsd({ width: bitmap.width, height: bitmap.height, canvas: bitmap,
+        children: layers, linkedFiles: nested.linkedFiles });
       const file: LinkedFile = { id: crypto.randomUUID(), name: pagePsdFileName(visual.name), type: "8BPS", data };
       const template = { page: visual, bitmap, file };
       templates.set(cacheKey, template);

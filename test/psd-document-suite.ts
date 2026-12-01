@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { writePsdUint8Array } from "ag-psd";
 import { parsePsdBinary } from "../shared/psd-binary";
 import { createPsdStructure } from "../shared/psd-structure";
 import { applySidecar, makeSidecar } from "../shared/psd-meta";
@@ -7,6 +8,7 @@ import { applyPsdDraft, makePsdDraft } from "../shared/psd-draft";
 import { isPsdEditorRequest, type PsdEditorRequest, type PsdEditorState } from "../shared/psd-editor-protocol";
 import { bytesHash, PsdDocumentModel, type PsdConfigIO } from "../src/psd-document-model";
 import { PsdDocumentSession } from "../webview/psd/document-session";
+import { writeLayeredPsd } from "../webview/runtime/write-psd";
 
 const bytes = readFileSync("examples/psd-metadata/GameFlow-PSD-Metadata-Sample.psd");
 const structure = () => createPsdStructure(parsePsdBinary(bytes), "sample.psd", bytesHash(bytes));
@@ -25,6 +27,21 @@ function sessionFixture() {
   return { session, state, posted, edited };
 }
 export const psdDocumentTests = [
+  { name: "PSD writer counts closing records toward the format limit", run() {
+    const children = Array.from({ length: 16_384 }, () => ({ name: "Group", children: [] }));
+    assert.throws(() => writeLayeredPsd({ width: 1, height: 1, children }), /32,767/);
+  } },
+  { name: "PSD drafts submit and recover edits for more than 128 layers", run() {
+    const imageData = { width: 1, height: 1, data: new Uint8ClampedArray([0, 0, 0, 255]) };
+    const bytes = writePsdUint8Array({ width: 1, height: 1, imageData,
+      children: Array.from({ length: 129 }, (_, index) => ({ name: `Layer ${index}`, imageData })) });
+    const asset = createPsdStructure(parsePsdBinary(bytes), "many-layers.psd", bytesHash(bytes));
+    const draft = makePsdDraft(asset);
+    draft.layers.at(-1)!.config.exportName = "updated_last_layer";
+    const restored = JSON.parse(JSON.stringify(draft));
+    assert.equal(isPsdEditorRequest({ type: "psdEditorEdit", requestId: "a", baseVersion: 1, draft: restored }), true);
+    assert.equal(applyPsdDraft(asset, restored, true).layers.at(-1)!.config.exportName, "updated_last_layer");
+  } },
   { name: "PSD drafts are independent snapshots of metadata and saved state", run() {
     const asset = structure(), draft = makePsdDraft(asset), original = asset.layers[0].config.exportName;
     draft.layers[0].config.exportName = "candidate";

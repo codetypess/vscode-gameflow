@@ -15,7 +15,7 @@ export function makePsdDraft(asset: PsdAsset): PsdDraft {
 }
 export function isPsdDraft(value: unknown): value is PsdDraft {
   if (!object(value) || !validAtlasName(value.atlasName) || !validIndependentDirectory(value.independentDirectory)) return false;
-  if (!object(value) || typeof value.sourceHash !== "string" || !/^[a-f0-9]{64}$/.test(value.sourceHash) || typeof value.documentId !== "string" || !value.documentId || value.documentId.length > 128 || !Array.isArray(value.layers) || value.layers.length > 128) return false;
+  if (typeof value.sourceHash !== "string" || !/^[a-f0-9]{64}$/.test(value.sourceHash) || typeof value.documentId !== "string" || !value.documentId || value.documentId.length > 128 || !Array.isArray(value.layers)) return false;
   const keys = new Set<number>();
   for (const l of value.layers) {
     if (!object(l) || !Number.isSafeInteger(l.key) || Number(l.key) < 0 || keys.has(l.key as number) || !object(l.metadata) || l.metadata.namespace !== "com.codetypes.gameflow" || l.metadata.version !== 1 || l.metadata.documentId !== value.documentId || typeof l.metadata.layerId !== "string" || !l.metadata.layerId || l.metadata.layerId.length > 128 || !validConfig(l.config, 4097, 4097)) return false;
@@ -27,8 +27,9 @@ export function isPsdDraft(value: unknown): value is PsdDraft {
 export function applyPsdDraft(asset: PsdAsset, value: unknown, restoring = false): PsdAsset {
   if (!isPsdDraft(value) || value.sourceHash !== asset.sourceHash || value.layers.length !== asset.layers.length) throw new Error("PSD 草稿格式无效或源文件已变化。");
   if (value.documentId !== asset.documentId && (!restoring || asset.hasEmbeddedIdentity)) throw new Error("PSD 草稿属于其他文档。");
+  const updates = new Map(value.layers.map(item => [item.key, item]));
   const layers = asset.layers.map(l => {
-    const update = value.layers.find(item => item.key === l.key);
+    const update = updates.get(l.key);
     if (!update || !validConfig(update.config, l.width, l.height)) throw new Error(`${l.name} 的草稿配置无效。`);
     return { ...l, config: structuredClone(update.config), metadata: structuredClone(update.metadata) };
   });

@@ -1,4 +1,4 @@
-import { readPsd, writePsdUint8Array, type Layer, type LinkedFile, type Warp } from "ag-psd";
+import { readPsd, type Layer, type LinkedFile, type Warp } from "ag-psd";
 import { parsePsdBinary, patchPsdMetadata } from "../../shared/psd-binary";
 import { hasOnlyEmbeddedFileBlocks, preservePsdArt } from "../../shared/psd-sync-binary";
 import { sliceLayerMetadata, type PsdAsset, type PsdEmbeddedLayer, type PsdLayerMeta } from "../../shared/psd-meta";
@@ -19,6 +19,7 @@ import { builtinImage } from "../../shared/builtin-image";
 import { builtinOrigin, builtinLayerGrid } from "../../shared/psd-builtin";
 import { loadSliceImage } from "../psd/slice-render";
 import { paintSlice } from "./paint-slice";
+import { writeLayeredPsd } from "./write-psd";
 
 function flatten(children:Layer[]):Layer[] {
   return [...children].reverse().flatMap(layer=>[layer,...flatten(layer.children??[])]);
@@ -342,7 +343,7 @@ export async function writeSyncCopy(doc:GameFlowDocument, proto:GameFlowPage, as
     }
   };
   draw(art.children??[]); art.canvas=composite;
-  const result=writePsdUint8Array(art,{generateThumbnail:false,invalidateTextLayers:false});
+  const result=writeLayeredPsd(art);
   const output=preservePsdArt(source,result,untouched,linkedFiles.size > 0);
   const records=parsePsdBinary(output).layers, layers=flatten(art.children??[]);
   const updates=new Map<number,PsdLayerMeta>();

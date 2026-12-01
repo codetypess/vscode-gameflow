@@ -6,6 +6,32 @@ const path = require("node:path");
 const { test } = require("node:test");
 
 const cli = process.env.GAMEFLOW_TEST_CLI || path.resolve(__dirname, "../dist/gameflow.js");
+test("CLI generates, reopens and slices a PSD from a 416-node page", t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "gameflow-many-layers-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5 }));
+  function run(...args) {
+    const result = spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 200000 });
+    assert.equal(result.status, 0, args[0] + " " + (result.error || result.stderr));
+    return JSON.parse(result.stdout);
+  }
+  const doc = "main.gameflow.json";
+  run("canvas-create", "--planning", "--out", doc);
+  const document = JSON.parse(fs.readFileSync(path.join(cwd, doc), "utf8"));
+  const frame = { x: 0, y: 0, width: 32, height: 32 };
+  const groups = Array.from({ length: 415 }, (_, index) => ({ id: `group${String(index).padStart(3, "0")}`,
+    name: `Group ${index}`, type: "container", frame }));
+  document.pages[0].nodes = [...groups, { id: "image001", parentId: groups.at(-1).id,
+    name: "Icon", type: "image", frame, image: { builtin: "image/default" } }];
+  fs.writeFileSync(path.join(cwd, doc), JSON.stringify(document));
+  run("psd-generate", "--doc", doc, "--page", document.pages[0].id, "--out", "main.psd");
+  const { config } = run("psd-inspect", "--psd", "main.psd");
+  assert.equal(config.layers.length, 416);
+  assert.equal(config.layers.find(layer => layer.metadata.prototype.nodeId === "image001").metadata.slicing.enabled, true);
+  run("psd-embed", "--psd", "main.psd", "--out", "embedded.psd");
+  assert.deepEqual(run("psd-inspect", "--psd", "embedded.psd").config.layers, config.layers);
+  assert.equal(run("psd-slices", "--psd", "embedded.psd", "--resources", "slices").count, 1);
+});
+
 test("packaged CLI persists actual assets, bindings, and both synchronization directions", t => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "gameflow-cli-test-"));
   t.after(()=>fs.rmSync(cwd,{recursive:true,force:true,maxRetries:5}));
