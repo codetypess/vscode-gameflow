@@ -6,6 +6,11 @@ import { framePolygon, intersectPolygons, multiply, polygonBounds, translation, 
 
 export interface PsdCellTemplate { page: GameFlowPage; file: LinkedFile; bitmap: HTMLCanvasElement }
 
+export function listCellPlacement(template: Pick<PsdCellTemplate, "file" | "bitmap">, corners: Point[]): Layer["placedLayer"] {
+  return { id: template.file.id, placed: crypto.randomUUID(), type: "raster",
+    width: template.bitmap.width, height: template.bitmap.height, transform: corners.flatMap(point => [point.x, point.y]) };
+}
+
 function trace(context: CanvasRenderingContext2D, points: Point[]) {
   context.beginPath();
   points.forEach(({ x, y }, i) => i ? context.lineTo(x, y) : context.moveTo(x, y));
@@ -43,8 +48,7 @@ export async function placeListCells(list: GameFlowNode, geometry: ResolvedNode,
     paint.transform(...matrix);
     paint.drawImage(template.bitmap, 0, 0, width, height);
     const layer: Layer = { name: template.page.name + " " + (index + 1), left, top, canvas,
-      placedLayer: { id: template.file.id, placed: crypto.randomUUID(), type: "raster",
-        width: template.bitmap.width, height: template.bitmap.height, transform: corners.flatMap(p => [p.x, p.y]) } };
+      placedLayer: listCellPlacement(template, corners) };
     const cropped = corners.length !== visible.length || corners.some((p,i) =>
       Math.abs(p.x - visible[i].x) > 1e-7 || Math.abs(p.y - visible[i].y) > 1e-7);
     if (cropped) {

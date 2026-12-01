@@ -3,8 +3,8 @@ import {
   type GameFlowPage,
   validateGameFlowDocument
 } from "./model";
-import { validComponentPsdFields, validPsdBase64, validPsdFilename, type PagePsdRequest, type PagePsdResult } from "./page-psd-protocol";
-import { isPagePsdBinding } from "./model";
+import { validComponentPsdFields, validPagePsdSelection, validPsdBase64, validPsdFilename, type PagePsdRequest, type PagePsdResult } from "./page-psd-protocol";
+import { isPagePsdBinding, isPagePsdSource } from "./model";
 import { isCanvasReferenceSource } from "./model";
 import type { PrototypeCamera, PrototypeLocation, PrototypeReveal } from "./prototype-navigation";
 import type { CanvasSources } from "./canvas-references";
@@ -149,11 +149,12 @@ export function isWebviewToHostMessage(
     (value.base64 === undefined || value.type === "psdRenderSlice" && validPsdBase64(value.base64)) &&
     Array.isArray(value.keys) && value.keys.length > 0 && value.keys.length <= (value.type === "psdRenderSlice" ? 1 : 128) &&
     value.keys.every(key => Number.isInteger(key) && key >= 0 && key < 256) && new Set(value.keys).size === value.keys.length;
-  if (value.type === "pagePsd") return typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 && typeof value.pageId === "string" && value.pageId.length > 0 && value.pageId.length <= 128 && (value.expected === undefined || isPagePsdBinding(value.expected)) && (value.action === "choose" || (value.action === "load" || value.action === "slice" || value.action === "review") && isPagePsdBinding(value.expected) || (value.action === "generate" || value.action === "syncCopy" && isPagePsdBinding(value.expected) && typeof value.reviewStamp === "string" && /^[a-f0-9]{64}$/.test(value.reviewStamp) && typeof value.sourceHash === "string" && /^[a-f0-9]{64}$/.test(value.sourceHash)) && validPsdFilename(value.name) && validPsdBase64(value.base64)) && validComponentPsdFields(value);
+  if (value.type === "pagePsd") return typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 && typeof value.pageId === "string" && value.pageId.length > 0 && value.pageId.length <= 128 && (value.expected === undefined || isPagePsdBinding(value.expected)) && (value.action === "choose" || value.action === "chooseLayer" || (value.action === "load" || value.action === "slice" || value.action === "review") && isPagePsdBinding(value.expected) || (value.action === "generate" || value.action === "syncCopy" && isPagePsdBinding(value.expected) && typeof value.reviewStamp === "string" && /^[a-f0-9]{64}$/.test(value.reviewStamp) && typeof value.sourceHash === "string" && /^[a-f0-9]{64}$/.test(value.sourceHash)) && validPsdFilename(value.name) && validPsdBase64(value.base64)) && validPagePsdSelection(value) && validComponentPsdFields(value);
   if (value.type === "workbenchSettings") return isWorkbenchSettingsRequest(value);
   if (value.type === "revealPageBinding") return (value.kind === "psd" || value.kind === "prefab") &&
     typeof value.pageId === "string" && value.pageId.length > 0 && value.pageId.length <= 128 &&
-    typeof value.expectedPath === "string" && value.expectedPath.length > 0 && value.expectedPath.length <= 512;
+    typeof value.expectedPath === "string" && (value.kind === "psd" ? isPagePsdSource(value.expectedPath) :
+      value.expectedPath.length > 0 && value.expectedPath.length <= 512);
   if (value.type === "panelWidth") return isPanelWidthMessage(value);
   if (value.type === "sliceResources") return typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 &&
     Array.isArray(value.paths) && value.paths.length <= 128 && value.paths.every(isSliceResourcePath) && new Set(value.paths).size === value.paths.length;

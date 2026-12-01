@@ -1,5 +1,6 @@
 import { allocateElementId } from "./element-id";
 import { atlasNameError, normalizeAtlasName } from "./psd-naming";
+import { PSD_REFERENCED_PROTOTYPES } from "./psd-binding-source";
 export { defaultAtlasName } from "./psd-naming";
 
 export type NineGrid = { top: number; right: number; bottom: number; left: number; repeat: boolean };
@@ -86,6 +87,8 @@ export function validConfig(value: unknown, width: number, height: number): valu
   return typeof value.enabled === "boolean" && typeof value.name === "string" && value.name.length <= 120 && (value.variableName === undefined || typeof value.variableName === "string" && value.variableName.length <= 120) && (value.exportName === undefined || typeof value.exportName === "string" && value.exportName.length <= 120) && (value.shared === undefined || typeof value.shared === "boolean") && (value.nineGrid === null || validGrid(value.nineGrid, region?.width ?? width, region?.height ?? height));
 }
 export const isCompositeGroup = (layer: PsdLayer) => layer.group && layer.config.composite === true;
+export const isReferencedPrototypesGroup = (layer: PsdLayer) =>
+  layer.group && (layer.name === PSD_REFERENCED_PROTOTYPES || layer.metadata.referencedPrototypes === true);
 
 /** PSD records visit parents before children. Attribute each covered layer to its outermost composite. */
 export function compositeOwners(layers: PsdLayer[]): Map<number, PsdLayer> {

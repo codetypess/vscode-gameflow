@@ -85,16 +85,15 @@ export async function embedPsdGroup(group: Layer, component: string, fileName: s
   return { layer, file };
 }
 
-export function embeddedPsdFiles(files: LinkedFile[] | undefined) {
-  return new Map((files ?? []).filter(file => !file.linkedFile && file.data?.length &&
-    file.data[0] === 56 && file.data[1] === 66 && file.data[2] === 80 && file.data[3] === 83).map(file => [file.id, file]));
-}
+export { embeddedPsdFiles } from "../../shared/psd-smart-object-binding";
 
 export interface ComponentPsd {
   name: string;
   embeddedName: string;
+  prototypeName: string;
   bytes: Uint8Array;
   origin: PsdComponentSource;
+  linkedId?: string;
 }
 
 export async function psdContentHash(bytes: Uint8Array) {
@@ -102,11 +101,23 @@ export async function psdContentHash(bytes: Uint8Array) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export async function placeComponentPsd(source: ComponentPsd, transform: number[], name: string) {
+export async function componentPsdContent(source: ComponentPsd) {
   const psd = readPsd(source.bytes, { useImageData: true, skipLayerImageData: true, skipThumbnail: true,
     totalMemoryLimit: 384 * 1024 * 1024 });
   const pixels = psd.imageData;
   if (!pixels) throw new Error("组件 PSD 缺少已保存的合成图：" + source.name);
+  const bitmap = document.createElement("canvas");
+  bitmap.width = pixels.width;
+  bitmap.height = pixels.height;
+  bitmap.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height), 0, 0);
+  const hex = await psdContentHash(new TextEncoder().encode(JSON.stringify(source.origin)));
+  const id = source.linkedId ?? `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+  const file: LinkedFile = { id, name: source.embeddedName, type: "8BPS", data: source.bytes };
+  return { bitmap, file };
+}
+
+export async function placeComponentPsd(source: ComponentPsd, transform: number[], name: string,
+  content?: Awaited<ReturnType<typeof componentPsdContent>>) {
   const [x0, y0, x1, y1, x2, y2, x3, y3] = transform;
   if (Math.abs(x1 + x3 - x0 - x2) > .01 || Math.abs(y1 + y3 - y0 - y2) > .01)
     throw new Error("请在 Photoshop 中更新带透视变换的智能对象：" + name);
@@ -115,20 +126,14 @@ export async function placeComponentPsd(source: ComponentPsd, transform: number[
   const height = Math.max(1, Math.ceil(Math.max(y0, y1, y2, y3)) - top);
   if (width > 4096 || height > 4096 || width * height > 8_000_000)
     throw new Error("组件智能对象超出图层尺寸范围：" + name);
-  const bitmap = document.createElement("canvas");
-  bitmap.width = pixels.width;
-  bitmap.height = pixels.height;
-  bitmap.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height), 0, 0);
+  const { bitmap, file } = content ?? await componentPsdContent(source);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d")!;
-  context.setTransform((x1 - x0) / psd.width, (y1 - y0) / psd.width, (x3 - x0) / psd.height, (y3 - y0) / psd.height, x0 - left, y0 - top);
+  context.setTransform((x1 - x0) / bitmap.width, (y1 - y0) / bitmap.width, (x3 - x0) / bitmap.height, (y3 - y0) / bitmap.height, x0 - left, y0 - top);
   context.drawImage(bitmap, 0, 0);
-  const hex = await psdContentHash(new TextEncoder().encode(JSON.stringify(source.origin)));
-  const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
-  const file: LinkedFile = { id, name: source.embeddedName, type: "8BPS", data: source.bytes };
   const layer: Layer = { name, left, top, canvas,
-    placedLayer: { id, placed: crypto.randomUUID(), type: "raster", width: psd.width, height: psd.height, transform } };
+    placedLayer: { id: file.id, placed: crypto.randomUUID(), type: "raster", width: bitmap.width, height: bitmap.height, transform } };
   return { layer, file };
 }

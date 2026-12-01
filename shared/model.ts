@@ -10,6 +10,7 @@ import { isSliceResourceRef, type SliceResourceRef } from "./slice-resources";
 import { validateControlReferences } from "./ui-parts";
 import { validateNodeTransform, type NodeTransform } from "./ui-transform";
 import { isDesignSize, type DesignSize } from "./workbench-settings";
+import { isPsdLayerPath, splitPsdBindingSource } from "./psd-binding-source";
 import { isCanvasProperty, readProperty, targetKey, ownedCanvasNodes, validCanvasTarget, writeProperty, type CanvasInstanceEdits } from "./canvas-instance-data";
 export type { NodeTransform } from "./ui-transform";
 export type { ConstraintLayout, NodeLayout, WidgetProps } from "./ui-config";
@@ -100,7 +101,10 @@ export interface NodeStyle {
 
 export interface PagePsdBinding { source: string; documentId: string }
 export function isPagePsdSource(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= 512 && !value.startsWith("/") && !/[\\:*?"<>|#\x00-\x1f]/.test(value) && /\.psd$/i.test(value);
+  if (typeof value !== "string") return false;
+  const { file, layerPath } = splitPsdBindingSource(value);
+  return file.length <= 512 && !file.startsWith("/") && !/[\\:*?"<>|\x00-\x1f]/.test(file) && /\.psd$/i.test(file) &&
+    (layerPath === undefined || isPsdLayerPath(layerPath));
 }
 export function isPagePsdBinding(value: unknown): value is PagePsdBinding {
   return isRecord(value) && Object.keys(value).every(key => key === "source" || key === "documentId") && isPagePsdSource(value.source) && typeof value.documentId === "string" && value.documentId.trim().length > 0 && value.documentId.length <= 128;

@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, FileImage, Folder } from "lucide-react";
 import type { Comparison } from "../../shared/page-sync";
-import { isCompositeGroup, type PsdLayer } from "../../shared/psd-meta";
+import { isCompositeGroup, isReferencedPrototypesGroup, type PsdLayer } from "../../shared/psd-meta";
 import { prototypeLayerRef } from "../../shared/psd-prototype";
 import { psdSlotField } from "../../shared/psd-slot-markers";
 import { COMPONENTS } from "../../shared/ui-components";
@@ -25,7 +25,7 @@ function pairingTree(layers: PsdLayer[], comparison: Comparison, documentId: str
 
   function branch(parent: number | null, ancestors: string[]): LayerOption[] {
     return (layersByParent.get(parent) ?? []).flatMap(layer => {
-      if (psdSlotField(layer.name)) return [];
+      if (psdSlotField(layer.name) || isReferencedPrototypesGroup(layer)) return [];
       const ref = prototypeLayerRef(layer.metadata.prototype) ? layer.metadata.prototype : undefined;
       if (ref && (ref.documentId !== documentId || ref.pageId !== pageId || ref.slot && ref.slot !== "image")) return [];
       const pageGroup = ref?.nodeId === pageId && layer.group;

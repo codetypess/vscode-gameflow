@@ -9,7 +9,7 @@ export function pageImageFileName(name: string, format: "psd" | "png") {
   const stem = name.toLowerCase().endsWith("." + format) ? name.slice(0, -4) : name;
   return prefabFileName({ name: stem.replace(/\.\.+/g, "_") }).replace(/[ .]*\.lh$/, "." + format);
 }
-export const pagePsdFileName = (name: string) => pageImageFileName(name, "psd");
+export const pagePsdFileName = (name: string) => pageImageFileName(name.replaceAll("#", "_"), "psd");
 export function bindPagePsd(page: GameFlowPage, documentId: string, source: string, asset: PsdAsset): GameFlowPage {
   return { ...bindPrototypePsd(page, documentId, asset), artPsd: { source, documentId: asset.documentId } };
 }

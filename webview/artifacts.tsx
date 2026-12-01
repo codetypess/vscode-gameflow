@@ -93,12 +93,14 @@ async function run(job: ArtifactJob): Promise<ArtifactResult> {
     if (!input || !binding) return;
     const sourceHash = input.config.source.sha256;
     const owner = {canvas:target.canvas,pageId:target.pageId,documentId:target.documentId};
-    return {check:{...owner,binding,hash:sourceHash},source:{name:input.name,embeddedName:pagePsdFileName(target.page.name),bytes:decode(input.bytes),
+    return {check:{...owner,binding,hash:sourceHash},source:{name:input.name,embeddedName:pagePsdFileName(target.page.name),bytes:decode(input.bytes),linkedId:input.linkedId,
+      prototypeName:target.page.name,
       origin:{documentId:target.documentId,pageId:target.pageId,psdId:binding.documentId,sourceHash,embeddedHash:sourceHash}}};
   };
   if (job.action === "generate") {
     const companions = await prepareComponentPsdGeneration(doc,sources,composition,read);
-    const bytes = await generatePrototypePsd(doc,page,components,{previous:asset?.layers.map(l=>l.metadata),sources},companions.psds);
+    const bytes = await generatePrototypePsd(doc,page,components,
+      {previous:asset?.layers.map(l=>l.metadata),sources,nodeInfo:composition.info},companions.psds);
     const output = (await openPsd(new File([new Uint8Array(bytes)],pagePsdFileName(page.name)))).asset;
     const comparison = comparePagePsd(page,prototypeTree(page,components),psdTree(doc.documentId,page,output,makeId,undefined,false,components),output);
     return {bytes:encodePsd(bytes),components:companions.outputs,page:{...bindPagePsd(canonical,doc.documentId,job.source!,output),

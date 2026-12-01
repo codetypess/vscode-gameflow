@@ -1,10 +1,10 @@
 import { absoluteFrame, defaultStyle, descendants, inheritedFlag, makeNode, orderedNodes, removeNode, reparentNode } from "./editor-ops";
 import type { CanvasComposition } from "./canvas-instances";
-import type { Frame, GameFlowPage, NodeType } from "./model";
+import type { Frame, GameFlowNode, GameFlowPage, NodeType } from "./model";
 import { resolvePageLayout } from "./ui-layout";
 import { COMPONENTS, COMPONENT_TYPES } from "./ui-components";
 import { prototypeLayerRef } from "./psd-prototype";
-import { identityProblems, isCompositeGroup, sliceLayers, type PsdAsset, type PsdLayer } from "./psd-meta";
+import { identityProblems, isCompositeGroup, isReferencedPrototypesGroup, sliceLayers, type PsdAsset, type PsdLayer } from "./psd-meta";
 import { psdSlotField } from "./psd-slot-markers";
 
 export interface SyncNode {
@@ -68,23 +68,29 @@ export function validSyncBase(value: unknown): value is SyncBase {
     n.frame && [n.frame.x,n.frame.y,n.frame.width,n.frame.height].every(Number.isFinite));
 }
 export interface PsdComponentInstance { key: string; sourceName: string }
-export function psdComponentInstances(composition: CanvasComposition): Map<string, PsdComponentInstance> {
+export function psdComponentPlacements(composition: CanvasComposition) {
   const components = new Map<string, PsdComponentInstance>();
+  const lists = new Map<string, NonNullable<GameFlowNode["cellPrefab"]>>();
   const inside = new Set<string>();
   for (const node of orderedNodes(composition.page)) {
     if (node.parentId && inside.has(node.parentId)) {
       inside.add(node.id);
       continue;
     }
-    if (node.cellPrefab) inside.add(node.id);
     const item = composition.info.get(node.id);
     if (item?.reference && item.sourcePageName !== undefined && !composition.errors.has(node.id)) {
       inside.add(node.id);
       components.set(node.id, { key: JSON.stringify([item.source, item.reference.documentId, item.reference.pageId]),
         sourceName: item.sourcePageName });
+    } else if (node.cellPrefab) {
+      inside.add(node.id);
+      if (node.type === "list") lists.set(node.id, node.cellPrefab);
     }
   }
-  return components;
+  return { components, lists };
+}
+export function psdComponentInstances(composition: CanvasComposition): Map<string, PsdComponentInstance> {
+  return psdComponentPlacements(composition).components;
 }
 export function prototypeTree(page: GameFlowPage, components?: ReadonlyMap<string, PsdComponentInstance>, includeListItems = false): SyncNode[] {
   const geometry=resolvePageLayout(page);
@@ -125,7 +131,7 @@ export function psdTree(docId:string, page:GameFlowPage, asset:PsdAsset, makeId:
   function walk(parentKey:number|null, parent:string) {
     // PSD records arrive front-to-back. Prototype siblings are painted back-to-front.
     for (const layer of layers.filter(l=>l.parentKey===parentKey).reverse()) {
-      if (layer.metadata.listCellIndex !== undefined || psdSlotField(layer.name)) continue;
+      if (layer.metadata.listCellIndex !== undefined || psdSlotField(layer.name) || isReferencedPrototypesGroup(layer)) continue;
       const ref = layer.metadata.prototype;
       if (prototypeLayerRef(ref) && (ref.documentId!==docId || ref.pageId!==page.id || ref.slot && ref.slot!=="image")) continue;
       if (prototypeLayerRef(ref) && ref.nodeId===page.id && layer.group) {walk(layer.key,"");continue;}

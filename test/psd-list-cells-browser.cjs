@@ -12,7 +12,11 @@ async function main() {
   const browser = await chromium.launch({ channel: process.env.GAMEFLOW_BROWSER_CHANNEL || "msedge", headless: true });
   try {
     const page = await browser.newPage();
-    await page.addInitScript(doc => localStorage.setItem("gameflow.prototype.v1", JSON.stringify(doc)), doc);
+    const browserDoc = structuredClone(doc);
+    delete browserDoc.pages[1].artPsd;
+    await page.addInitScript(doc => {
+      if (!localStorage.getItem("gameflow.prototype.v1")) localStorage.setItem("gameflow.prototype.v1", JSON.stringify(doc));
+    }, browserDoc);
     await page.goto(process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5191");
     const previewRows = page.locator(".page-surface [data-cell-index]");
     await previewRows.nth(7).waitFor({ state: "attached" });
@@ -103,7 +107,10 @@ async function main() {
       nested.cellPrefab.pageId = template.id;
       let cycle = "";
       try { await generatePrototypePsd(doc, host, undefined, options); } catch (e) { cycle = e.message; }
-      const oldPage = { ...composition.page, nodes: composition.page.nodes.map(node => node.id === list.id ? { ...node, cellPrefab: undefined } : node) };
+      const { descendants } = await import("/@fs/" + root + "/shared/editor-ops.ts");
+      const listMembers = descendants(composition.page, list.id);
+      const oldPage = { ...composition.page, nodes: composition.page.nodes.flatMap(node =>
+        node.id === list.id ? [{ ...node, cellPrefab: undefined }] : listMembers.has(node.id) ? [] : [node]) };
       const oldBytes = await generatePrototypePsd(doc, oldPage, components, {}, sources.psds);
       const oldLayer = parsePsdBinary(oldBytes).layers.find(layer => layer.name === "星点与轨道");
       const meta = oldLayer.metadata;
@@ -148,7 +155,7 @@ async function main() {
       await page.getByRole("menuitem", { name, exact: true }).click();
     }
     const chooser = page.waitForEvent("filechooser");
-    await menu("重新绑定 PSD");
+    await menu("绑定整个 PSD");
     await (await chooser).setFiles({ name: "legacy.psd", mimeType: "image/vnd.adobe.photoshop", buffer: Buffer.from(result.old,"base64") });
     await menu("PSD 同步");
     const dialog = page.getByRole("dialog", { name: "PSD 同步" });
@@ -163,6 +170,23 @@ async function main() {
     await dialog.waitFor({ state: "hidden" });
     await menu("PSD 同步");
     await dialog.getByText("文字与结构已一致").waitFor();
+    await dialog.getByRole("button", { name: "关闭同步窗" }).click();
+    const listOnly = structuredClone(browserDoc);
+    listOnly.pages[0].nodes = listOnly.pages[0].nodes.filter(node => node.cellPrefab);
+    delete listOnly.pages[0].artPsd;
+    delete listOnly.pages[0].psdSync;
+    await page.evaluate(doc => localStorage.setItem("gameflow.prototype.v1", JSON.stringify(doc)), listOnly);
+    await page.reload();
+    await page.locator(".page-caption").first().click();
+    const generated = page.waitForEvent("download");
+    await menu("生成 PSD");
+    const generatedFile = await generated;
+    const generatedBytes = Buffer.concat(await Array.fromAsync(await generatedFile.createReadStream()));
+    await page.waitForFunction(name => JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[1].artPsd?.source ===
+      name + "#引用原型/服务器列表项", generatedFile.suggestedFilename());
+    const group = read(generatedBytes).children.find(layer => layer.name === "引用原型");
+    assert.equal(group.hidden, true);
+    assert.deepEqual(group.children.map(layer => layer.name), ["服务器列表项"]);
     const output = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gameflow-list-")), "星海远征 · 登录（列表智能对象）.psd");
     fs.writeFileSync(output, bytes);
     console.log("PASS 星海列表的共享智能对象、内嵌文字、边缘裁剪、切图与同步，以及跨文件嵌套和水平换行\n" + output);

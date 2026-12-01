@@ -53,6 +53,8 @@ export function configureGameFlowWebview(
     <meta name="gameflow-page-psd-slice" content="1">
     <meta name="gameflow-page-psd-sync" content="1">
     <meta name="gameflow-component-psd" content="1">
+    <meta name="gameflow-smart-object-binding" content="1">
+    <meta name="gameflow-psd-binding-picker" content="1">
     <meta name="gameflow-prefab-sync" content="1">
     <meta http-equiv="Content-Security-Policy" content="${csp}">
     <meta property="csp-nonce" nonce="${nonce}">`

@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { posix, win32 } from "node:path";
-import { isPagePsdSource, parseGameFlowDocument, serializeGameFlowDocument, type GameFlowDocument } from "../shared/model";
+import { isPagePsdSource, parseGameFlowDocument, serializeGameFlowDocument, type GameFlowDocument, type PagePsdBinding } from "../shared/model";
 import { pagePsdKey } from "../shared/page-psd";
 import { makePsdDraft } from "../shared/psd-draft";
 import { parsePsdBinary } from "../shared/psd-binary";
@@ -14,6 +14,8 @@ import type { WorkbenchDocument } from "./workbench-document";
 import type { HostToWebviewMessage } from "../shared/protocol";
 import { atomicWrite } from "./psd-file-io";
 import type { PsdDocument, PsdEditorProvider } from "./psd-editor-provider";
+import { isPsdLayerPath, splitPsdBindingSource } from "../shared/psd-binding-source";
+import { embeddedPsdAsset, generatedComponentObjects, hasEmbeddedPsd, readEmbeddedPsd, regeneratedComponentObjects } from "../shared/psd-smart-object-binding";
 type ComponentAccess = CanvasDocumentAccess & { openSource(source: string): Promise<CanvasText> };
 async function readIfPresent(uri: vscode.Uri) {
   try { return await vscode.workspace.fs.readFile(uri); }
@@ -42,7 +44,12 @@ function relativeSource(owner: vscode.Uri, target: vscode.Uri) {
   return source;
 }
 export function rebasePagePsds(document: GameFlowDocument, from: vscode.Uri, to: vscode.Uri): GameFlowDocument {
-  return { ...document, pages: document.pages.map(page => page.artPsd ? { ...page, artPsd: { ...page.artPsd, source: relativeSource(to, vscode.Uri.joinPath(from, "..", page.artPsd.source)) } } : page) };
+  return { ...document, pages: document.pages.map(page => {
+    if (!page.artPsd) return page;
+    const { file, layerPath } = splitPsdBindingSource(page.artPsd.source);
+    const source = relativeSource(to, vscode.Uri.joinPath(from, "..", file)) + (layerPath ? "#" + layerPath : "");
+    return { ...page, artPsd: { ...page.artPsd, source } };
+  }) };
 }
 export class PagePsdWatcher implements vscode.Disposable {
   private folders = new Map<string, vscode.Disposable>();
@@ -60,7 +67,7 @@ export class PagePsdWatcher implements vscode.Disposable {
     this.sources.clear();
     for (const { artPsd } of pages) {
       if (!artPsd) continue;
-      const uri = vscode.Uri.joinPath(this.owner, "..", artPsd.source);
+      const uri = vscode.Uri.joinPath(this.owner, "..", splitPsdBindingSource(artPsd.source).file);
       const folder = vscode.Uri.joinPath(uri, "..");
       folders.set(fileKey(folder), folder);
       const key = fileKey(uri), sources = this.sources.get(key) ?? new Set<string>();
@@ -102,18 +109,20 @@ export class PagePsdWatcher implements vscode.Disposable {
   }
 }
 export class PagePsdController {
-  private reviewedSources = new WeakMap<WorkbenchDocument, Map<string, vscode.Uri>>();
+  private reviewedSources = new WeakMap<WorkbenchDocument, Map<string, { uri: vscode.Uri; layerPath?: string }>>();
 
-  private rememberRenderSource(doc: WorkbenchDocument, hash: string, uri: vscode.Uri) {
-    const sources = this.reviewedSources.get(doc) ?? new Map<string, vscode.Uri>();
-    sources.set(hash, uri);
+  private rememberRenderSource(doc: WorkbenchDocument, hash: string, uri: vscode.Uri, layerPath?: string) {
+    const sources = this.reviewedSources.get(doc) ?? new Map();
+    sources.set(hash, { uri, layerPath });
     this.reviewedSources.set(doc, sources);
   }
 
   async renderSource(doc: WorkbenchDocument, hash: string) {
     for (const psd of doc.psds.values()) if (psd.model.asset.sourceHash === hash) return psd.bytes;
-    const uri = this.reviewedSources.get(doc)?.get(hash);
-    return uri && vscode.workspace.fs.readFile(uri);
+    const source = this.reviewedSources.get(doc)?.get(hash);
+    if (!source) return;
+    const bytes = await vscode.workspace.fs.readFile(source.uri);
+    return source.layerPath ? readEmbeddedPsd(bytes, source.layerPath).bytes : bytes;
   }
   private pending = new Map<string, Promise<PsdDocument>>();
   private users = new Map<string, number>();
@@ -132,6 +141,7 @@ export class PagePsdController {
     } catch { return; }
   }
   private snapshots = new WeakMap<WorkbenchDocument, Map<string,{stamp:string;draft:ReturnType<typeof makePsdDraft>}>>();
+  private bindSelections = new WeakMap<object, { id: string; pageId: string; expected: string; uri: vscode.Uri; hash: string }>();
   private overwriting = new Set<string>();
   constructor(
     private readonly psd: PsdEditorProvider,
@@ -147,10 +157,12 @@ export class PagePsdController {
     return { owner, version, document, page };
   }
   private async componentSnapshot(owner: CanvasText, binding: NonNullable<GameFlowDocument["pages"][number]["artPsd"]>) {
-    const uri = vscode.Uri.joinPath(owner.uri, "..", binding.source);
+    const { file, layerPath } = splitPsdBindingSource(binding.source);
+    const uri = vscode.Uri.joinPath(owner.uri, "..", file);
     const name = posix.basename(uri.path);
     const bytes = await readIfPresent(uri);
     if (!bytes) return;
+    if (layerPath) return this.embeddedSnapshot(bytes, layerPath, binding.documentId);
     const asset = createPsdStructure(parsePsdBinary(bytes), name, bytesHash(bytes));
     if (asset.hasEmbeddedIdentity && asset.documentId !== binding.documentId)
       throw new Error("组件 PSD 身份已变化，请重新绑定。");
@@ -160,15 +172,37 @@ export class PagePsdController {
     })) });
     return { name, bytes, draft };
   }
-  private async checkComponents(doc: WorkbenchDocument, request: PagePsdRequest, destination?: vscode.Uri, access?: ComponentAccess) {
-    for (const check of request.componentChecks ?? []) {
-      const { owner, page } = await this.componentPage(doc, check, access);
+  private embeddedSnapshot(container: Uint8Array, layerPath: string, expected?: string) {
+    const entry = readEmbeddedPsd(container, layerPath);
+    const { name, bytes, linkedId } = entry;
+    const hash = bytesHash(bytes);
+    const asset = embeddedPsdAsset(entry, hash, expected);
+    return { name, bytes, linkedId: asset.hasEmbeddedIdentity ? undefined : linkedId, draft: makePsdDraft(asset) };
+  }
+  private async checkComponents(doc: WorkbenchDocument, request: PagePsdRequest, destination?: vscode.Uri, access?: ComponentAccess, output?: Uint8Array) {
+    const checks = request.componentChecks ?? [];
+    const migrations: { target: Awaited<ReturnType<PagePsdController["componentPage"]>>; reference: ComponentPage; binding: PagePsdBinding }[] = [];
+    let regenerated: ReturnType<typeof regeneratedComponentObjects> | undefined;
+    for (const check of checks) {
+      const target = await this.componentPage(doc, check, access);
+      const { owner, page } = target;
       if (pagePsdKey(page.artPsd) !== pagePsdKey(check.binding)) throw new Error("组件 PSD 关联已变化，请重新比较。");
-      const uri = vscode.Uri.joinPath(owner.uri, "..", check.binding.source);
-      if (destination && fileKey(uri) === fileKey(destination)) throw new Error("请选择与组件源 PSD 不同的保存路径。");
-      if (bytesHash(await vscode.workspace.fs.readFile(uri)) !== check.hash)
+      const { file, layerPath } = splitPsdBindingSource(check.binding.source);
+      const uri = vscode.Uri.joinPath(owner.uri, "..", file);
+      if (destination && fileKey(uri) === fileKey(destination)) {
+        if (!layerPath || !output) throw new Error("请选择与组件源 PSD 不同的保存路径。");
+        try {
+          regenerated ??= regeneratedComponentObjects(output, checks);
+          const entry = await regenerated(check, layerPath, check.binding.documentId, check.hash, bytesHash);
+          if (entry.path !== layerPath) migrations.push({ target, reference: check,
+            binding: { ...check.binding, source: file + "#" + entry.path } });
+        } catch { throw new Error("生成结果中的组件智能对象路径已变化，请另选保存位置：" + page.name); }
+      }
+      const bytes = await vscode.workspace.fs.readFile(uri);
+      if (bytesHash(layerPath ? readEmbeddedPsd(bytes, layerPath).bytes : bytes) !== check.hash)
         throw new Error("组件 PSD 已变化，请重新比较：" + page.name);
     }
+    return migrations;
   }
   private async review(doc:WorkbenchDocument, uri:vscode.Uri, expected:string) {
     const name=uri.path.split("/").pop()!;
@@ -278,13 +312,16 @@ export class PagePsdController {
   private async saveSyncCopy(doc: WorkbenchDocument, request: PagePsdRequest, checkBinding: () => void, access?: ComponentAccess) {
     const binding = request.expected!;
     const name = request.name!;
-    const input = vscode.Uri.joinPath(doc.uri, "..", binding.source);
+    const { file, layerPath } = splitPsdBindingSource(binding.source);
+    const input = vscode.Uri.joinPath(doc.uri, "..", file);
     const bytes = Buffer.from(request.base64!, "base64");
     const output = createPsdStructure(parsePsdBinary(bytes), name, bytesHash(bytes));
     if (output.documentId !== binding.documentId) throw new Error("同步副本的 PSD 身份不匹配。");
     const version = doc.version;
     const checkSource = async () => {
-      const snapshot = await this.review(doc, input, binding.documentId);
+      const snapshot = layerPath
+        ? { ...this.embeddedSnapshot(await vscode.workspace.fs.readFile(input), layerPath, binding.documentId), config: undefined }
+        : await this.review(doc, input, binding.documentId);
       await this.checkComponents(doc, request, input, access);
       checkBinding();
       if (doc.disposed || doc.version !== version || snapshot.draft.sourceHash !== request.sourceHash ||
@@ -292,12 +329,13 @@ export class PagePsdController {
         throw new Error("原型、PSD 或切图配置已变化，请重新比较。");
       return snapshot;
     };
-    let defaultUri = input;
+    let defaultUri = layerPath ? vscode.Uri.joinPath(input, "..", name) : input;
     for (;;) {
       const uri = await vscode.window.showSaveDialog({ defaultUri, filters: { Photoshop: ["psd"] }, saveLabel: "保存同步结果" });
       if (!uri) return;
       const source = relativeSource(doc.uri, uri);
       if (fileKey(uri) === fileKey(input)) {
+        if (layerPath) throw new Error("请使用新的 PSD 文件保存智能对象的同步结果。");
         const draft = await this.overwriteSyncSource(doc, input, bytes, { ...output, name: posix.basename(input.path) }, checkSource);
         return { uri: input, source: binding.source, draft };
       }
@@ -327,7 +365,7 @@ export class PagePsdController {
       defaultUri = vscode.Uri.joinPath(uri, "..", name);
     }
   }
-  async handle(doc: WorkbenchDocument, request: PagePsdRequest, access?: ComponentAccess): Promise<PagePsdResult> {
+  async handle(doc: WorkbenchDocument, request: PagePsdRequest, access?: ComponentAccess, view: object = doc): Promise<PagePsdResult> {
     const result: PagePsdResult = { type: "pagePsdResult", requestId: request.requestId };
     let sourceUri: vscode.Uri | undefined;
     let useKey: string | undefined;
@@ -345,17 +383,25 @@ export class PagePsdController {
         return page;
       };
       const page = currentPage();
+      const boundSource = page.artPsd && splitPsdBindingSource(page.artPsd.source);
       if (request.action==="review") {
-        const binding=page.artPsd!, snapshot=component ? await this.componentSnapshot(owner, binding)
-          : await this.review(doc,vscode.Uri.joinPath(owner.uri,"..",binding.source),binding.documentId);
+        const binding = page.artPsd!;
+        const input = vscode.Uri.joinPath(owner.uri, "..", boundSource!.file);
+        const snapshot = component || boundSource?.layerPath ? await this.componentSnapshot(owner, binding)
+          : await this.review(doc, input, binding.documentId);
         currentPage();
-        if (!snapshot) return { ...result, missingComponent: true, error: "组件 PSD 源文件不存在：" + binding.source };
-        this.rememberRenderSource(doc, snapshot.draft.sourceHash, vscode.Uri.joinPath(owner.uri, "..", binding.source));
-        return {...result,sourceUri:vscode.Uri.joinPath(owner.uri, "..", binding.source).toString(),name:snapshot.name,source:binding.source,draft:snapshot.draft,base64:Buffer.from(snapshot.bytes).toString("base64")};
+        if (!snapshot) return { ...result, ...(component && { missingComponent: true }),
+          error: "绑定的 PSD 文件不存在：" + binding.source };
+        this.rememberRenderSource(doc, snapshot.draft.sourceHash, input, boundSource?.layerPath);
+        return { ...result, sourceUri: input.with({ fragment: boundSource?.layerPath ?? "" }).toString(),
+          name: snapshot.name, source: binding.source, draft: snapshot.draft, base64: Buffer.from(snapshot.bytes).toString("base64"),
+          linkedId: "linkedId" in snapshot && typeof snapshot.linkedId === "string" ? snapshot.linkedId : undefined };
       }
       let uri: vscode.Uri | undefined;
       let source: string | undefined;
+      let selectionHash: string | undefined;
       const boundFile = request.action === "load" || request.action === "slice";
+      let layerPath = boundFile ? boundSource?.layerPath : undefined;
       if (request.action === "syncCopy") {
         const copy = await this.saveSyncCopy(doc, request, currentPage, access);
         if (!copy) return { ...result, cancelled: true };
@@ -364,33 +410,95 @@ export class PagePsdController {
           return { ...result, sourceUri: copy.uri.toString(), source: copy.source, name: posix.basename(copy.uri.path), base64: request.base64, draft: copy.draft };
         }
         ({ uri, source } = copy);
-      } else if (boundFile) uri = vscode.Uri.joinPath(doc.uri, "..", page.artPsd!.source);
-      else if (request.action === "choose") uri = (await vscode.window.showOpenDialog({ canSelectMany: false, filters: { Photoshop: ["psd"] }, openLabel: "绑定此页面的 PSD", defaultUri: vscode.Uri.joinPath(doc.uri, "..") }))?.[0];
+      } else if (boundFile) uri = vscode.Uri.joinPath(doc.uri, "..", boundSource!.file);
+      else if (request.action === "chooseLayer") {
+        const selection = this.bindSelections.get(view);
+        if (!selection || selection.id !== request.selectionId || selection.pageId !== page.id ||
+            selection.expected !== pagePsdKey(request.expected)) throw new Error("PSD 绑定选择已失效，请重新选择文件。");
+        this.bindSelections.delete(view);
+        if (request.layerPath === undefined && !request.wholeFile) return { ...result, cancelled: true };
+        if (request.layerPath !== undefined && !isPsdLayerPath(request.layerPath)) throw new Error("PSD 智能对象路径无效。");
+        uri = selection.uri;
+        layerPath = request.layerPath;
+        selectionHash = selection.hash;
+      } else if (request.action === "choose") {
+        this.bindSelections.delete(view);
+        uri = (await vscode.window.showOpenDialog({ canSelectMany: false, filters: { Photoshop: ["psd"] },
+          openLabel: "绑定此页面的 PSD", defaultUri: vscode.Uri.joinPath(doc.uri, "..") }))?.[0];
+      }
       else uri = await vscode.window.showSaveDialog({ defaultUri: vscode.Uri.joinPath(doc.uri, "..", request.name!), filters: { Photoshop: ["psd"] }, saveLabel: "生成并绑定 PSD" });
       if (!uri) return { ...result, cancelled: true };
+      source ??= boundFile ? page.artPsd!.source : relativeSource(doc.uri, uri);
+      if (selectionHash || layerPath || request.action === "choose" && !request.wholeFile) {
+        const container = await vscode.workspace.fs.readFile(uri);
+        currentPage();
+        if (selectionHash && bytesHash(container) !== selectionHash) throw new Error("PSD 文件已变化，请重新选择绑定。");
+        if (request.action === "choose" && hasEmbeddedPsd(container)) {
+          const id = crypto.randomUUID();
+          this.bindSelections.set(view, { id, pageId: page.id, expected: pagePsdKey(request.expected), uri, hash: bytesHash(container) });
+          return { ...result, selectionId: id, name: posix.basename(uri.path), base64: Buffer.from(container).toString("base64") };
+        }
+        if (layerPath) {
+          const snapshot = this.embeddedSnapshot(container, layerPath, boundFile ? page.artPsd!.documentId : undefined);
+          if (request.action === "slice") {
+            await this.openSlice(doc, uri, currentPage);
+            return result;
+          }
+          this.rememberRenderSource(doc, snapshot.draft.sourceHash, uri, layerPath);
+          return { ...result, sourceUri: uri.with({ fragment: layerPath }).toString(),
+            source: boundFile ? source : source + "#" + layerPath, name: snapshot.name,
+            base64: Buffer.from(snapshot.bytes).toString("base64"), draft: snapshot.draft, linkedId: snapshot.linkedId };
+        }
+      }
       sourceUri = uri;
       useKey = doc.uri.toString() + "|" + uri.toString();
       this.users.set(useKey, (this.users.get(useKey) ?? 0) + 1);
-      source ??= relativeSource(doc.uri, uri);
       const componentBindings: ComponentPsdBinding[] = [];
       const external = new Map<CanvasText, { document: CanvasText; version: number; draft: GameFlowDocument }>();
       if (request.action === "generate") {
         if (doc.disposed || doc.version !== version) throw new Error("画布已变化，请重新生成 PSD。");
         const key = fileKey(uri);
+        if (boundSource?.layerPath && key === fileKey(vscode.Uri.joinPath(doc.uri, "..", boundSource.file)))
+          throw new Error("请选择与当前智能对象所属 PSD 不同的保存路径。");
         if (this.overwriting.has(key)) throw new Error("该 PSD 正在保存，请重新生成。");
         this.overwriting.add(key);
         generationLock = key;
-        await this.checkComponents(doc, request, uri, access);
+        const bytes = Buffer.from(request.base64!, "base64");
+        const migrations = await this.checkComponents(doc, request, uri, access, bytes);
+        const outputs = request.componentOutputs ?? [];
+        const embedded = generatedComponentObjects(bytes, outputs.some(output => output.embedded) ? outputs : []);
         const targets = new Set<string>();
         const componentFiles = new Map<string, { uri: vscode.Uri; hash?: string }>();
-        for (const output of request.componentOutputs ?? []) {
-          const target = await this.componentPage(doc, output, access);
+        const verifyTarget = async (target: Awaited<ReturnType<PagePsdController["componentPage"]>>, expected?: PagePsdBinding) => {
           const key = JSON.stringify([fileKey(target.owner.uri), target.page.id]);
           if (target.page.id === page.id && target.owner === doc || targets.has(key) ||
-              pagePsdKey(target.page.artPsd) !== pagePsdKey(output.missingBinding))
+              pagePsdKey(target.page.artPsd) !== pagePsdKey(expected))
             throw new Error("组件 PSD 关联已变化，请重新生成。");
           targets.add(key);
-          const missingUri = output.missingBinding && vscode.Uri.joinPath(target.owner.uri, "..", output.missingBinding.source);
+          const stat = target.owner === doc ? undefined : await vscode.workspace.fs.stat(target.owner.uri);
+          if (stat?.permissions && (stat.permissions & vscode.FilePermission.Readonly) ||
+              vscode.workspace.fs.isWritableFileSystem(target.owner.uri.scheme) === false)
+            throw new Error("组件画布为只读文件：" + target.page.name);
+        };
+        const recordBinding = (target: Awaited<ReturnType<PagePsdController["componentPage"]>>, reference: ComponentPage,
+          binding: PagePsdBinding) => {
+          componentBindings.push({ canvas: reference.canvas, documentId: reference.documentId, pageId: reference.pageId, binding });
+          if (target.owner === doc) return;
+          const pending = external.get(target.owner) ?? { document: target.owner, version: target.version, draft: target.document };
+          pending.draft = { ...pending.draft, pages: pending.draft.pages.map(item => item.id === target.page.id ? {
+            ...item, artPsd: binding, psdSync: item.artPsd?.documentId === binding.documentId ? item.psdSync : undefined
+          } : item) };
+          external.set(target.owner, pending);
+        };
+        for (const { target, reference, binding } of migrations) {
+          await verifyTarget(target, target.page.artPsd);
+          recordBinding(target, reference, binding);
+        }
+        for (const output of outputs) {
+          const target = await this.componentPage(doc, output, access);
+          const missingBinding = output.embedded ? undefined : output.missingBinding;
+          await verifyTarget(target, missingBinding);
+          const missingUri = missingBinding && vscode.Uri.joinPath(target.owner.uri, "..", splitPsdBindingSource(missingBinding.source).file);
           if (missingUri) {
             const sourceKey = fileKey(missingUri);
             if (sourceKey === fileKey(uri)) throw new Error("请选择与组件源 PSD 不同的保存路径。");
@@ -399,52 +507,49 @@ export class PagePsdController {
               componentFiles.set(sourceKey, { uri: missingUri });
             }
           }
-          const ownerStat = target.owner === doc ? undefined : await vscode.workspace.fs.stat(target.owner.uri);
-          if (ownerStat?.permissions && (ownerStat.permissions & vscode.FilePermission.Readonly) ||
-              vscode.workspace.fs.isWritableFileSystem(target.owner.uri.scheme) === false)
-            throw new Error("组件画布为只读文件：" + target.page.name);
-          const bytes = Buffer.from(output.base64, "base64"), hash = bytesHash(bytes);
-          const structure = createPsdStructure(parsePsdBinary(bytes), output.name, hash);
-          if (!structure.hasEmbeddedIdentity) throw new Error("生成的组件 PSD 缺少文档身份。");
-          const stem = output.name.slice(0, -4);
-          let componentUri: vscode.Uri | undefined;
-          for (let attempt = 0; attempt < 100 && !componentUri; attempt++) {
-            const name = attempt ? `${stem.slice(0, 140)}-${attempt + 1}.psd` : output.name;
-            const candidate = vscode.Uri.joinPath(target.owner.uri, "..", name);
-            if (fileKey(candidate) === fileKey(uri) || [...this.psd.documents.values()].some(item => fileKey(item.uri) === fileKey(candidate))) continue;
-            try {
-              await atomicWrite(candidate, bytes, undefined, false);
-              componentUri = candidate;
-              created.set(candidate, hash);
-            } catch (error) {
-              if (!(error instanceof vscode.FileSystemError && error.code === "FileExists")) throw error;
+          let binding;
+          if (output.embedded) {
+            const entry = embedded(output);
+            const asset = embeddedPsdAsset(entry, bytesHash(entry.bytes), entry.origin?.psdId);
+            binding = { documentId: asset.documentId, source: relativeSource(target.owner.uri, uri) + "#" + entry.path };
+          } else {
+            const componentBytes = Buffer.from(output.base64, "base64"), hash = bytesHash(componentBytes);
+            const structure = createPsdStructure(parsePsdBinary(componentBytes), output.name, hash);
+            if (!structure.hasEmbeddedIdentity) throw new Error("生成的组件 PSD 缺少文档身份。");
+            const stem = output.name.slice(0, -4);
+            let componentUri: vscode.Uri | undefined;
+            for (let attempt = 0; attempt < 100 && !componentUri; attempt++) {
+              const name = attempt ? `${stem.slice(0, 140)}-${attempt + 1}.psd` : output.name;
+              const candidate = vscode.Uri.joinPath(target.owner.uri, "..", name);
+              if (fileKey(candidate) === fileKey(uri) || [...this.psd.documents.values()].some(item => fileKey(item.uri) === fileKey(candidate))) continue;
+              try {
+                await atomicWrite(candidate, componentBytes, undefined, false);
+                componentUri = candidate;
+                created.set(candidate, hash);
+              } catch (error) {
+                if (!(error instanceof vscode.FileSystemError && error.code === "FileExists")) throw error;
+              }
             }
+            if (!componentUri) throw new Error("找不到可用的组件 PSD 文件名：" + output.name);
+            componentFiles.set(fileKey(componentUri), { uri: componentUri, hash });
+            binding = { documentId: structure.documentId, source: relativeSource(target.owner.uri, componentUri) };
           }
-          if (!componentUri) throw new Error("找不到可用的组件 PSD 文件名：" + output.name);
-          componentFiles.set(fileKey(componentUri), { uri: componentUri, hash });
-          const binding = { documentId: structure.documentId, source: relativeSource(target.owner.uri, componentUri) };
-          componentBindings.push({ canvas: output.canvas, documentId: output.documentId, pageId: output.pageId, binding });
-          if (target.owner !== doc) {
-            const pending = external.get(target.owner) ?? { document: target.owner, version: target.version, draft: target.document };
-            pending.draft = { ...pending.draft, pages: pending.draft.pages.map(item => item.id === target.page.id ? { ...item, artPsd: binding, psdSync: undefined } : item) };
-            external.set(target.owner, pending);
-          }
+          recordBinding(target, output, binding);
         }
         const owned = doc.psds.get(uri.toString());
         if (owned?.model.dirty) throw new Error("目标 PSD 有未保存的切图配置，请先保存或放弃修改。");
         if ((this.psd.documents.has(uri.toString()) && this.psd.documents.get(uri.toString()) !== owned) || vscode.workspace.textDocuments.some(text => text.uri.toString() === uri!.toString() && text.isDirty)) throw new Error("目标 PSD 正在其他编辑会话中使用，请先关闭该会话。");
-        const bytes = Buffer.from(request.base64!, "base64");
         let previous: Uint8Array | undefined;
         await atomicWrite(uri, bytes, async () => {
-          await this.checkComponents(doc, request, uri, access);
+          await this.checkComponents(doc, request, uri, access, bytes);
           for (const file of componentFiles.values()) await checkComponentFile(file.uri, file.hash);
           currentPage();
           if (doc.disposed || doc.version !== version) throw new Error("画布已变化，请重新生成 PSD。");
           if ([...external.values()].some(item => item.document.version !== item.version))
             throw new Error("组件画布已变化，请重新生成 PSD。");
-          if (created.size) previous = await readIfPresent(uri);
+          if (componentBindings.length) previous = await readIfPresent(uri);
         });
-        if (created.size) replaced = { uri, hash: bytesHash(bytes), previous };
+        if (componentBindings.length) replaced = { uri, hash: bytesHash(bytes), previous };
       }
       const existing = doc.psds.get(uri.toString());
       const previewId = request.action === "load" ? page.artPsd!.documentId : undefined;
@@ -461,6 +566,10 @@ export class PagePsdController {
         const cancellation = new vscode.CancellationTokenSource();
         try { await this.psd.reloadFromDisk(psd, cancellation.token, previewId); }
         finally { cancellation.dispose(); }
+      }
+      if (selectionHash) {
+        currentPage();
+        if (psd.model.asset.sourceHash !== selectionHash) throw new Error("PSD 文件已变化，请重新选择绑定。");
       }
       if (psd.configReadIssue === FOREIGN_PSD_SETTINGS) {
         const action = request.action === "load" ? "，再点「重试」。" : "后再试一次。";

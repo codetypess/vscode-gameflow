@@ -148,6 +148,8 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 - [page-psd-binding.md](page-psd-binding.md) — Done：页面独立保存 PSD 文件关联；美术模式未绑定入口、生成即绑定、后台装载、多页文件资源隔离和保存重开完成。358 项共享测试、46 项原生宿主检查、新增页面浏览器/7 项像素及既有 14 组浏览器回归、生产构建通过。
 
+- [画板绑定 PSD 智能对象](psd-smart-object-binding.md) — 画板可选 PSD 内嵌智能对象，生成时将未绑定的引用原型绑定到主 PSD 的对应图层。
+
 - [internal-extension-updates.md](internal-extension-updates.md) — Verifying：分发服务与域名入口可用，签名目录及 Windows 真机升级已有验证；现行 0.1.2 提示确认流程见 internal-extension-update-prompts，macOS/多窗口/备份恢复等人工演练待验收。
 
 - [prototype-art-prefab-resource-modes.md](prototype-art-prefab-resource-modes.md) — Verifying：三种资源模式、69 张内置 PNG、UIButton 三态、控件图片部件、横向/圆形进度、PSD 生成/稳定关联和 Prefab 输出已实现，示例已直接更新；350 项共享测试、14 组浏览器、41 项 PSD/资源宿主、6 项实例宿主检查及生产构建通过。真实 Laya 工程和 Photoshop 往返待验收，复杂 PSD 变换与 imageFit 的目标映射边界已记录。

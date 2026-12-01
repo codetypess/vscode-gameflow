@@ -6,6 +6,7 @@ import { CUSTOM_IMAGE_DIRECTORY_KEY, customImageMime, listCustomImages } from ".
 import { customImageReader } from "./custom-image-directory";
 import type { GameFlowPage } from "../shared/model";
 import type { RevealPageBindingRequest } from "../shared/protocol";
+import { splitPsdBindingSource } from "../shared/psd-binding-source";
 
 const ACTIVE_PROJECT_KEY = "gameflow.activeProject";
 const directoryLabels = { resources: "资源导出根目录", prefabs: "预制体导出根目录", customImages: "自定义图片目录" };
@@ -171,7 +172,7 @@ export class WorkbenchSettingsController implements vscode.Disposable {
     if (!path || path !== request.expectedPath) throw new Error("页面绑定已变化，请重新定位文件。");
     const root = isPsd ? vscode.Uri.joinPath(canvas, "..") : (await this.directories()).prefabs;
     if (!root) throw new Error("请先在工作台设置中选择预制体导出根目录。");
-    const uri = vscode.Uri.joinPath(root, path);
+    const uri = vscode.Uri.joinPath(root, isPsd ? splitPsdBindingSource(path).file : path);
     let stat: vscode.FileStat;
     try { stat = await vscode.workspace.fs.stat(uri); }
     catch (error) {

@@ -8,18 +8,20 @@ import { builtinImage } from "../../shared/image-slots";
 import { builtinLayerGrid, builtinOrigin } from "../../shared/psd-builtin";
 import { nodeSlots, resourceUuid } from "../../shared/prefab-export";
 import { parsePsdBinary, patchPsdMetadata } from "../../shared/psd-binary";
-import type { PsdLayerMeta } from "../../shared/psd-meta";
+import { psdComponentSource, type PsdComponentSource, type PsdLayerMeta } from "../../shared/psd-meta";
+import { PSD_REFERENCED_PROTOTYPES } from "../../shared/psd-binding-source";
 import { resolvePageLayout } from "../../shared/ui-layout";
 import { controlHidden, remapControlReferences } from "../../shared/ui-parts";
 import { layoutLabel } from "../../shared/label-text";
 import { loadSliceImage } from "../psd/slice-render";
 import { paintSlice } from "./paint-slice";
 import { imageRenderSize } from "../../shared/image-rendering";
-import { embedPsdGroup, placeComponentPsd, type ComponentPsd } from "./psd-smart-object";
-import { mapPoint } from "../../shared/ui-transform";
+import { componentPsdContent, embedPsdGroup, placeComponentPsd, type ComponentPsd } from "./psd-smart-object";
+import { framePolygon, mapPoint, translation } from "../../shared/ui-transform";
 import { cellKey, resolveCellPage } from "../../shared/list-cell";
 import type { CanvasSources } from "../../shared/canvas-references";
-import { placeListCells, type PsdCellTemplate } from "./psd-list-cells";
+import type { CanvasNodeInfo } from "../../shared/canvas-instances";
+import { listCellPlacement, placeListCells, type PsdCellTemplate } from "./psd-list-cells";
 import { pagePsdFileName } from "../../shared/page-psd";
 import type { PsdComponentInstance } from "../../shared/page-sync";
 import { writeLayeredPsd } from "./write-psd";
@@ -30,6 +32,7 @@ interface PrototypePsdOptions {
   sources?: CanvasSources;
   referenceDocument?: GameFlowDocument;
   preserveComponentRoot?: boolean;
+  nodeInfo?: ReadonlyMap<string, CanvasNodeInfo>;
 }
 
 function componentLayers(page: GameFlowPage, children: Layer[], metadata: Map<number, PsdLayerMeta>, trackRoot = false) {
@@ -43,6 +46,14 @@ function componentLayers(page: GameFlowPage, children: Layer[], metadata: Map<nu
       return layer.hidden ? { ...child, hidden: true } : child;
     });
   });
+}
+
+const referencedGroupKey = JSON.stringify(["referenced-prototypes"]);
+const referenceTemplateKey = (source: PsdComponentSource) => JSON.stringify(["reference-template", source.documentId, source.pageId]);
+
+function checkPsdLayerNames(page: GameFlowPage) {
+  if (page.nodes.some(node => node.name === PSD_REFERENCED_PROTOTYPES))
+    throw new Error(`画板「${page.name}」中的图层「${PSD_REFERENCED_PROTOTYPES}」使用了 PSD 保留名称，请重命名后再生成。`);
 }
 
 export async function generatePrototypePsd(document: GameFlowDocument, page: GameFlowPage,
@@ -60,6 +71,7 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
   templates = new Map<string, PsdCellTemplate>(), trail: string[] = []): Promise<{
   composite: HTMLCanvasElement; children: Layer[]; linkedFiles: LinkedFile[]; metadata: Map<number,PsdLayerMeta>;
 }> {
+  checkPsdLayerNames(page);
   if(page.frame.width>4096||page.frame.height>4096||page.frame.width*page.frame.height>8_000_000)throw new Error("生成 PSD 支持 4096 边长、800 万像素以内的画布。");
   initializeCanvas((w,h)=>{const c=window.document.createElement("canvas");c.width=w;c.height=h;return c;},(w,h)=>new ImageData(w,h));
   const layout=resolvePageLayout(page);if(layout.issues.length)throw new Error(layout.issues.map(i=>i.message).join("；"));
@@ -72,7 +84,10 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
     reserved.add(layer.layerId);
     if (layer.documentId !== documentId) continue;
     const ref = layer.prototype;
-    const key = typeof layer.listNodeId === "string" && Number.isInteger(layer.listCellIndex)
+    const componentSource = layer.referencedTemplate === true ? psdComponentSource(layer.componentSource) : undefined;
+    const key = componentSource ? referenceTemplateKey(componentSource)
+      : layer.referencedPrototypes === true ? referencedGroupKey
+      : typeof layer.listNodeId === "string" && Number.isInteger(layer.listCellIndex)
       ? layerKey(layer.listNodeId, "cell:" + layer.listCellIndex)
       : prototypeLayerRef(ref) && ref.documentId === document.documentId && ref.pageId === page.id ? layerKey(ref.nodeId, ref.slot) : undefined;
     if (!key) continue;
@@ -93,16 +108,35 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
     layer.id=++nativeId;metadata.set(layer.id,m);return layer;
   };
   const references = { referenceDocument: options.referenceDocument ?? document, sources: options.sources ?? {} };
+  const referencedTemplates = new Map<string, { source: ComponentPsd; content: Awaited<ReturnType<typeof componentPsdContent>> }>();
+  async function referenceContent(source: ComponentPsd) {
+    const key = referenceTemplateKey(source.origin);
+    const existing = referencedTemplates.get(key);
+    if (existing) return existing.content;
+    const content = await componentPsdContent(source);
+    referencedTemplates.set(key, { source, content });
+    return content;
+  }
   const renderList = async (node: GameFlowNode, children: Layer[]) => {
     const ref = node.cellPrefab!;
     if ("uuid" in ref) throw new Error("未定位到列表项模板 " + ref.uuid);
     const key = cellKey(ref);
     if (trail.includes(key)) throw new Error("列表项模板循环引用：" + node.name);
     const target = resolveCellPage(references.referenceDocument, references.sources, ref);
+    checkPsdLayerNames(target.page);
+    const geometry = layout.nodes.get(node.id)!;
+    const source = componentPsds?.get(node.id);
+    const canonical = source && { page: target.page, ...await referenceContent(source) };
     const rows = page.nodes.filter(child => child.parentId === node.id);
     async function templateFor(index: number) {
       let visual = target.page, cacheKey = key;
       const row = rows[index];
+      const instance = row && options.nodeInfo?.get(row.id);
+      const rowReference = instance?.reference ?? row?.prefab;
+      const edits = instance?.stored?.instanceEdits ?? row?.instanceEdits;
+      const usesTemplate = rowReference && rowReference.pageId === target.page.id && rowReference.documentId === target.document.documentId &&
+        (instance?.source ?? rowReference.source) === target.source && !edits?.overrides.length && !edits?.additions.length;
+      if (canonical && (!row || usesTemplate)) return canonical;
       if (row && !row.prefab) {
         // Compose the row in template space. Normalized IDs let identical rows share one smart object.
         const members = descendants(page, row.id);
@@ -127,7 +161,7 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
       templates.set(cacheKey, template);
       return template;
     }
-    await placeListCells(node, layout.nodes.get(node.id)!, target.page, templateFor, compositeContext, controlHidden(page, node), (layer, index, file) => {
+    await placeListCells(node, geometry, target.page, templateFor, compositeContext, controlHidden(page, node), (layer, index, file) => {
       linkedFiles.set(file.id, file);
       children.push(withMeta(layer, { ...identity(layerKey(node.id, "cell:" + index)), listNodeId: node.id, listCellIndex: index }));
     });
@@ -168,7 +202,7 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
         const corners = [{ x: 0, y: 0 }, { x: frame.width, y: 0 },
           { x: frame.width, y: frame.height }, { x: 0, y: frame.height }];
         const transform = corners.map(point => mapPoint(geometry.matrix, point)).flatMap(point => [point.x, point.y]);
-        const { layer, file } = await placeComponentPsd(source, transform, node.name);
+        const { layer, file } = await placeComponentPsd(source, transform, node.name, await referenceContent(source));
         linkedFiles.set(file.id, file);
         layer.hidden = controlHidden(page, node);
         if (!layer.hidden) compositeContext.drawImage(layer.canvas!, layer.left!, layer.top!);
@@ -201,5 +235,17 @@ async function renderPrototypePsd(document: GameFlowDocument, page: GameFlowPage
     return withMeta({name:node.name,opened:true,children,hidden:node.hidden},group);
   };
   const children:Layer[]=[];for(const node of page.nodes.filter(n=>!n.parentId))children.push(await build(node));
+  const referencedPrototypes: Layer[] = [];
+  for (const [key, { content, source }] of referencedTemplates) {
+    const { file, bitmap } = content;
+    const corners = framePolygon(translation(0, 0), bitmap.width, bitmap.height);
+    linkedFiles.set(file.id, file);
+    referencedPrototypes.push(withMeta({ name: source.prototypeName, canvas: bitmap,
+      placedLayer: listCellPlacement(content, corners) }, {
+      ...identity(key), referencedTemplate: true, componentSmartObject: true, componentSource: source.origin,
+    }));
+  }
+  if (referencedPrototypes.length) children.push(withMeta({ name: PSD_REFERENCED_PROTOTYPES,
+    hidden: true, opened: false, children: referencedPrototypes }, { ...identity(referencedGroupKey), referencedPrototypes: true }));
   return { composite, children, linkedFiles: [...linkedFiles.values()], metadata };
 }

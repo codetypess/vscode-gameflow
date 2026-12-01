@@ -11,7 +11,12 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     { id: "pageb001", name: "红色页", kind: "screen", frame: { x: 390, y: 0, width: 320, height: 240 }, nodes: [{ id: "nodeb001", name: "确认按钮", type: "button", frame: { x: 30, y: 80, width: 240, height: 60 }, normalSkin: { builtin: "button/red" } }] }
   ] };
   try {
-    await context.addInitScript(doc => { if (!localStorage.getItem("page-psd-test-initialized")) { localStorage.setItem("gameflow.prototype.v1", JSON.stringify(doc)); localStorage.setItem("page-psd-test-initialized", "yes"); } }, document);
+    await context.addInitScript(doc => {
+      if (localStorage.getItem("page-psd-test-initialized")) return;
+      localStorage.setItem("gameflow.prototype.v1", JSON.stringify(doc));
+      localStorage.setItem("gameflow.designSize", JSON.stringify({ width: 380, height: 1334 }));
+      localStorage.setItem("page-psd-test-initialized", "yes");
+    }, document);
     await page.goto((process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5191") + "/");
     await page.locator(".page-group").first().waitFor();
     const more = page.locator(".canvas-toolbar").getByRole("button", { name: "更多", exact: true });
@@ -28,6 +33,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       await openMore();
       assert.equal(await moreMenu.getByRole("menuitem", { name: "生成 PSD", exact: true }).isDisabled(), !enabled);
       assert.equal(await moreMenu.getByRole("menuitem", { name: /^(重新)?绑定 PSD$/ }).isDisabled(), !enabled);
+      assert.equal(await moreMenu.getByRole("menuitem", { name: "绑定整个 PSD", exact: true }).isDisabled(), !enabled);
       assert.equal(await sliceItem.isVisible(), true);
       assert.equal(await sliceItem.isDisabled(), true);
       assert(await moreMenu.getByRole("menuitem", { name: "解除 PSD 绑定", exact: true }).isDisabled());
@@ -67,8 +73,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const pageOutline = await outline(selectedBoard), frameOutline = await outline(designFrame);
     await checkMore(false);
     await openBoardMenu("pagea001");
-    assert.deepEqual((await boardMenu.getByRole("menuitem").allTextContents()).slice(1, 10),
-      ["重命名画板", "另存为 PNG 快照…", "PSD 切图", "生成 PSD", "绑定 PSD", "PSD 同步", "预制体同步", "解除 PSD 绑定", "解除预制体绑定"]);
+    assert.deepEqual((await boardMenu.getByRole("menuitem").allTextContents()).slice(1, 11),
+      ["重命名画板", "另存为 PNG 快照…", "PSD 切图", "生成 PSD", "绑定 PSD", "绑定整个 PSD", "PSD 同步", "预制体同步", "解除 PSD 绑定", "解除预制体绑定"]);
     assert(await boardAction("PSD 切图").isDisabled());
     assert(await boardAction("PSD 同步").isDisabled());
     assert(await boardAction("生成 PSD").isEnabled());
@@ -87,8 +93,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await page.locator('[data-page-id="pageb001"] .page-caption').dblclick();
     await page.locator('.canvas-viewport[aria-label="页面编辑画布"]').waitFor();
     await openEditingBackground();
-    assert.deepEqual((await editingMenu.getByRole("menuitem").allTextContents()).slice(2, 9),
-      ["PSD 切图", "生成 PSD", "绑定 PSD", "PSD 同步", "预制体同步", "解除 PSD 绑定", "解除预制体绑定"]);
+    assert.deepEqual((await editingMenu.getByRole("menuitem").allTextContents()).slice(2, 10),
+      ["PSD 切图", "生成 PSD", "绑定 PSD", "绑定整个 PSD", "PSD 同步", "预制体同步", "解除 PSD 绑定", "解除预制体绑定"]);
     assert(await editingAction("PSD 切图").isDisabled());
     assert(await editingAction("PSD 同步").isDisabled());
     assert(await editingAction("生成 PSD").isEnabled());
@@ -126,6 +132,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await pageMenu.getByRole("menuitem", { name: "红色页" }).click();
     assert.equal(await selectedRow.getAttribute("aria-selected"), "true");
     await switchPage.press("ArrowDown");
+    await pageMenu.waitFor();
     await page.keyboard.press("Escape");
     await pageMenu.waitFor({ state: "hidden" });
     assert.equal(await selectedRow.getAttribute("aria-selected"), "true");
@@ -333,7 +340,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       await openMore();
       const menuBounds = await moreMenu.boundingBox();
       assert.ok(menuBounds && menuBounds.x >= 0 && menuBounds.x + menuBounds.width <= width && menuBounds.y >= 0 && menuBounds.y + menuBounds.height <= 760, "More menu stays in the narrow viewport");
-      assert.equal(await moreMenu.getByRole("menuitem").count(), 9);
+      assert.equal(await moreMenu.getByRole("menuitem").count(), 10);
       assert.deepEqual((await moreMenu.getByRole("menuitem").allTextContents()).slice(0, 2), ["从 PSD 导入原型…", "PSD 切图"]);
       assert.equal(await moreMenu.getByRole("menuitem", {name:"PSD 同步"}).isEnabled(), true);
       await page.screenshot({ path: path.join(output, "narrow-" + width + ".png") });

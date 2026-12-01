@@ -6,18 +6,25 @@ import { exportSlicesToDirectory } from "../../shared/psd-export-directory";
 import { pagePsdFileName } from "../../shared/page-psd";
 import { composeCanvasPage } from "../../shared/canvas-instances";
 import { loadCanvasSources, type CanvasSources } from "../../shared/canvas-references";
-import { psdComponentInstances } from "../../shared/page-sync";
-import { isPagePsdSource, parseGameFlowDocument, serializeGameFlowDocument, type GameFlowDocument, type GameFlowPage } from "../../shared/model";
+import { componentPsdTargets } from "../../shared/page-psd-components";
+import { isPagePsdSource, parseGameFlowDocument, serializeGameFlowDocument, type GameFlowDocument, type GameFlowPage, type PagePsdBinding } from "../../shared/model";
 import type { ArtifactPsd } from "../../shared/artifact-job";
 import { type Args } from "./arguments";
 import { type Canvas, outputPath, syncOptions } from "./canvas";
 import { ArtifactFiles, codec } from "./files";
 import { render } from "./renderer";
+import { splitPsdBindingSource } from "../../shared/psd-binding-source";
+import { embeddedPsdAsset, generatedComponentObjects, readEmbeddedPsd, regeneratedComponentObjects } from "../../shared/psd-smart-object-binding";
 
-async function open(files: ArtifactFiles, file: string, expected?: string) {
+async function open(files: ArtifactFiles, file: string, expected?: string, layerPath?: string) {
   file = outputPath(file,".psd");
   const bytes = await files.required(file);
   if (bytes.length > 32*1024*1024) throw new Error("PSD 超过 32 MB " + file);
+  if (layerPath) {
+    const entry = readEmbeddedPsd(bytes, layerPath);
+    const asset = embeddedPsdAsset(entry, await codec.hash(entry.bytes), expected);
+    return { file, layerPath, asset, bytes: Buffer.from(entry.bytes), linkedId: asset.hasEmbeddedIdentity ? undefined : entry.linkedId };
+  }
   let asset = createPsdStructure(parsePsdBinary(bytes),path.basename(file),await codec.hash(bytes));
   const config = await files.read(sidecarName(file));
   if (config) {
@@ -28,9 +35,9 @@ async function open(files: ArtifactFiles, file: string, expected?: string) {
   return {file,asset,bytes};
 }
 type Opened = Awaited<ReturnType<typeof open>>;
-const payload = ({asset,bytes}: Opened): ArtifactPsd => ({name:asset.name,bytes:bytes.toString("base64"),config:makeSidecar(asset)});
-export async function boundImages(files: ArtifactFiles, file: string, id: string) {
-  const psd = await open(files,file,id);
+const payload = ({asset,bytes,linkedId}: Opened): ArtifactPsd => ({name:asset.name,bytes:bytes.toString("base64"),config:makeSidecar(asset),linkedId});
+export async function boundImages(files: ArtifactFiles, file: string, id: string, layerPath?: string) {
+  const psd = await open(files,file,id,layerPath);
   return (await render({action:"images",psd:payload(psd)})).images!;
 }
 async function configure(files: ArtifactFiles, asset: PsdAsset, settings?: string) {
@@ -71,29 +78,25 @@ export async function sliceOperation(files: ArtifactFiles,args: Args) {
   }
 }
 async function bind(owner: string,doc: GameFlowDocument,pageId: string,psd: Opened,sources: CanvasSources) {
-  const source = path.relative(path.dirname(owner),psd.file).split(path.sep).join("/");
+  const source = path.relative(path.dirname(owner),psd.file).split(path.sep).join("/") + (psd.layerPath ? "#" + psd.layerPath : "");
   if (!isPagePsdSource(source)) throw new Error("画布和 PSD 需要可保存的相对路径。");
   const result = await render({action:"bind",document:doc,sources,pageId,source,psd:payload(psd)});
   return result.page!;
 }
-async function componentInputs(files: ArtifactFiles,canvas: Canvas,page: GameFlowPage) {
+async function componentInputs(files: ArtifactFiles,canvas: Canvas,page: GameFlowPage,includeListTemplates: boolean) {
   const inputs: Record<string,ArtifactPsd> = {};
   const seen = new Set<string>();
   async function visit(current: GameFlowPage, containing: string) {
     const composed = composeCanvasPage(canvas.doc,current,canvas.sources,containing);
     if (composed.errors.size) throw new Error([...composed.errors.values()].join("；"));
-    for (const id of psdComponentInstances(composed).keys()) {
-      const info = composed.info.get(id)!;
-      const source = info.source || "";
-      const owner = source ? canvas.sources[source]?.document : canvas.doc;
-      const target = owner?.pages.find(p=>p.id===info.sourcePageId);
-      if (!target) throw new Error("找不到组件画板 " + id);
+    for (const { canvas: source, page: target } of componentPsdTargets(canvas.doc,canvas.sources,composed,includeListTemplates).values()) {
       const key = JSON.stringify([source,target.id]);
       if (seen.has(key)) continue;
       seen.add(key);
       if (target.artPsd) {
-        const file = path.resolve(path.dirname(source ? path.resolve(path.dirname(canvas.file),source) : canvas.file),target.artPsd.source);
-        if (await files.read(file)) { inputs[key]=payload(await open(files,file,target.artPsd.documentId)); continue; }
+        const binding = splitPsdBindingSource(target.artPsd.source);
+        const file = path.resolve(path.dirname(source ? path.resolve(path.dirname(canvas.file),source) : canvas.file),binding.file);
+        if (await files.read(file)) { inputs[key]=payload(await open(files,file,target.artPsd.documentId,binding.layerPath)); continue; }
       }
       await visit(target,source);
     }
@@ -110,15 +113,17 @@ export async function pagePsd(files: ArtifactFiles,args: Args,canvas: Canvas) {
   }
   const page = canvas.select(), folder = path.dirname(file);
   if (args.command==="psd-bind") {
-    const chosen = outputPath(args.get("psd"),".psd");
-    const input = await open(files,chosen);
+    const binding = splitPsdBindingSource(args.get("psd"));
+    const chosen = outputPath(binding.file,".psd");
+    const input = await open(files,chosen,undefined,binding.layerPath);
     const next = await bind(file,doc,page.id,input,sources);
-    if (!input.asset.hasEmbeddedIdentity && !await files.read(sidecarName(chosen))) await files.put(sidecarName(chosen),JSON.stringify(makeSidecar(input.asset),null,2)+"\n");
+    if (!binding.layerPath && !input.asset.hasEmbeddedIdentity && !await files.read(sidecarName(chosen))) await files.put(sidecarName(chosen),JSON.stringify(makeSidecar(input.asset),null,2)+"\n");
     await canvas.update(next); return {binding:next.artPsd};
   }
-  const bound = page.artPsd && path.resolve(folder,page.artPsd.source);
-  const old = bound && await files.read(bound) ? await open(files,bound,page.artPsd!.documentId) : undefined;
-  const componentFiles = await componentInputs(files,canvas,page);
+  const boundSource = page.artPsd && splitPsdBindingSource(page.artPsd.source);
+  const bound = boundSource && path.resolve(folder,boundSource.file);
+  const old = bound && await files.read(bound) ? await open(files,bound,page.artPsd!.documentId,boundSource.layerPath) : undefined;
+  const componentFiles = await componentInputs(files,canvas,page,args.command === "psd-generate");
   const inputs = {document:doc,pageId:page.id,sources,psd:old && payload(old),componentFiles};
   if (args.command==="psd-sync") {
     if (!old) throw new Error("请先绑定可读取的 PSD。");
@@ -132,6 +137,7 @@ export async function pagePsd(files: ArtifactFiles,args: Args,canvas: Canvas) {
       if (result.bytes) {
         const target = outputPath(args.value("out") ?? old.file.slice(0,-4)+"-sync-"+Date.now()+".psd",".psd");
         const bytes = codec.decode(result.bytes);
+        if (old.layerPath && !path.relative(old.file,target)) throw new Error("请使用新的 PSD 文件保存智能对象的同步结果。");
         const overwriteSource = path.relative(old.file,target)==="" && args.has("force");
         await files.put(target,bytes,overwriteSource);
         const output = createPsdStructure(parsePsdBinary(bytes),path.basename(target),await codec.hash(bytes));
@@ -148,19 +154,26 @@ export async function pagePsd(files: ArtifactFiles,args: Args,canvas: Canvas) {
     return {changes:result.changes,applied:options.apply};
   }
   const target = outputPath(args.value("out") ?? path.join(folder,pagePsdFileName(page.name)),".psd");
+  if (bound && boundSource.layerPath && !path.relative(bound, target))
+    throw new Error("请选择与当前智能对象所属 PSD 不同的保存路径。");
   const source = path.relative(folder,target).split(path.sep).join("/");
   if (!isPagePsdSource(source)) throw new Error("无法保存 PSD 的相对路径。");
-  for (const key of Object.keys(componentFiles)) {
+  const result = await render({...inputs,action:"generate",source});
+  const bytes = codec.decode(result.bytes!);
+  const checks: { canvas: string; documentId: string; pageId: string; ownerFile: string; layerPath: string; binding: PagePsdBinding; hash: string }[] = [];
+  for (const [key, input] of Object.entries(componentFiles)) {
     const [containing,id] = JSON.parse(key) as [string,string];
     const owner = containing ? sources[containing].document! : doc;
     const binding = owner.pages.find(p=>p.id===id)!.artPsd!;
     const ownerFile = containing ? path.resolve(folder,containing) : file;
-    if (!path.relative(target,path.resolve(path.dirname(ownerFile),binding.source))) throw new Error("输出与组件源 PSD 路径相同。");
+    const { file: componentFile, layerPath } = splitPsdBindingSource(binding.source);
+    if (path.relative(target,path.resolve(path.dirname(ownerFile),componentFile))) continue;
+    if (!layerPath) throw new Error("输出与组件源 PSD 路径相同。");
+    checks.push({ canvas: containing, documentId: owner.documentId, pageId: id, ownerFile, layerPath, binding, hash: input.config.source.sha256 });
   }
   const previousConfig = await files.read(sidecarName(target));
-  if (previousConfig && !(args.has("force") && bound && !path.relative(bound,target))) throw new Error("目标切图配置已存在 " + sidecarName(target));
-  const result = await render({...inputs,action:"generate",source});
-  const bytes = codec.decode(result.bytes!);
+  if (previousConfig && !(args.has("force") && bound && !boundSource.layerPath && !path.relative(bound,target)))
+    throw new Error("目标切图配置已存在 " + sidecarName(target));
   await files.put(target,bytes,args.has("force"));
   if (previousConfig) {
     const output = createPsdStructure(parsePsdBinary(bytes),path.basename(target),await codec.hash(bytes));
@@ -169,15 +182,31 @@ export async function pagePsd(files: ArtifactFiles,args: Args,canvas: Canvas) {
   }
   const updated = result.page!;
   const owners = new Map<string,GameFlowDocument>([[file,{...doc,pages:doc.pages.map(p=>p.id===page.id?updated:p)}]]);
-  for (const item of result.components ?? []) {
+  const regenerated = regeneratedComponentObjects(bytes, checks);
+  for (const check of checks) {
+    const entry = await regenerated(check, check.layerPath, check.binding.documentId, check.hash, codec.hash);
+    if (entry.path === check.layerPath) continue;
+    const owner = owners.get(check.ownerFile) ?? sources[check.canvas].document!;
+    const binding = { ...check.binding, source: splitPsdBindingSource(check.binding.source).file + "#" + entry.path };
+    owners.set(check.ownerFile, { ...owner, pages: owner.pages.map(p => p.id === check.pageId ? { ...p, artPsd: binding } : p) });
+  }
+  const components = result.components ?? [];
+  const embedded = generatedComponentObjects(bytes, components.some(item => item.embedded) ? components : []);
+  for (const item of components) {
     const ownerFile = item.canvas ? path.resolve(folder,item.canvas) : file;
     const owner = owners.get(ownerFile) ?? sources[item.canvas]?.document;
     if (!owner) throw new Error("找不到组件源画布 " + item.canvas);
-    const base = path.join(path.dirname(ownerFile),path.basename(item.name,".psd"));
-    let next = base+".psd", n = 2;
-    while (await files.read(next) || await files.read(sidecarName(next))) next = base+"-"+n++ +".psd";
-    await files.put(next,codec.decode(item.base64),false);
-    const component = await open(files,next);
+    let component: Opened;
+    if (item.embedded) {
+      const entry = embedded(item);
+      component = await open(files, target, entry.origin?.psdId, entry.path);
+    } else {
+      const base = path.join(path.dirname(ownerFile),path.basename(item.name,".psd"));
+      let next = base+".psd", n = 2;
+      while (await files.read(next) || await files.read(sidecarName(next))) next = base+"-"+n++ +".psd";
+      await files.put(next,codec.decode(item.base64),false);
+      component = await open(files,next);
+    }
     const registry = item.canvas ? await loadCanvasSources(owner,async relative=>
       parseGameFlowDocument((await files.required(path.resolve(path.dirname(ownerFile),relative))).toString("utf8"))) : sources;
     const boundPage = await bind(ownerFile,owner,item.pageId,component,registry);

@@ -1,26 +1,15 @@
 import { composeCanvasPage, type CanvasComposition } from "../../shared/canvas-instances";
 import type { CanvasSources } from "../../shared/canvas-references";
-import { type GameFlowDocument, type GameFlowPage } from "../../shared/model";
+import type { GameFlowDocument } from "../../shared/model";
 import { type ComponentPage, type ComponentPsdCheck, type ComponentPsdOutput } from "../../shared/page-psd-protocol";
 import { psdComponentInstances } from "../../shared/page-sync";
 import { resourceUuid } from "../../shared/prefab-export";
 import { pagePsdFileName } from "../../shared/page-psd";
 import { encodePsd, requestPsd, sourceBytes } from "./page-psd";
-import type { ComponentPsd } from "./psd-smart-object";
+import { psdContentHash, type ComponentPsd } from "./psd-smart-object";
+import { componentPsdTargets, type ComponentPsdTarget } from "../../shared/page-psd-components";
 
-export type ComponentPsdTarget = ComponentPage & { document: GameFlowDocument; page: GameFlowPage };
-
-export function componentPsdTargets(document: GameFlowDocument, sources: CanvasSources, composition: CanvasComposition) {
-  const targets = new Map<string, ComponentPsdTarget>();
-  for (const id of psdComponentInstances(composition).keys()) {
-    const instance = composition.info.get(id)!;
-    const canvas = instance.source ?? "";
-    const owner = canvas ? sources[canvas]?.document : document;
-    const page = owner?.pages.find(item => item.id === instance.sourcePageId);
-    if (owner && page) targets.set(id, { canvas, documentId: owner.documentId, pageId: page.id, page, document: owner });
-  }
-  return targets;
-}
+export { componentPsdTargets, type ComponentPsdTarget };
 
 const targetKey = (target: ComponentPage) => JSON.stringify([target.canvas, target.documentId, target.pageId]);
 const reference = ({ canvas, documentId, pageId }: ComponentPage): ComponentPage => ({ canvas, documentId, pageId });
@@ -36,7 +25,8 @@ export async function readComponentPsd(target: ComponentPsdTarget, purpose: "gen
   if (loaded.asset.documentId !== binding.documentId) throw new Error("组件 PSD 关联已变化");
   const { sourceHash } = loaded.asset;
   const check: ComponentPsdCheck = { ...reference(target), binding, hash: sourceHash };
-  const source: ComponentPsd = { name: loaded.asset.name, embeddedName: pagePsdFileName(target.page.name), bytes: sourceBytes(loaded.asset),
+  const source: ComponentPsd = { name: loaded.asset.name, embeddedName: pagePsdFileName(target.page.name), bytes: sourceBytes(loaded.asset), linkedId: loaded.linkedId,
+    prototypeName: target.page.name,
     origin: { documentId: target.documentId, pageId: target.pageId, psdId: binding.documentId, sourceHash, embeddedHash: sourceHash } };
   return { source, check };
 }
@@ -63,11 +53,10 @@ export async function prepareComponentPsdGeneration(document: GameFlowDocument, 
   const checks: ComponentPsdCheck[] = [];
   const generated = new Map<string, ComponentPsd>();
   const { generatePrototypePsd } = await import("./prototype-psd");
-  const { psdContentHash } = await import("./psd-smart-object");
   async function collect(composition: CanvasComposition, ancestors: ReadonlySet<string>) {
     if (composition.errors.size) throw new Error([...composition.errors.values()][0]);
     const psds = new Map<string, ComponentPsd>();
-    for (const [nodeId, target] of componentPsdTargets(document, sources, composition)) {
+    for (const [nodeId, target] of componentPsdTargets(document, sources, composition, true)) {
       const key = targetKey(target);
       if (ancestors.has(key)) throw new Error("检测到循环画布引用。");
       let source = generated.get(key);
@@ -80,12 +69,15 @@ export async function prepareComponentPsdGeneration(document: GameFlowDocument, 
           const projected = composeCanvasPage(document, target.page, sources, target.canvas);
           const nested = await collect(projected, new Set([...ancestors, key]));
           const name = pagePsdFileName(target.page.name);
-          const bytes = await generatePrototypePsd(target.document, projected.page, psdComponentInstances(projected), { referenceDocument: document, sources }, nested);
+          const bytes = await generatePrototypePsd(target.document, projected.page, psdComponentInstances(projected),
+            { referenceDocument: document, sources, nodeInfo: projected.info }, nested);
           const sourceHash = await psdContentHash(bytes);
           const psdId = resourceUuid(target.documentId + ":" + target.pageId + ":psd");
-          source = { name, embeddedName: name, bytes,
+          source = { name, embeddedName: name, prototypeName: target.page.name, bytes,
             origin: { documentId: target.documentId, pageId: target.pageId, psdId, sourceHash, embeddedHash: sourceHash } };
-          outputs.push({ ...reference(target), name, base64: encodePsd(bytes), missingBinding: target.page.artPsd });
+          outputs.push(target.page.artPsd
+            ? { ...reference(target), name, base64: encodePsd(bytes), missingBinding: target.page.artPsd }
+            : { ...reference(target), embedded: true });
         }
         generated.set(key, source);
       }

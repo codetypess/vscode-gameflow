@@ -9,7 +9,14 @@ export class Uri {
   scheme = "file"; authority = "";
   constructor(public path: string) {}
   get fsPath() { return this.path; }
-  with(change: { path: string }) { return new Uri(change.path); }
+  fragment = "";
+  with(change: { path?: string; fragment?: string }) {
+    const uri = new Uri(change.path ?? this.path);
+    uri.scheme = this.scheme;
+    uri.authority = this.authority;
+    uri.fragment = change.fragment ?? this.fragment;
+    return uri;
+  }
   static joinPath(uri: Uri, ...parts: string[]) { return new Uri(posix.join(uri.path, ...parts)); }
   static parse(value: string) {
     const url = new URL(value);
@@ -18,7 +25,7 @@ export class Uri {
     uri.authority = url.host;
     return uri;
   }
-  toString() { return `file://${this.path}`; }
+  toString() { return `file://${this.path}${this.fragment ? "#" + this.fragment : ""}`; }
 }
 export class Disposable {
   constructor(private run: () => void) {}

@@ -15,6 +15,8 @@ import { bytesHash } from "../src/psd-document-model";
 import { parsePsdBinary, patchPsdMetadata } from "../shared/psd-binary";
 import { makeSidecar, sidecarName } from "../shared/psd-meta";
 import { pagePsdFixture } from "./page-psd-fixture";
+import { writePsdUint8Array, type Layer } from "ag-psd";
+import { hasEmbeddedPsd, readEmbeddedPsd } from "../shared/psd-smart-object-binding";
 const tests: { name: string; run: () => void | Promise<void> }[] = [];
 const test = (name: string, run: () => void | Promise<void>) => tests.push({ name, run });
 export const pagePsdTests = tests;
@@ -27,7 +29,7 @@ test("bound artwork notifications follow files through replacement, rebinding an
     onDidChangeViewState(fn: () => void) { viewChanged = fn; return { dispose() { viewChanged = () => {}; } }; } };
   const watch = new PagePsdWatcher(new Uri("/layouts/main.gameflow.json") as unknown as vscode.Uri, panel as unknown as vscode.WebviewPanel);
   const bind = (source: string) => ({ ...page, artPsd: { source, documentId: "same-id" } });
-  watch.update([bind("../art/a[2].psd"), bind("../art/b.psd")]);
+  watch.update([bind("../art/a[2].psd#组/智能对象"), bind("../art/b.psd")]);
   assert.equal(referenceHost.watchers.length, 1);
   const folder = referenceHost.watchers[0], a = new Uri("/art/a[2].psd");
   folder.change.fire(a); folder.delete.fire(a); folder.create.fire(a);
@@ -35,7 +37,7 @@ test("bound artwork notifications follow files through replacement, rebinding an
   viewChanged();
   assert.deepEqual(messages, []);
   panel.visible = true; viewChanged();
-  assert.deepEqual(messages, [{ type: "pagePsdChanged", sources: ["../art/a[2].psd"] }]);
+  assert.deepEqual(messages, [{ type: "pagePsdChanged", sources: ["../art/a[2].psd#组/智能对象"] }]);
   folder.change.fire(a);
   watch.update([bind("new.psd")]);
   assert.ok(folder.disposed); viewChanged();
@@ -169,8 +171,9 @@ function fixture() {
 }
 test("page PSD bindings persist independently and reject absolute or malformed sources", () => {
   const f = fixture();
-  for (const source of ["login.psd", "../art/登录.psd", "layouts/menu.PSD"]) assert.ok(isPagePsdSource(source));
-  for (const source of ["", "/art/a.psd", "C:/art/a.psd", "a\\b.psd", "file:///a.psd", "a.png", "a.psd\n"]) assert.equal(isPagePsdSource(source), false, source);
+  for (const source of ["login.psd", "../art/登录.psd", "layouts/menu.PSD", "login.psd#组/对象~2/%2F%23"]) assert.ok(isPagePsdSource(source));
+  for (const source of ["", "/art/a.psd", "C:/art/a.psd", "a\\b.psd", "file:///a.psd", "a.png", "a.psd\n",
+    "a.psd#", "a.psd#/对象", "a.psd#组//对象", "a.psd#组/../对象", "a.psd#组/对象#", "a.psd#坏%2"]) assert.equal(isPagePsdSource(source), false, source);
   for (const binding of [null, { source: "a.psd" }, { source: "a.psd", documentId: " " }, { source: "a.psd", documentId: "a", extra: true }]) assert.equal(isPagePsdBinding(binding), false);
   f.page.artPsd = { source: "../art/login.psd", documentId: "art" };
   f.document.pages.push({ ...f.page, id: "other", nodes: [], artPsd: { source: "menu.psd", documentId: "menu" } });
@@ -352,6 +355,120 @@ test("host page PSD choice and generation cancellation leave the working copy un
   for (const action of ["choose", "generate"] as const) assert.equal((await f.controller.handle(f.doc, { type: "pagePsd", requestId: action, pageId: "page", action, name: "a.psd", base64: "YWJj" })).cancelled, true);
   assert.equal(f.opens, 0); assert.equal(f.doc.getText(), before); assert.equal(referenceHost.files.size, 0);
 });
+
+const pixel = { width: 1, height: 1, data: new Uint8ClampedArray([1, 2, 3, 255]) };
+function smartObjectFixture(bytes: Uint8Array, name: string, linkedId: string, layerId = 1, sibling?: Layer, group = "界面/组") {
+  const object: Layer = { id: layerId, name, imageData: pixel,
+    placedLayer: { id: linkedId, type: "raster", width: 1, height: 1, transform: [0, 0, 1, 0, 1, 1, 0, 1] } };
+  return writePsdUint8Array({ width: 1, height: 1, imageData: pixel,
+    children: [{ name: group, children: sibling ? [sibling, object] : [object] }],
+    linkedFiles: [{ id: linkedId, name: "content.psd", type: "8BPS", data: bytes }] });
+}
+
+test("manual PSD binding chooses actual nested smart objects and loads stable contents", async () => {
+  const f = hostFixture();
+  const linked = (suffix: number) => "12345678-1234-1234-1234-123456789ab" + suffix;
+  const plain = writePsdUint8Array({ width: 1, height: 1, imageData: pixel, children: [{ name: "绘制", imageData: pixel }] });
+  const nested = smartObjectFixture(plain, "列表#项", linked(1));
+  const outer = smartObjectFixture(nested, "窗口", linked(2), 1, { name: "窗口", imageData: pixel });
+  const path = "界面%2F组/窗口/界面%2F组/列表%23项";
+  assert.equal(hasEmbeddedPsd(outer), true);
+  assert.equal(hasEmbeddedPsd(plain), false);
+  assert.deepEqual(readEmbeddedPsd(outer, path).bytes, plain);
+  referenceHost.picked = new Uri("/workspace/art/main.psd");
+  referenceHost.files.set(referenceHost.picked.path, outer);
+  const request = { type: "pagePsd" as const, action: "choose" as const, requestId: "choose", pageId: f.page.id };
+  const inspect = async () => {
+    const preview = await f.controller.handle(f.doc, request);
+    assert.ok(preview.selectionId);
+    assert.equal(preview.base64, Buffer.from(outer).toString("base64"));
+    assert.equal(preview.draft, undefined);
+    return { ...request, action: "chooseLayer" as const, selectionId: preview.selectionId, requestId: "confirm" };
+  };
+  const cancel = await inspect();
+  assert.equal((await f.controller.handle(f.doc, cancel)).cancelled, true);
+  assert.match((await f.controller.handle(f.doc, { ...cancel, layerPath: path })).error!, /已失效/);
+  const invalid = await inspect();
+  assert.equal(isWebviewToHostMessage({ ...invalid, layerPath: "" }), false);
+  assert.match((await f.controller.handle(f.doc, { ...invalid, layerPath: "界面%2F组/窗口~2" })).error!, /找不到可读取/);
+  const changed = await inspect();
+  referenceHost.files.set(referenceHost.picked.path, nested);
+  assert.match((await f.controller.handle(f.doc, { ...changed, layerPath: path })).error!, /文件已变化/);
+  referenceHost.files.set(referenceHost.picked.path, outer);
+  const changedWhole = { ...await inspect(), wholeFile: true as const };
+  assert.equal(isWebviewToHostMessage(changedWhole), true);
+  assert.equal(isWebviewToHostMessage({ ...changedWhole, layerPath: path }), false);
+  referenceHost.files.set(referenceHost.picked.path, nested);
+  assert.match((await f.controller.handle(f.doc, changedWhole)).error!, /文件已变化/);
+  referenceHost.files.set(referenceHost.picked.path, outer);
+  const confirm = await inspect();
+  assert.equal(isWebviewToHostMessage({ ...confirm, layerPath: path }), true);
+  assert.match((await f.controller.handle(f.doc, { ...confirm, layerPath: path }, undefined, {})).error!, /已失效/);
+  const chosen = await f.controller.handle(f.doc, { ...confirm, layerPath: path });
+  assert.equal(chosen.error, undefined);
+  assert.equal(chosen.source, "../art/main.psd#" + path);
+  assert.equal(chosen.linkedId, linked(1));
+  assert.equal(f.opens, 0);
+  f.asset.sourceHash = bytesHash(outer);
+  const whole = await f.controller.handle(f.doc, { ...await inspect(), wholeFile: true });
+  assert.equal(whole.error, undefined);
+  assert.equal(whole.source, "../art/main.psd");
+  assert.equal(whole.selectionId, undefined);
+  assert.equal(whole.draft?.documentId, f.asset.documentId);
+  const expected = { source: chosen.source!, documentId: chosen.draft!.documentId };
+  f.page.artPsd = expected;
+  f.setDocument(f.document);
+  const loaded = await f.controller.handle(f.doc, { ...request, action: "load", expected });
+  assert.deepEqual(loaded.draft, chosen.draft);
+  assert.equal(loaded.base64, Buffer.from(plain).toString("base64"));
+  assert.deepEqual(await f.controller.renderSource(f.doc, loaded.draft!.sourceHash), plain);
+  const rebased = rebasePagePsds(f.document, f.doc.uri, new Uri("/workspace/copy/deep/main.gameflow.json") as unknown as vscode.Uri);
+  assert.equal(rebased.pages[0].artPsd?.source, "../../art/main.psd#" + path);
+});
+
+test("generation binds an unbound prototype to the saved PSD and can overwrite with the same embedded source", async () => {
+  const f = hostFixture();
+  const { bytes: componentBytes, binding } = pagePsdFixture();
+  const hash = bytesHash(componentBytes);
+  const component = { ...f.page, id: "component", name: "列表项", nodes: [] };
+  f.document.pages.push(component);
+  f.setDocument(f.document);
+  const target = { canvas: "", documentId: f.document.documentId, pageId: component.id };
+  const outer = smartObjectFixture(componentBytes, "列表项", "12345678-1234-1234-1234-123456789abc");
+  const record = parsePsdBinary(outer).layers.find(layer => layer.nativeId === 1)!;
+  const bytes = patchPsdMetadata(outer, new Map([[record.key, { componentSource: {
+    ...target, psdId: binding.documentId, sourceHash: hash, embeddedHash: hash
+  } }]]));
+  const request = { type: "pagePsd" as const, action: "generate" as const, requestId: "generate", pageId: f.page.id,
+    name: "main.psd", base64: Buffer.from(bytes).toString("base64") };
+  referenceHost.picked = new Uri("/workspace/layouts/main.psd");
+  const result = await f.controller.handle(f.doc, { ...request, componentOutputs: [{ ...target, embedded: true }] });
+  assert.equal(result.error, undefined);
+  const expected = { source: "main.psd#界面%2F组/列表项", documentId: binding.documentId };
+  assert.deepEqual(result.componentBindings, [{ ...target, binding: expected }]);
+  assert.equal(referenceHost.files.size, 1);
+  f.document.pages[1].artPsd = expected;
+  f.setDocument(f.document);
+  const review = await f.controller.handle(f.doc, { ...request, action: "review", pageId: component.id, expected, component: target });
+  assert.equal(review.base64, componentBytes.toString("base64"));
+  const again = await f.controller.handle(f.doc, { ...request, componentChecks: [{ ...target, binding: expected, hash }] });
+  assert.equal(again.error, undefined);
+  assert.equal(referenceHost.files.size, 1);
+  const grouped = smartObjectFixture(componentBytes, "列表项", "12345678-1234-1234-1234-123456789abc", 1, undefined, "引用原型");
+  const groupedRecord = parsePsdBinary(grouped).layers.find(layer => layer.nativeId === 1)!;
+  const moved = patchPsdMetadata(grouped, new Map([[groupedRecord.key, {
+    ...(parsePsdBinary(bytes).layers.find(layer => layer.nativeId === 1)!.metadata as object), referencedTemplate: true
+  }]]));
+  const regenerated = await f.controller.handle(f.doc, { ...request, base64: Buffer.from(moved).toString("base64"),
+    componentChecks: [{ ...target, binding: expected, hash }] });
+  assert.equal(regenerated.error, undefined);
+  const migrated = { ...expected, source: "main.psd#引用原型/列表项" };
+  assert.deepEqual(regenerated.componentBindings, [{ ...target, binding: migrated }]);
+  f.document.pages[1].artPsd = migrated;
+  f.setDocument(f.document);
+  const reread = await f.controller.handle(f.doc, { ...request, action: "review", pageId: component.id, expected: migrated, component: target });
+  assert.equal(reread.base64, componentBytes.toString("base64"));
+});
 test("component PSD companion generation protects existing files and waits for the parent save", async () => {
   const f = hostFixture();
   const { binding: art, bytes } = pagePsdFixture();
@@ -463,10 +580,12 @@ test("save as rebases every page PSD while preserving source file identity", () 
 test("host choice and generation return the selected file for the captured page", async () => {
   for (const action of ["choose", "generate"] as const) {
     const f = hostFixture(); referenceHost.picked = new Uri("/workspace/art/chosen.psd");
+    const fixture = pagePsdFixture().bytes;
+    if (action === "choose") referenceHost.files.set(referenceHost.picked.path, fixture);
     const result = await f.controller.handle(f.doc, { type: "pagePsd", requestId: action, pageId: "page", action, name: "chosen.psd", base64: "YWJj" });
     assert.equal(result.error, undefined); assert.equal(result.source, "../art/chosen.psd"); assert.equal(result.draft?.documentId, "art");
     assert.equal(f.opens, 1); assert.equal(parseGameFlowDocument(f.doc.getText()).pages[0].artPsd, undefined);
-    assert.equal(referenceHost.files.get("/workspace/art/chosen.psd")?.toString(), action === "generate" ? "abc" : undefined);
+    assert.deepEqual(referenceHost.files.get("/workspace/art/chosen.psd"), action === "generate" ? Buffer.from("abc") : fixture);
   }
 });
 
@@ -600,10 +719,12 @@ test("Windows page PSD choice and generation ignore drive and common directory c
   for (const action of ["choose", "generate"] as const) {
     const f = hostFixture(new Uri("/d:/Users/Bite/Project/layouts/main.gameflow.json"));
     referenceHost.picked = new Uri("/D:/users/bite/project/Art/登录.PSD");
+    const fixture = pagePsdFixture().bytes;
+    if (action === "choose") referenceHost.files.set(referenceHost.picked.path, fixture);
     const result = await f.controller.handle(f.doc, { type: "pagePsd", requestId: action, pageId: "page", action, name: "登录.PSD", base64: "YWJj" });
     assert.equal(result.error, undefined); assert.equal(result.source, "../Art/登录.PSD");
     assert.equal(f.opens, 1); assert.equal(parseGameFlowDocument(f.doc.getText()).pages[0].artPsd, undefined);
-    assert.equal(referenceHost.files.get(referenceHost.picked.path)?.toString(), action === "generate" ? "abc" : undefined);
+    assert.deepEqual(referenceHost.files.get(referenceHost.picked.path), action === "generate" ? Buffer.from("abc") : fixture);
   }
 });
 test("Windows page PSD rejects a genuinely different drive before loading or generating", async () => {
@@ -626,6 +747,7 @@ test("remote POSIX page PSD paths preserve case-sensitive directory identity", a
   const owner = new Uri("/workspace/Layouts/main.gameflow.json"), target = new Uri("/workspace/layouts/Art/login.PSD");
   owner.scheme = target.scheme = "vscode-remote"; owner.authority = target.authority = "ssh-remote+test";
   const f = hostFixture(owner); referenceHost.picked = target;
+  referenceHost.files.set(target.path, pagePsdFixture().bytes);
   const result = await f.controller.handle(f.doc, { type: "pagePsd", requestId: "remote", pageId: "page", action: "choose" });
   assert.equal(result.error, undefined); assert.equal(result.source, "../layouts/Art/login.PSD");
 });

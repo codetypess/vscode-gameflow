@@ -11,6 +11,7 @@ import { type Canvas, syncOptions } from "./canvas";
 import { ArtifactFiles, codec } from "./files";
 import { prototypeExportPage } from "../../shared/prototype-export-page";
 import { boundImages } from "./psd";
+import { splitPsdBindingSource } from "../../shared/psd-binding-source";
 
 export async function prefab(files: ArtifactFiles,args: Args,canvas: Canvas) {
   const {doc,sources} = canvas, page = canvas.select();
@@ -25,17 +26,20 @@ export async function prefab(files: ArtifactFiles,args: Args,canvas: Canvas) {
   const options = await syncOptions(args,files);
   const isExport = args.command==="prefab-export", binding = args.command==="prefab-bind";
   const mode = options.direction==="proto" ? "push" : options.direction==="psd" ? "pull" : "review";
-  const bound = new Map<string,string>();
+  const bound = new Map<string, { file: string; layerPath?: string }>();
   for (const owner of [{source:"",document:doc},...Object.values(sources)]) {
     const folder = path.dirname(owner.source ? path.resolve(path.dirname(canvas.file),owner.source) : canvas.file);
-    for (const board of owner.document?.pages ?? []) if (board.artPsd) bound.set(board.artPsd.documentId,path.resolve(folder,board.artPsd.source));
+    for (const board of owner.document?.pages ?? []) if (board.artPsd) {
+      const { file, layerPath } = splitPsdBindingSource(board.artPsd.source);
+      bound.set(board.artPsd.documentId, { file: path.resolve(folder, file), layerPath });
+    }
   }
   const cache = new Map<string,ReturnType<typeof boundImages>>();
   const resolve: ExportImageResolver = async ref => {
-    const id = ref.source?.documentId, file = id && bound.get(id);
-    if (file && ref.source && await files.read(file)) {
-      if (!cache.has(file)) cache.set(file,boundImages(files,file,ref.source.documentId));
-      const entry = (await cache.get(file)!)[ref.source.layerId];
+    const id = ref.source?.documentId, source = id && bound.get(id);
+    if (id && source && ref.source && await files.read(source.file)) {
+      if (!cache.has(id)) cache.set(id,boundImages(files, source.file, id, source.layerPath));
+      const entry = (await cache.get(id)!)[ref.source.layerId];
       if (!entry || !("image" in entry)) return {status:"error",error:entry?.error ?? "来源图层已删除或取消导出 " + ref.path};
       if (entry.image.path!==ref.path) return {status:"error",error:"来源切图已改名，请重新绑定 " + entry.image.path};
       return {status:"ready",image:entry.image};

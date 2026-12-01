@@ -359,7 +359,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
           const source = await this.pagePsds.importSource(doc, raw.pageId);
           await panel.webview.postMessage({ type: "psdImportSourceResult", requestId: raw.requestId, ...source } satisfies HostToWebviewMessage);
         } else if (raw.type === "pagePsd") {
-          const result = await this.pagePsds.handle(doc, raw, references.componentPsdAccess());
+          const result = await this.pagePsds.handle(doc, raw, references.componentPsdAccess(), panel);
           if (raw.action === "syncCopy" && result.draft && result.source === raw.expected?.source) {
             for (const owner of this.documents.values()) for (const view of owner.panels)
               void view.webview.postMessage({ type: "pagePsdChanged", documentId: result.draft.documentId } satisfies HostToWebviewMessage);

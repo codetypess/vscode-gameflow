@@ -6,7 +6,7 @@ import type { PsdSidecar } from "./psd-meta";
 import type { SliceExportBatch } from "./psd-export";
 import type { PrefabImage } from "./prefab-export";
 
-export interface ArtifactPsd { name: string; bytes: string; config: PsdSidecar }
+export interface ArtifactPsd { name: string; bytes: string; config: PsdSidecar; linkedId?: string }
 export interface ArtifactJob {
   action: "generate" | "bind" | "import" | "snapshot" | "slices" | "images" | "sync";
   source?: string;

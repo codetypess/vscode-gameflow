@@ -75,6 +75,7 @@ import { SliceResourcesProvider } from "./runtime/resource-context";
 import { bindPrototypePsd } from "../shared/psd-prototype";
 import { pageImageFileName, pagePsdKey, unbindPagePsd } from "../shared/page-psd";
 import { requestPsd, sourceBytes, usePagePsds } from "./runtime/page-psd";
+import { PsdBindingPicker } from "./editor/psd-binding-picker";
 import { PageSyncDialog, type SyncSession } from "./editor/page-sync-dialog";
 import { PageVersionChangesDialog, PageVersionChangesItem, usePageVersionChanges } from "./editor/page-version-changes";
 import { componentPsdTargets } from "./runtime/component-psd";
@@ -1150,6 +1151,7 @@ export function App() {
               <DropdownMenu.Item disabled={!canonicalPage?.artPsd || pageActionBusy} onSelect={() => void openPageSlice()}><Scissors size={15} /><span>PSD 切图</span></DropdownMenu.Item>
               <DropdownMenu.Item disabled={psdActionDisabled} onSelect={() => { if (page && !psdActionDisabled) void pagePsds.run(page.id, "generate"); }}><FileImage size={15} /><span>生成 PSD</span></DropdownMenu.Item>
               <DropdownMenu.Item disabled={psdActionDisabled} onSelect={() => { if (page && !psdActionDisabled) void pagePsds.run(page.id, "choose"); }}><Link2 size={15} /><span>{page?.artPsd ? "重新绑定 PSD" : "绑定 PSD"}</span></DropdownMenu.Item>
+              <DropdownMenu.Item disabled={psdActionDisabled} onSelect={() => { if (page && !psdActionDisabled) void pagePsds.run(page.id, "choose", true); }}><FileImage size={15} /><span>绑定整个 PSD</span></DropdownMenu.Item>
             </>}
             renderPageMenu={pageActions => editingId && page ? <LayerMenu
               page={page} composition={composition ?? undefined} selectedIds={selectedNodeIds}
@@ -1212,11 +1214,12 @@ export function App() {
     </div>
     <PsdWorkspace mode="merge" active={mode === "merge"} settings={settings} />
     <PsdWorkspace mode="slice" active={mode === "slice"} binding={psdEditor.binding} openBoundRef={openBrowserSlice} onReveal={() => switchMode("slice")} documentActions={documentActions} settings={settings} exportPending={pending} onAsset={observePsd} />
-    {syncSession && <PageSyncDialog session={syncSession} loadedAsset={
     {versionChanges.review && <PageVersionChangesDialog key={versionChanges.review.requestId} review={versionChanges.review} close={() => {
       versionChanges.close();
       restoreCanvasFocus();
     }} />}
+    {pagePsds.bindingChoice && <PsdBindingPicker {...pagePsds.bindingChoice} />}
+    {syncSession && <PageSyncDialog session={syncSession} loadedAsset={
       canvasDocument?.documentId === syncSession.document.documentId && loadedPsds.states[syncSession.page.id]?.key === pagePsdKey(syncSession.page.artPsd)
         ? loadedPsds.assets[syncSession.page.id] : undefined
     } close={()=>setSyncSession(null)} apply={(updated,checkOnly)=>{

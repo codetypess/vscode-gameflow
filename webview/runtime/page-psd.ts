@@ -2,24 +2,30 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameFlowDocument, GameFlowPage } from "../../shared/model";
 import { bindPagePsd, pagePsdFileName, pagePsdKey } from "../../shared/page-psd";
 import type { PsdAsset } from "../../shared/psd-meta";
-import { applyPsdDraft } from "../../shared/psd-draft";
+import { applyPsdDraft, makePsdDraft } from "../../shared/psd-draft";
 import { validComponentPsdFields, validPsdBase64, type ComponentPsdBinding, type PagePsdRequest, type PagePsdResult } from "../../shared/page-psd-protocol";
-import { openPsd, psdTask, saveOutput } from "../psd/io";
+import { psdTask, saveOutput } from "../psd/io";
 import { isBrowserPreview, postHostMessage } from "../vscode-api";
 import { comparePagePsd, coordinatedBase, prototypeTree, psdComponentInstances, psdTree } from "../../shared/page-sync";
 import type { CanvasComposition } from "../../shared/canvas-instances";
 import type { CanvasSources } from "../../shared/canvas-references";
 import { allocateElementId, reserveDocumentElementIds } from "../../shared/element-id";
 import { prepareComponentPsdGeneration } from "./component-psd";
+import { splitPsdBindingSource } from "../../shared/psd-binding-source";
+import { embeddedPsdAsset, generatedComponentObjects, hasEmbeddedPsd, readEmbeddedPsd, regeneratedComponentObjects } from "../../shared/psd-smart-object-binding";
+import { psdContentHash } from "./psd-smart-object";
 export type PagePsdState = { key: string; status: "loading" | "ready" | "error"; error?: string };
 export interface PagePsdActions {
   states: Record<string, PagePsdState>;
   assets: Record<string, PsdAsset>;
   busy: ReadonlySet<string>;
-  run(pageId: string, action: "choose" | "generate"): Promise<void>;
+  bindingChoice: { name: string; bytes: Uint8Array; finish: (path?: string) => void } | null;
+  run(pageId: string, action: "choose" | "generate", wholeFile?: true): Promise<void>;
   retry(pageId: string): void;
 }
 const browserAssets = new Map<string, PsdAsset>();
+const browserContainers = new WeakMap<PsdAsset, PsdAsset>();
+const browserLinkedIds = new WeakMap<PsdAsset, string>();
 const syncBytes = new WeakMap<PsdAsset,Uint8Array>();
 export function sourceBytes(asset:PsdAsset) {
   const bytes=syncBytes.get(asset);
@@ -39,54 +45,136 @@ export function encodePsd(bytes: Uint8Array) {
 }
 const decodePsd = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
 export const supportsComponentPsd = () => isBrowserPreview || !!document.querySelector('meta[name="gameflow-component-psd"][content="1"]');
-export async function requestPsd(request: Omit<PagePsdRequest, "type" | "requestId">, bytes?: Uint8Array):
-  Promise<{ source: string; asset: PsdAsset; componentBindings?: ComponentPsdBinding[] } | undefined> {
+type ChooseBinding = (name: string, bytes: Uint8Array) => Promise<string | undefined>;
+
+function hostPagePsd(request: Omit<PagePsdRequest, "type" | "requestId">): Promise<PagePsdResult> {
+  const requestId = crypto.randomUUID();
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      window.removeEventListener("message", receive);
+      reject(new Error("PSD 请求超时，请重试。"));
+    }, 180000);
+    const receive = ({ data }: MessageEvent<PagePsdResult>) => {
+      if (data?.type !== "pagePsdResult" || data.requestId !== requestId) return;
+      window.clearTimeout(timer);
+      window.removeEventListener("message", receive);
+      resolve(data);
+    };
+    window.addEventListener("message", receive);
+    postHostMessage({ ...request, type: "pagePsd", requestId });
+  });
+}
+
+async function browserEmbedded(container: PsdAsset, entry: ReturnType<typeof readEmbeddedPsd>, expected?: string) {
+  const structure = embeddedPsdAsset(entry, await psdContentHash(entry.bytes), expected);
+  const asset = applyPsdDraft(await psdTask<PsdAsset>("readPage", entry.bytes.slice().buffer, entry.name), makePsdDraft(structure), true);
+  asset.sourceUri = container.sourceUri + "#" + entry.path;
+  syncBytes.set(asset, entry.bytes);
+  browserContainers.set(asset, container);
+  if (!structure.hasEmbeddedIdentity) browserLinkedIds.set(asset, entry.linkedId);
+  return asset;
+}
+
+export async function requestPsd(request: Omit<PagePsdRequest, "type" | "requestId">, bytes?: Uint8Array, chooseBinding?: ChooseBinding):
+  Promise<{ source: string; asset: PsdAsset; linkedId?: string; componentBindings?: ComponentPsdBinding[] } | undefined> {
   if (isBrowserPreview) {
     if (request.action === "load" || request.action === "review" || request.action === "slice") {
       const asset = browserAssets.get(request.pageId + ":" + pagePsdKey(request.expected));
       if (!asset && request.component) return;
       if (!asset) throw new Error("浏览器刷新后需重新选择本地 PSD；请点击重新绑定 PSD。");
-      return { source: request.expected!.source, asset };
+      return { source: request.expected!.source, asset: request.action === "slice" ? browserContainers.get(asset) ?? asset : asset,
+        linkedId: browserLinkedIds.get(asset) };
     }
     let asset: PsdAsset, source: string;
     const componentBindings: ComponentPsdBinding[] = [];
     const companions = [];
     const names = new Set([request.name?.toLowerCase(), ...Array.from(browserAssets.values(), asset => asset.name.toLowerCase())]);
-    for (const output of request.componentOutputs ?? []) {
-      const bytes = decodePsd(output.base64);
-      const stem = output.name.slice(0, -4);
-      let name = output.name;
-      for (let index = 2; names.has(name.toLowerCase()); index++) name = `${stem}-${index}.psd`;
-      names.add(name.toLowerCase());
-      const asset = await psdTask<PsdAsset>("read", bytes.slice().buffer, name);
-      companions.push({ name, asset, bytes, pageId: output.pageId });
-      componentBindings.push({ canvas: output.canvas, documentId: output.documentId, pageId: output.pageId,
-        binding: { documentId: asset.documentId, source: name } });
+    const read = async (name: string, bytes: Uint8Array) => {
+      const asset = await psdTask<PsdAsset>("readPage", bytes.slice().buffer, name);
+      asset.sourceUri = "urn:uuid:" + crypto.randomUUID();
+      syncBytes.set(asset, bytes);
+      return asset;
+    };
+    if (request.action === "choose") {
+      const file = await chooseFile();
+      if (!file) return;
+      if (file.size > 32 * 1024 * 1024) throw new Error("当前支持不超过 32 MB 的 PSD。");
+      const contents = new Uint8Array(await file.arrayBuffer());
+      const path = !request.wholeFile && chooseBinding && hasEmbeddedPsd(contents) ? await chooseBinding(file.name, contents) : "";
+      if (path === undefined) return;
+      source = file.name;
+      asset = await read(source, contents);
+      if (path) {
+        asset = await browserEmbedded(asset, readEmbeddedPsd(contents, path));
+        source += "#" + path;
+      }
+    } else {
+      source = request.name!;
+      asset = await read(source, bytes!);
+      const outputs = request.componentOutputs ?? [];
+      const embedded = generatedComponentObjects(bytes!, outputs.some(output => output.embedded) ? outputs : []);
+      for (const output of outputs) {
+        let name: string, component: PsdAsset;
+        if (output.embedded) {
+          const entry = embedded(output);
+          name = source + "#" + entry.path;
+          component = await browserEmbedded(asset, entry, entry.origin?.psdId);
+        } else {
+          const componentBytes = decodePsd(output.base64);
+          const stem = output.name.slice(0, -4);
+          name = output.name;
+          for (let index = 2; names.has(name.toLowerCase()); index++) name = `${stem}-${index}.psd`;
+          names.add(name.toLowerCase());
+          component = await read(name, componentBytes);
+        }
+        companions.push({ name, asset: component, pageId: output.pageId, download: !output.embedded });
+        componentBindings.push({ canvas: output.canvas, documentId: output.documentId, pageId: output.pageId,
+          binding: { documentId: component.documentId, source: name } });
+      }
+      if (request.expected?.source === source) {
+        const previous = browserAssets.get(request.pageId + ":" + pagePsdKey(request.expected));
+        const checks = (request.componentChecks ?? []).filter(check => {
+          const component = browserAssets.get(check.pageId + ":" + pagePsdKey(check.binding));
+          return component && browserContainers.get(component) === previous && !!previous;
+        });
+        const regenerated = regeneratedComponentObjects(bytes!, checks);
+        for (const check of checks) {
+          const { layerPath } = splitPsdBindingSource(check.binding.source);
+          if (!layerPath) continue;
+          const entry = await regenerated(check, layerPath, check.binding.documentId, check.hash, psdContentHash);
+          const name = source + "#" + entry.path;
+          const component = await browserEmbedded(asset, entry, check.binding.documentId);
+          companions.push({ name, asset: component, pageId: check.pageId, download: false });
+          if (name !== check.binding.source) componentBindings.push({ canvas: check.canvas, documentId: check.documentId,
+            pageId: check.pageId, binding: { ...check.binding, source: name } });
+        }
+      }
+      if (!await saveOutput(source, "psd", bytes!)) return;
+      for (const companion of companions) {
+        if (companion.download && !await saveOutput(companion.name, "psd", sourceBytes(companion.asset))) return;
+        browserAssets.set(companion.pageId + ":" + pagePsdKey({ source: companion.name, documentId: companion.asset.documentId }), companion.asset);
+      }
     }
-    if (request.action === "choose") { const file = await chooseFile(); if (!file) return; const opened=await openPsd(file, "readPage"); asset=opened.asset; syncBytes.set(asset,new Uint8Array(opened.bytes)); source = file.name; }
-    else { source = request.name!; asset = await psdTask<PsdAsset>("read", new Uint8Array(bytes!).buffer, source); if (!await saveOutput(source, "psd", bytes!)) return; syncBytes.set(asset,bytes!); }
-    // A browser file selection has no filesystem URI. Identify this selected snapshot across slice edits.
-    asset.sourceUri = "urn:uuid:" + crypto.randomUUID();
     browserAssets.set(request.pageId + ":" + pagePsdKey({ source, documentId: asset.documentId }), asset);
-    for (const companion of companions) {
-      if (!await saveOutput(companion.name, "psd", companion.bytes)) return;
-      companion.asset.sourceUri = "urn:uuid:" + crypto.randomUUID();
-      syncBytes.set(companion.asset, companion.bytes);
-      browserAssets.set(companion.pageId + ":" + pagePsdKey({ source: companion.name, documentId: companion.asset.documentId }), companion.asset);
-    }
     return { source, asset, componentBindings };
   }
   const base64 = bytes && encodePsd(bytes);
   if ((base64 && !validPsdBase64(base64)) || !validComponentPsdFields(request)) throw new Error("PSD 数据超过宿主请求限制。");
   if ((request.component || request.componentOutputs?.length || request.componentChecks?.length) && !supportsComponentPsd())
     throw new Error("请重新加载 VS Code 窗口以使用组件 PSD。");
-  const requestId = crypto.randomUUID();
-  const result = await new Promise<PagePsdResult>((resolve, reject) => {
-    const timer = window.setTimeout(() => { window.removeEventListener("message", receive); reject(new Error("PSD 请求超时，请重试。")); }, 180000);
-    const receive = ({ data }: MessageEvent<PagePsdResult>) => { if (data?.type !== "pagePsdResult" || data.requestId !== requestId) return; window.clearTimeout(timer); window.removeEventListener("message", receive); resolve(data); };
-    window.addEventListener("message", receive);
-    postHostMessage({ ...request, type: "pagePsd", requestId, ...(base64 ? { base64 } : {}) });
-  });
+  if ((request.componentOutputs?.some(output => output.embedded) ||
+      [request.expected, ...(request.componentChecks ?? []).map(check => check.binding)].some(binding => binding && splitPsdBindingSource(binding.source).layerPath)) &&
+      !document.querySelector('meta[name="gameflow-smart-object-binding"][content="1"]'))
+    throw new Error("请重新加载 VS Code 窗口以使用 PSD 智能对象绑定。");
+  if (request.action === "choose" && !document.querySelector('meta[name="gameflow-psd-binding-picker"][content="1"]'))
+    throw new Error("请重新加载 VS Code 窗口以使用 PSD 图层选择器。");
+  let result = await hostPagePsd({ ...request, ...(base64 ? { base64 } : {}) });
+  if (result.selectionId) {
+    if (!result.name || !result.base64) throw new Error("PSD 返回数据不完整。");
+    const path = await chooseBinding?.(result.name, decodePsd(result.base64));
+    result = await hostPagePsd({ action: "chooseLayer", pageId: request.pageId, expected: request.expected,
+      selectionId: result.selectionId, ...(path === "" ? { wholeFile: true } : { layerPath: path }) });
+  }
   if (request.component && result.missingComponent) return;
   if (result.error) throw new Error(result.error);
   // The native slice editor receives its document through psdEditorInit.
@@ -96,7 +184,7 @@ export async function requestPsd(request: Omit<PagePsdRequest, "type" | "request
   const asset = applyPsdDraft(await psdTask<PsdAsset>("readPage", decoded.slice().buffer, result.name), result.draft, true);
   asset.sourceUri = result.sourceUri;
   syncBytes.set(asset,decoded);
-  return { source: result.source, asset, componentBindings: result.componentBindings };
+  return { source: result.source, asset, linkedId: result.linkedId, componentBindings: result.componentBindings };
 }
 export function usePagePsds(document: GameFlowDocument | null, read: () => GameFlowDocument | null,
   update: (transform: (document: GameFlowDocument) => GameFlowDocument) => void, observe: (asset: PsdAsset) => void,
@@ -104,10 +192,21 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
   sources: CanvasSources, scope: string | null): PagePsdActions {
   const [assets, setAssets] = useState<Record<string, PsdAsset>>({});
   const [states, setStates] = useState<Record<string, PagePsdState>>({}), [busy, setBusy] = useState<Set<string>>(new Set()), [revision, bump] = useState(0);
+  const [bindingChoice, setBindingChoice] = useState<PagePsdActions["bindingChoice"]>(null);
+  const cancelBindingChoice = useRef<(() => void) | undefined>(undefined);
   const latest = useRef({ read, observe, notice, project, sources }); latest.current = { read, observe, notice, project, sources };
   const loads = useRef(new Map<string, { key: string; token: object }>()), actions = useRef(new Map<string, object>());
   const alive = useRef(true);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; loads.current.clear(); actions.current.clear(); }; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; cancelBindingChoice.current?.(); loads.current.clear(); actions.current.clear(); }; }, []);
+  const chooseBinding: ChooseBinding = (name, bytes) => new Promise(resolve => {
+    if (!alive.current) { resolve(undefined); return; }
+    cancelBindingChoice.current = () => resolve(undefined);
+    setBindingChoice({ name, bytes, finish: path => {
+      cancelBindingChoice.current = undefined;
+      setBindingChoice(null);
+      resolve(path);
+    } });
+  });
   const bindingStamp = JSON.stringify([document?.documentId, document?.pages.map(page => [page.id, pagePsdKey(page.artPsd)])]);
   useEffect(() => {
     if (!document) return;
@@ -145,7 +244,7 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
     };
     window.addEventListener("message", changed); return () => window.removeEventListener("message", changed);
   }, []);
-  const run = async (pageId: string, action: "choose" | "generate") => {
+  const run = async (pageId: string, action: "choose" | "generate", wholeFile?: true) => {
     const current = latest.current.read(), page = current?.pages.find(page => page.id === pageId);
     if (!current || !page || actions.current.size) return;
     const token = {}, expected = pagePsdKey(page.artPsd); actions.current.set(pageId, token);
@@ -154,14 +253,15 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
       const composition = latest.current.project(current, page);
       const components = psdComponentInstances(composition);
       const previous = states[pageId]?.key === pagePsdKey(page.artPsd) ? assets[pageId]?.layers.map(layer=>layer.metadata) : undefined;
-      const generated = action === "generate" && components.size
+      const generated = action === "generate"
         ? await prepareComponentPsdGeneration(current, latest.current.sources, composition) : undefined;
-      const bytes = action === "generate" ? await (await import("./prototype-psd")).generatePrototypePsd(current, composition.page, components,{ previous, sources: latest.current.sources }, generated?.psds) : undefined;
+      const bytes = action === "generate" ? await (await import("./prototype-psd")).generatePrototypePsd(current, composition.page, components,
+        { previous, sources: latest.current.sources, nodeInfo: composition.info }, generated?.psds) : undefined;
       if (action === "generate" && JSON.stringify(latest.current.read()) !== JSON.stringify(current))
         throw new Error("画布已变化，请重新生成 PSD。");
       const name = pagePsdFileName(page.name);
-      const result = await requestPsd({ pageId, action, scope, expected: page.artPsd, name,
-        ...(generated && { componentOutputs: generated.outputs, componentChecks: generated.checks }) }, bytes);
+      const result = await requestPsd({ pageId, action, scope, expected: page.artPsd, name, wholeFile,
+        ...(generated && { componentOutputs: generated.outputs, componentChecks: generated.checks }) }, bytes, chooseBinding);
       if (!result || !alive.current || actions.current.get(pageId) !== token) return;
       const now = latest.current.read(), target = now?.pages.find(page => page.id === pageId);
       if (now?.documentId !== current.documentId || !target || pagePsdKey(target.artPsd) !== expected) { latest.current.notice("页面关联已变化，本次结果未应用。"); return; }
@@ -186,7 +286,7 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
           psdSync: base ?? (pagePsdKey(page.artPsd) === pagePsdKey({ source: result.source, documentId: result.asset.documentId }) ? page.psdSync : undefined) };
         const binding = componentBindings.get(page.id);
         if (!binding || pagePsdKey(page.artPsd) !== pagePsdKey(current.pages.find(item => item.id === page.id)?.artPsd)) return page;
-        return { ...page, artPsd: binding, psdSync: undefined };
+        return { ...page, artPsd: binding, psdSync: page.artPsd?.documentId === binding.documentId ? page.psdSync : undefined };
       }) }));
       for (const id of componentBindings.keys()) retry(id);
       setStates(previous => ({ ...previous, [pageId]: { key: pagePsdKey({ source: result.source, documentId: result.asset.documentId }), status: "ready" } }));
@@ -197,5 +297,5 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
     finally { actions.current.delete(pageId); if (alive.current) setBusy(previous => { const next = new Set(previous); next.delete(pageId); return next; }); }
   };
   const readyAssets = useMemo(() => Object.fromEntries((document?.pages ?? []).filter(page => page.artPsd && states[page.id]?.key === pagePsdKey(page.artPsd) && states[page.id]?.status === "ready" && assets[page.id]?.documentId === page.artPsd.documentId).map(page => [page.id, assets[page.id]])), [bindingStamp, states, assets]);
-  return { states, assets: readyAssets, busy, run, retry };
+  return { states, assets: readyAssets, busy, bindingChoice, run, retry };
 }

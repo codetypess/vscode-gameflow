@@ -11,7 +11,7 @@ export const commands = {
   "component-apply": "--doc FILE --page PAGE --node ID [--selection JSON] [--apply]",
   "psd-import": "--doc FILE --psd PSD",
   "psd-generate": "--doc FILE --page PAGE [--out PSD] [--force]",
-  "psd-bind": "--doc FILE --page PAGE --psd PSD",
+  "psd-bind": "--doc FILE --page PAGE --psd PSD[#LAYER_PATH]",
   "psd-inspect": "--psd PSD",
   "psd-config": "--psd PSD [--settings JSON] [--new-layer KEYS] [--out META]",
   "psd-embed": "--psd PSD --out PSD [--settings JSON] [--force]",

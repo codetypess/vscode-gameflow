@@ -109,7 +109,7 @@ async function main() {
     const bind = async (index, name, bytes) => {
       await captions.nth(index).click();
       const chooser = page.waitForEvent("filechooser");
-      await menu("重新绑定 PSD");
+      await menu(index === 0 ? "绑定整个 PSD" : "重新绑定 PSD");
       await (await chooser).setFiles({ name, mimeType, buffer: bytes });
     };
     const open = async () => { await captions.first().click(); await menu("PSD 同步"); };
@@ -179,6 +179,149 @@ async function main() {
     const regenerated = objectIn(await bytesOf(await regeneration));
     assert.equal(regenerated.name, componentName);
     assert.deepEqual(regenerated.bytes, source(3));
+    const unbound = structuredClone(document);
+    for (const board of unbound.pages) { delete board.artPsd; delete board.psdSync; }
+    await page.evaluate(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), { key: storageKey, value: unbound });
+    await page.reload();
+    await captions.first().click();
+    const embeddedDownloads = [];
+    const collectEmbedded = download => embeddedDownloads.push(download);
+    page.on("download", collectEmbedded);
+    await menu("生成 PSD");
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).pages[1].artPsd?.source.includes("#"), storageKey);
+    assert.equal(embeddedDownloads.length, 1);
+    page.off("download", collectEmbedded);
+    const embeddedParent = await bytesOf(embeddedDownloads[0]);
+    const generatedPath = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).pages[1].artPsd.source, storageKey);
+    assert.ok(generatedPath.startsWith(pageFilename + "#"));
+    assert.equal(generatedPath, pageFilename + "#引用原型/服务器列表项");
+    const referenceGroup = readPsd(embeddedParent, options).children.find(layer => layer.name === "引用原型");
+    assert.equal(referenceGroup.hidden, true);
+    assert.deepEqual(referenceGroup.children.map(layer => layer.name), ["服务器列表项"]);
+    const smartObjectPicker = page.getByRole("dialog", { name: "选择 PSD 绑定目标" });
+    const layerTree = smartObjectPicker.getByRole("tree", { name: "PSD 图层" });
+    const preview = smartObjectPicker.getByRole("region", { name: "图层预览" });
+    const bindLayer = smartObjectPicker.getByRole("button", { name: "绑定", exact: true });
+    const pickerSize = async () => {
+      await smartObjectPicker.waitFor();
+      const { width, height } = await smartObjectPicker.boundingBox();
+      return { width, height };
+    };
+    const dragPickerEdge = async (edge, dx, dy) => {
+      const handle = await smartObjectPicker.locator(`.sync-resize-edge[data-edge="${edge}"]`).boundingBox();
+      const x = handle.x + handle.width / 2, y = handle.y + handle.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 5 });
+      await page.mouse.up();
+    };
+    const expectedSize = { width: 1020, height: 780 };
+    for (const confirm of [false, true]) {
+      await captions.nth(1).click();
+      const chooser = page.waitForEvent("filechooser");
+      await menu("重新绑定 PSD");
+      await (await chooser).setFiles({ name: "另选素材.psd", mimeType, buffer: embeddedParent });
+      if (!confirm) {
+        assert.deepEqual(await pickerSize(), { width: 1100, height: 740 });
+        assert.equal(await smartObjectPicker.locator(".sync-resize-edge").count(), 8);
+        await dragPickerEdge("e", -60, 0);
+        assert.deepEqual(await pickerSize(), { width: 980, height: 740 });
+        await dragPickerEdge("se", 20, 20);
+        assert.deepEqual(await pickerSize(), expectedSize);
+        await page.setViewportSize({ width: 375, height: 620 });
+        await page.waitForFunction(() => document.querySelector(".psd-binding-dialog").getBoundingClientRect().width === 351);
+        assert.deepEqual(await pickerSize(), { width: 351, height: 596 });
+        await layerTree.getByRole("treeitem", { name: "整个 PSD", exact: true }).waitFor();
+        const scrollbar = smartObjectPicker.locator(".ui-scroll-area-bar");
+        await scrollbar.waitFor({ state: "hidden" });
+        const treeWidth = await layerTree.evaluate(tree => tree.clientWidth);
+        await layerTree.hover();
+        await page.mouse.wheel(0, 250);
+        await scrollbar.waitFor({ state: "visible" });
+        assert.ok(await layerTree.evaluate(tree => tree.scrollTop > 0));
+        assert.equal(await layerTree.evaluate(tree => tree.clientWidth), treeWidth);
+        await scrollbar.waitFor({ state: "hidden" });
+        await page.setViewportSize({ width: 1320, height: 920 });
+        await page.waitForFunction(() => document.querySelector(".psd-binding-dialog").getBoundingClientRect().width === 1020);
+      }
+      assert.deepEqual(await pickerSize(), expectedSize);
+      const group = layerTree.getByRole("treeitem", { name: "列表", exact: true });
+      await group.click();
+      await preview.getByRole("img", { name: "列表", exact: true }).waitFor();
+      assert.equal(await bindLayer.isDisabled(), true);
+      const object = layerTree.locator(`[data-layer-path=${JSON.stringify(generatedPath.split("#")[1])}]`);
+      await object.click();
+      const objectImage = preview.getByRole("img", { name: "服务器列表项", exact: true });
+      await objectImage.waitFor();
+      await objectImage.evaluate(img => img.decode());
+      assert.equal(await objectImage.evaluate(img => img.naturalHeight), document.pages[1].frame.height);
+      assert.equal(await bindLayer.isEnabled(), true);
+      await object.getByRole("button", { name: "展开 服务器列表项" }).click();
+      const textPath = generatedPath.split("#")[1] + "/服务器名称";
+      await layerTree.locator(`[data-layer-path=${JSON.stringify(textPath)}]`).click();
+      await preview.getByRole("img", { name: "服务器名称", exact: true }).waitFor();
+      assert.equal(await bindLayer.isDisabled(), true);
+      await object.click();
+      await smartObjectPicker.getByRole("button", { name: confirm ? "绑定" : "取消", exact: true }).click();
+      await smartObjectPicker.waitFor({ state: "hidden" });
+      const expected = confirm ? generatedPath.replace(pageFilename, "另选素材.psd") : generatedPath;
+      await page.waitForFunction(({ key, expected }) => JSON.parse(localStorage.getItem(key)).pages[1].artPsd.source === expected,
+        { key: storageKey, expected });
+    }
+    await page.reload();
+    await captions.nth(1).click();
+    const reloadedChooser = page.waitForEvent("filechooser");
+    await menu("重新绑定 PSD");
+    await (await reloadedChooser).setFiles({ name: "另选素材.psd", mimeType, buffer: embeddedParent });
+    assert.deepEqual(await pickerSize(), expectedSize);
+    assert.equal(await bindLayer.isDisabled(), true);
+    const wholeFile = layerTree.getByRole("treeitem", { name: "整个 PSD", exact: true });
+    await wholeFile.click();
+    assert.equal(await wholeFile.getAttribute("aria-expanded"), "true");
+    const firstLayer = layerTree.getByRole("treeitem").nth(1);
+    assert.equal(await firstLayer.getAttribute("aria-level"), "2");
+    await layerTree.press("ArrowRight");
+    assert.equal(await firstLayer.getAttribute("aria-selected"), "true");
+    await wholeFile.getByRole("button", { name: "折叠 整个 PSD" }).click();
+    assert.equal(await layerTree.getByRole("treeitem").count(), 1);
+    assert.equal(await wholeFile.getAttribute("aria-selected"), "true");
+    await layerTree.press("ArrowRight");
+    assert.equal(await wholeFile.getAttribute("aria-expanded"), "true");
+    assert.equal(await firstLayer.getAttribute("aria-level"), "2");
+    const composite = preview.getByRole("img", { name: "整个 PSD", exact: true });
+    await composite.waitFor();
+    assert.equal(await composite.evaluate(async img => { await img.decode(); return img.naturalHeight; }), document.pages[0].frame.height);
+    const assertCompositeFits = async () => {
+      const { width, height, expectedWidth, expectedHeight, centerOffsetX, centerOffsetY } = await composite.evaluate(img => {
+        const pane = img.parentElement, style = getComputedStyle(pane);
+        const paneBounds = pane.getBoundingClientRect(), imageBounds = img.getBoundingClientRect();
+        const availableWidth = paneBounds.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const availableHeight = paneBounds.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const scale = Math.min(1, availableWidth / img.naturalWidth, availableHeight / img.naturalHeight);
+        return {
+          width: imageBounds.width, height: imageBounds.height,
+          expectedWidth: img.naturalWidth * scale, expectedHeight: img.naturalHeight * scale,
+          centerOffsetX: imageBounds.left + imageBounds.width / 2 - paneBounds.left - paneBounds.width / 2,
+          centerOffsetY: imageBounds.top + imageBounds.height / 2 - paneBounds.top - paneBounds.height / 2,
+        };
+      });
+      assert.ok(Math.abs(width - expectedWidth) < 1 && Math.abs(height - expectedHeight) < 1,
+        `Composite measured ${width} × ${height}, expected ${expectedWidth} × ${expectedHeight}`);
+      assert.ok(Math.abs(centerOffsetX) < 1 && Math.abs(centerOffsetY) < 1, "Composite is centered in the preview");
+    };
+    await assertCompositeFits();
+    await dragPickerEdge("se", -40, -75);
+    assert.deepEqual(await pickerSize(), { width: 940, height: 630 });
+    await assertCompositeFits();
+    await page.setViewportSize({ width: 375, height: 620 });
+    await page.waitForFunction(() => document.querySelector(".psd-binding-dialog").getBoundingClientRect().width === 351);
+    await assertCompositeFits();
+    await page.setViewportSize({ width: 1320, height: 920 });
+    assert.equal(await bindLayer.isEnabled(), true);
+    assert.equal(await bindLayer.locator('svg[aria-hidden="true"]').count(), 1);
+    await bindLayer.click();
+    await smartObjectPicker.waitFor({ state: "hidden" });
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).pages[1].artPsd?.source === "另选素材.psd", storageKey);
     assert.deepEqual(errors, []);
     console.log("PASS component PSD generation, reuse, updates, conflict choices and stable placement");
   } finally {

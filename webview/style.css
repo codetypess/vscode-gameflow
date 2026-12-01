@@ -242,6 +242,29 @@ dialog.workbench-dialog::backdrop, .canvas-reference-backdrop, .canvas-apply-bac
 .workbench-dialog footer button { height: 26px; padding: 0 9px; border-radius: 3px; }
 .dialog-body { min-height: 0; padding: 12px; overflow: auto; overflow-wrap: anywhere; }
 .dialog-body > * + * { margin-top: 10px; }
+.psd-binding-dialog[open] { display: flex; flex-direction: column; max-width: none; max-height: none; }
+.psd-binding-content { display: grid; grid-template-columns: minmax(115px, 36%) minmax(0, 1fr); flex: 1; min-height: 0; }
+.psd-binding-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.psd-binding-pane + .psd-binding-pane { border-left: 1px solid var(--border); }
+.psd-binding-pane h3 { display: flex; align-items: center; gap: 8px; min-height: 30px; margin: 0; padding: 0 10px; font-weight: 600; border-bottom: 1px solid var(--border); }
+.psd-binding-pane h3 span { overflow: hidden; color: var(--muted-foreground); font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+.psd-binding-scroll, .psd-binding-scroll .ui-scroll-area-viewport { flex: 1; }
+.psd-binding-scroll .ui-scroll-area-viewport:focus-visible { outline: 1px solid var(--vscode-focusBorder, var(--ring)); outline-offset: -1px; }
+.psd-binding-scroll .ui-scroll-area-viewport > div { width: 100%; table-layout: fixed; padding: 4px 0; }
+.psd-binding-scroll .ui-scroll-area-viewport p { padding: 8px 10px; }
+.psd-binding-row { display: flex; align-items: center; gap: 5px; min-height: 26px; padding-right: 8px; cursor: pointer; }
+.psd-binding-row:hover { background: var(--vscode-list-hoverBackground, var(--muted)); }
+.psd-binding-row[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, var(--accent)); color: var(--vscode-list-activeSelectionForeground, var(--accent-foreground)); }
+.psd-binding-row > svg { flex: none; }
+.psd-binding-toggle { display: grid; place-items: center; flex: 0 0 16px; width: 16px; height: 22px; padding: 0; border: 0; background: transparent; color: inherit; }
+.psd-binding-layer-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.psd-binding-object-icon { color: var(--vscode-symbolIcon-objectForeground, currentColor); }
+.psd-binding-preview { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; flex: 1; min-height: 0; min-width: 0; padding: 12px; overflow: hidden; }
+.psd-binding-preview img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.psd-binding-preview p { padding: 4px 8px; border-radius: 4px; background: var(--background); color: var(--muted-foreground); text-align: center; overflow-wrap: anywhere; }
+@media (max-width: 500px) {
+  .psd-binding-content { grid-template-columns: minmax(115px, 45%) minmax(0, 1fr); }
+}
 label.dialog-body > input { margin-top: 0; }
 .missing-resources-dialog[open], .workbench-settings-dialog[open] { display: flex; flex-direction: column; }
 .missing-resources-dialog dd button { height: auto; max-width: 100%; min-height: 26px; padding: 4px 8px; white-space: normal; overflow-wrap: anywhere; text-align: left; }
