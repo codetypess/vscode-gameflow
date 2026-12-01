@@ -241,7 +241,7 @@ export function LayerTree({ page, scopeId, selectedId, selectedIds, reveal, onSe
             if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); }
             else if (event.key === "Escape") { event.preventDefault(); renameCancelled.current = true; event.currentTarget.blur(); }
           }} /> : <button className={cn("layer-name", (meta?.inherited || meta?.reference) && "layer-reference", !locked && !filtering && !protectedStructure && "layer-draggable")} aria-haspopup="menu"
-          title={exportExcluded ? "此节点不导出到预制体" : undefined}
+          title={exportExcluded ? `${node.name} · 此节点不导出到预制体` : node.name}
           onPointerDown={(event) => {
             suppressClick.current = false;
             if (event.button !== 0 || menu) return;

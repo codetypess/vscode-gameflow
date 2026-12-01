@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
+const sample = require("../sample/ui-components.gameflow.json");
 
 (async () => {
   const browser = await chromium.launch({ channel: process.env.GAMEFLOW_BROWSER_CHANNEL || "msedge", headless: true });
@@ -43,6 +44,13 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     }
     const url = new URL(process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5191");
     url.searchParams.set("sample", "ui-components");
+    const layer = sample.pages[0].nodes.find(node => node.name === "背景图片");
+    layer.name = "PanelBackgroundWithAnExtraLongLayerName";
+    layer.variableName = "imgPanelBackgroundWithAnExtraLongVariableName";
+    await page.addInitScript(fixture => {
+      const key = "gameflow.prototype.ui-components.v2";
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(fixture));
+    }, sample);
     await page.goto(url.href);
     await page.locator(".page-caption").first().dblclick();
     assert.deepEqual(await widths(prototype), [280, 280]);
@@ -65,6 +73,28 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const narrow = await widths(prototype);
     assert.equal(narrow[0], narrow[1]);
     assert(narrow[0] < 280);
+    const tree = page.locator(prototype[0]);
+    await tree.getByRole("button", { name: "展开内容区", exact: true }).click();
+    const row = tree.locator(`[data-layer-id="${layer.id}"]`);
+    const layout = await row.evaluate(element => {
+      const viewport = element.closest(".ui-scroll-area-viewport");
+      const nameButton = element.querySelector(".layer-name");
+      const name = nameButton.querySelector(".layer-node-icon + span");
+      return {
+        fitsViewport: viewport.scrollWidth === viewport.clientWidth,
+        truncated: name.scrollWidth > name.clientWidth && getComputedStyle(name).textOverflow === "ellipsis",
+        fullName: nameButton.title
+      };
+    });
+    assert.ok(layout.fitsViewport, "long layer names and variables must fit the scroll viewport");
+    assert.ok(layout.truncated, "the layer name should display an ellipsis");
+    assert.equal(layout.fullName, layer.name);
+    for (const [label, reverse] of [["隐藏", "显示"], ["锁定", "解锁"]]) {
+      const action = row.getByRole("button", { name: label + layer.name, exact: true });
+      await action.click();
+      await row.getByRole("button", { name: reverse + layer.name, exact: true }).click();
+      await action.waitFor();
+    }
     await page.setViewportSize({ width: 1600, height: 940 });
     assert.deepEqual(await widths(prototype), [400, 350]);
 

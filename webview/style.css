@@ -265,7 +265,7 @@ label.dialog-body > input { margin-top: 0; }
 .ui-scroll-area-thumb { position: relative; flex: 1; border-radius: 3px; background: var(--vscode-scrollbarSlider-background, #64646499); }
 .ui-scroll-area-bar:hover .ui-scroll-area-thumb { background: var(--vscode-scrollbarSlider-hoverBackground, #646464b3); }
 .ui-scroll-area-bar:active .ui-scroll-area-thumb { background: var(--vscode-scrollbarSlider-activeBackground, #646464cc); }
-.inspector-scroll .ui-scroll-area-viewport > div { width: 100%; table-layout: fixed; }
+:is(.inspector-scroll, .layer-tree-scroll) .ui-scroll-area-viewport > div { width: 100%; table-layout: fixed; }
 .inspector-content { --property-label-width: max(60px, 5ic); --property-column-gap: 7px; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
 .inspector-content > [data-orientation=horizontal] { margin: 3px 0; background: var(--vscode-panel-border, #3b3b3b); }
 .property-section-title { font-weight: 600; margin-top: 2px; color: var(--vscode-settings-headerForeground, inherit); }
@@ -441,7 +441,7 @@ label.dialog-body > input { margin-top: 0; }
 .layer-context-menu kbd { font-family: inherit; opacity: 0.7; }
 .delete-menu-item { color: var(--destructive); }
 .menu-hint { padding: 6px 8px; color: var(--muted-foreground); }
-.layer-action { width: 17px; height: 22px; display: grid; place-items: center; color: var(--muted-foreground); opacity: 0.6; }
+.layer-action { width: 17px; height: 22px; flex: none; display: grid; place-items: center; color: var(--muted-foreground); opacity: 0.6; }
 .layer-action + .layer-action { margin-left: -4px; }
 .layer-action:hover { opacity: 1; color: var(--foreground); }
 .is-muted .layer-name { opacity: 0.4; }
