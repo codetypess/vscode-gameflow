@@ -715,7 +715,7 @@ body.vscode-high-contrast .layer-reference, body.vscode-high-contrast-light .lay
 .layer-addition-badge { position:absolute; right:-4px; bottom:-3px; width:10px; height:10px; display:grid; place-items:center; border-radius:50%; background:var(--vscode-editor-background,#1e1e1e); color:var(--vscode-textLink-foreground,#75beff); box-shadow:0 0 0 1px currentColor; }
 
 /* Shared PNG image slots and resource browser. */
-.image-slot-field { min-width: 0; }
+.image-slot-field { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .image-slot-control { position: relative; flex: 1; min-width: 0; height: 27px; border: 1px solid var(--vscode-input-border, var(--border)); border-radius: 2px; background: var(--vscode-input-background, var(--background)); color: var(--vscode-input-foreground, var(--foreground)); }
 .image-slot-control:focus-within { outline: 1px solid var(--ring); outline-offset: -1px; }
 .image-slot-control[data-disabled] { opacity: .5; }

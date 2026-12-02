@@ -4,14 +4,14 @@
   "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
   "source": {
     "name": "主界面2-原型导入.psd",
-    "sha256": "d2361f088d4160f0b16333c99757c0f4b89ea6260a33a095e85d023939cfd584",
+    "sha256": "9e517451bdfeadd66b1c94d0c4c35ca459f178fc79e730d678c21bd16268d82f",
     "width": 750,
     "height": 1334
   },
   "layers": [
     {
       "id": "mqea78bv",
-      "sourceKey": 226,
+      "sourceKey": 232,
       "nativeId": 762,
       "name": "主界面",
       "config": {
@@ -33,7 +33,7 @@
     },
     {
       "id": "r7hdtacc",
-      "sourceKey": 225,
+      "sourceKey": 231,
       "nativeId": 385,
       "name": "顶部资源栏",
       "config": {
@@ -55,7 +55,7 @@
     },
     {
       "id": "q4tnsufp",
-      "sourceKey": 224,
+      "sourceKey": 230,
       "nativeId": 761,
       "name": "货币",
       "config": {
@@ -77,7 +77,7 @@
     },
     {
       "id": "krvt2r0m",
-      "sourceKey": 223,
+      "sourceKey": 229,
       "nativeId": 311,
       "name": "资源图标",
       "config": {
@@ -99,7 +99,7 @@
     },
     {
       "id": "jp6owx6t",
-      "sourceKey": 222,
+      "sourceKey": 228,
       "nativeId": 309,
       "name": "数量",
       "config": {
@@ -121,7 +121,7 @@
     },
     {
       "id": "rha6l8s7",
-      "sourceKey": 221,
+      "sourceKey": 227,
       "nativeId": 308,
       "name": "底板",
       "config": {
@@ -143,7 +143,7 @@
     },
     {
       "id": "8r6iqto1",
-      "sourceKey": 219,
+      "sourceKey": 225,
       "nativeId": 759,
       "name": "钻石",
       "config": {
@@ -165,7 +165,7 @@
     },
     {
       "id": "exp2jeno",
-      "sourceKey": 218,
+      "sourceKey": 224,
       "nativeId": 318,
       "name": "资源图标",
       "config": {
@@ -187,7 +187,7 @@
     },
     {
       "id": "reemsab3",
-      "sourceKey": 217,
+      "sourceKey": 223,
       "nativeId": 313,
       "name": "数量",
       "config": {
@@ -209,7 +209,7 @@
     },
     {
       "id": "rpn0obbv",
-      "sourceKey": 216,
+      "sourceKey": 222,
       "nativeId": 312,
       "name": "底板",
       "config": {
@@ -231,7 +231,7 @@
     },
     {
       "id": "ow0ylsjm",
-      "sourceKey": 214,
+      "sourceKey": 220,
       "nativeId": 757,
       "name": "体力",
       "config": {
@@ -253,7 +253,7 @@
     },
     {
       "id": "8m295asx",
-      "sourceKey": 213,
+      "sourceKey": 219,
       "nativeId": 756,
       "name": "购买体力 (UIButton)",
       "config": {
@@ -275,7 +275,7 @@
     },
     {
       "id": "3obc3ulw",
-      "sourceKey": 212,
+      "sourceKey": 218,
       "nativeId": 384,
       "name": "@normal",
       "config": {
@@ -297,7 +297,7 @@
     },
     {
       "id": "oc07ax1o",
-      "sourceKey": 210,
+      "sourceKey": 216,
       "nativeId": 317,
       "name": "资源图标",
       "config": {
@@ -319,7 +319,7 @@
     },
     {
       "id": "k6ojcqgq",
-      "sourceKey": 209,
+      "sourceKey": 215,
       "nativeId": 316,
       "name": "数量",
       "config": {
@@ -341,7 +341,7 @@
     },
     {
       "id": "aajt2gwc",
-      "sourceKey": 208,
+      "sourceKey": 214,
       "nativeId": 314,
       "name": "底板",
       "config": {
@@ -363,7 +363,7 @@
     },
     {
       "id": "33wwgxdq",
-      "sourceKey": 205,
+      "sourceKey": 211,
       "nativeId": 753,
       "name": "系统胶囊",
       "config": {
@@ -385,7 +385,7 @@
     },
     {
       "id": "egh7dsxl",
-      "sourceKey": 204,
+      "sourceKey": 210,
       "nativeId": 306,
       "name": "右上角系统胶囊",
       "config": {
@@ -407,7 +407,7 @@
     },
     {
       "id": "1jura1d7",
-      "sourceKey": 202,
+      "sourceKey": 208,
       "nativeId": 395,
       "name": "玩家信息",
       "config": {
@@ -429,7 +429,7 @@
     },
     {
       "id": "gamoo3yz",
-      "sourceKey": 201,
+      "sourceKey": 207,
       "nativeId": 751,
       "name": "兵力",
       "config": {
@@ -451,7 +451,7 @@
     },
     {
       "id": "sjmp47bm",
-      "sourceKey": 200,
+      "sourceKey": 206,
       "nativeId": 750,
       "name": "补充兵力 (UIButton)",
       "config": {
@@ -473,7 +473,7 @@
     },
     {
       "id": "ficcikom",
-      "sourceKey": 199,
+      "sourceKey": 205,
       "nativeId": 383,
       "name": "@normal",
       "config": {
@@ -495,7 +495,7 @@
     },
     {
       "id": "wwkcch05",
-      "sourceKey": 197,
+      "sourceKey": 203,
       "nativeId": 339,
       "name": "兵力数值",
       "config": {
@@ -517,7 +517,7 @@
     },
     {
       "id": "p8k77c50",
-      "sourceKey": 196,
+      "sourceKey": 202,
       "nativeId": 397,
       "name": "兵力图标",
       "config": {
@@ -539,7 +539,7 @@
     },
     {
       "id": "6162yvrq",
-      "sourceKey": 195,
+      "sourceKey": 201,
       "nativeId": 398,
       "name": "兵力底板",
       "config": {
@@ -561,7 +561,7 @@
     },
     {
       "id": "x2qyoi8q",
-      "sourceKey": 193,
+      "sourceKey": 199,
       "nativeId": 747,
       "name": "玩家名片",
       "config": {
@@ -583,7 +583,7 @@
     },
     {
       "id": "go8aegcd",
-      "sourceKey": 192,
+      "sourceKey": 198,
       "nativeId": 746,
       "name": "玩家头像 (UIButton)",
       "config": {
@@ -605,7 +605,7 @@
     },
     {
       "id": "ijjrtw40",
-      "sourceKey": 191,
+      "sourceKey": 197,
       "nativeId": 357,
       "name": "红点 (UIImage)",
       "config": {
@@ -627,7 +627,7 @@
     },
     {
       "id": "5eyxz9nx",
-      "sourceKey": 190,
+      "sourceKey": 196,
       "nativeId": 745,
       "name": "玩家等级",
       "config": {
@@ -649,7 +649,7 @@
     },
     {
       "id": "sfn081p0",
-      "sourceKey": 189,
+      "sourceKey": 195,
       "nativeId": 342,
       "name": "等级数值",
       "config": {
@@ -671,7 +671,7 @@
     },
     {
       "id": "m2072gav",
-      "sourceKey": 188,
+      "sourceKey": 194,
       "nativeId": 382,
       "name": "等级底板",
       "config": {
@@ -693,7 +693,7 @@
     },
     {
       "id": "aoji2mqz",
-      "sourceKey": 186,
+      "sourceKey": 192,
       "nativeId": 743,
       "name": "@normal",
       "config": {
@@ -715,7 +715,7 @@
     },
     {
       "id": "vxawcq8k",
-      "sourceKey": 185,
+      "sourceKey": 191,
       "nativeId": 391,
       "name": "头像图像",
       "config": {
@@ -737,7 +737,7 @@
     },
     {
       "id": "2lrrqu3t",
-      "sourceKey": 184,
+      "sourceKey": 190,
       "nativeId": 390,
       "name": "头像框",
       "config": {
@@ -759,7 +759,7 @@
     },
     {
       "id": "580vvt8n",
-      "sourceKey": 181,
+      "sourceKey": 187,
       "nativeId": 329,
       "name": "战力图标",
       "config": {
@@ -781,7 +781,7 @@
     },
     {
       "id": "muytsnjw",
-      "sourceKey": 180,
+      "sourceKey": 186,
       "nativeId": 302,
       "name": "战力数值",
       "config": {
@@ -803,7 +803,7 @@
     },
     {
       "id": "t113slfj",
-      "sourceKey": 179,
+      "sourceKey": 185,
       "nativeId": 300,
       "name": "玩家名称",
       "config": {
@@ -825,7 +825,7 @@
     },
     {
       "id": "7n59ow6k",
-      "sourceKey": 178,
+      "sourceKey": 184,
       "nativeId": 394,
       "name": "名称与战力底板",
       "config": {
@@ -847,7 +847,7 @@
     },
     {
       "id": "mgnexl5g",
-      "sourceKey": 175,
+      "sourceKey": 181,
       "nativeId": 416,
       "name": "小地图",
       "config": {
@@ -869,7 +869,7 @@
     },
     {
       "id": "wjidk6ai",
-      "sourceKey": 174,
+      "sourceKey": 180,
       "nativeId": 739,
       "name": "地图坐标",
       "config": {
@@ -891,7 +891,7 @@
     },
     {
       "id": "z2tr9jhy",
-      "sourceKey": 173,
+      "sourceKey": 179,
       "nativeId": 415,
       "name": "坐标值",
       "config": {
@@ -913,7 +913,7 @@
     },
     {
       "id": "jbhhq64h",
-      "sourceKey": 172,
+      "sourceKey": 178,
       "nativeId": 414,
       "name": "定位图标",
       "config": {
@@ -935,7 +935,7 @@
     },
     {
       "id": "z9aare1f",
-      "sourceKey": 171,
+      "sourceKey": 177,
       "nativeId": 413,
       "name": "坐标底板",
       "config": {
@@ -957,7 +957,7 @@
     },
     {
       "id": "xiqdkux0",
-      "sourceKey": 169,
+      "sourceKey": 175,
       "nativeId": 737,
       "name": "地图视图",
       "config": {
@@ -979,7 +979,7 @@
     },
     {
       "id": "ytof3pji",
-      "sourceKey": 168,
+      "sourceKey": 174,
       "nativeId": 412,
       "name": "当前位置指针",
       "config": {
@@ -1001,7 +1001,7 @@
     },
     {
       "id": "leb465z1",
-      "sourceKey": 167,
+      "sourceKey": 173,
       "nativeId": 411,
       "name": "小地图边框",
       "config": {
@@ -1023,7 +1023,7 @@
     },
     {
       "id": "ekxr4r1j",
-      "sourceKey": 166,
+      "sourceKey": 172,
       "nativeId": 410,
       "name": "小地图图像",
       "config": {
@@ -1045,7 +1045,7 @@
     },
     {
       "id": "ady0omgf",
-      "sourceKey": 165,
+      "sourceKey": 171,
       "nativeId": 409,
       "name": "小地图底板",
       "config": {
@@ -1067,7 +1067,7 @@
     },
     {
       "id": "21e1pfol",
-      "sourceKey": 162,
+      "sourceKey": 168,
       "nativeId": 459,
       "name": "队伍队列",
       "config": {
@@ -1089,7 +1089,7 @@
     },
     {
       "id": "0raabg06",
-      "sourceKey": 161,
+      "sourceKey": 167,
       "nativeId": 735,
       "name": "队伍 1 (UIButton)",
       "config": {
@@ -1111,7 +1111,7 @@
     },
     {
       "id": "5wpk59pw",
-      "sourceKey": 160,
+      "sourceKey": 166,
       "nativeId": 734,
       "name": "@normal",
       "config": {
@@ -1133,7 +1133,7 @@
     },
     {
       "id": "qxestid5",
-      "sourceKey": 159,
+      "sourceKey": 165,
       "nativeId": 450,
       "name": "队列头像",
       "config": {
@@ -1155,7 +1155,7 @@
     },
     {
       "id": "ugaqqbx8",
-      "sourceKey": 158,
+      "sourceKey": 164,
       "nativeId": 449,
       "name": "队列头像底板",
       "config": {
@@ -1177,7 +1177,7 @@
     },
     {
       "id": "4usr41tr",
-      "sourceKey": 155,
+      "sourceKey": 161,
       "nativeId": 731,
       "name": "队伍 2 (UIButton)",
       "config": {
@@ -1199,7 +1199,7 @@
     },
     {
       "id": "0xozxu2q",
-      "sourceKey": 154,
+      "sourceKey": 160,
       "nativeId": 730,
       "name": "@normal",
       "config": {
@@ -1221,7 +1221,7 @@
     },
     {
       "id": "u0offd2f",
-      "sourceKey": 153,
+      "sourceKey": 159,
       "nativeId": 452,
       "name": "队列头像",
       "config": {
@@ -1243,7 +1243,7 @@
     },
     {
       "id": "rneev971",
-      "sourceKey": 152,
+      "sourceKey": 158,
       "nativeId": 451,
       "name": "队列头像底板",
       "config": {
@@ -1265,7 +1265,7 @@
     },
     {
       "id": "90ehettu",
-      "sourceKey": 149,
+      "sourceKey": 155,
       "nativeId": 727,
       "name": "队伍 3 (UIButton)",
       "config": {
@@ -1287,7 +1287,7 @@
     },
     {
       "id": "zlks4d3o",
-      "sourceKey": 148,
+      "sourceKey": 154,
       "nativeId": 726,
       "name": "@normal",
       "config": {
@@ -1309,7 +1309,7 @@
     },
     {
       "id": "siwc2nd1",
-      "sourceKey": 147,
+      "sourceKey": 153,
       "nativeId": 454,
       "name": "队列头像",
       "config": {
@@ -1331,7 +1331,7 @@
     },
     {
       "id": "cyzn0tvf",
-      "sourceKey": 146,
+      "sourceKey": 152,
       "nativeId": 453,
       "name": "队列头像底板",
       "config": {
@@ -1353,7 +1353,7 @@
     },
     {
       "id": "hg2b2i6a",
-      "sourceKey": 143,
+      "sourceKey": 149,
       "nativeId": 723,
       "name": "添加队伍 (UIButton)",
       "config": {
@@ -1375,7 +1375,7 @@
     },
     {
       "id": "s49jllgm",
-      "sourceKey": 142,
+      "sourceKey": 148,
       "nativeId": 722,
       "name": "@normal",
       "config": {
@@ -1397,7 +1397,7 @@
     },
     {
       "id": "7c46qnyj",
-      "sourceKey": 141,
+      "sourceKey": 147,
       "nativeId": 457,
       "name": "添加图标",
       "config": {
@@ -1419,7 +1419,7 @@
     },
     {
       "id": "v94red0b",
-      "sourceKey": 140,
+      "sourceKey": 146,
       "nativeId": 461,
       "name": "队列头像底板",
       "config": {
@@ -1440,10 +1440,98 @@
       }
     },
     {
+      "id": "kzhumicm",
+      "sourceKey": 143,
+      "nativeId": 1,
+      "name": "锁定队伍槽 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "锁定队伍槽 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "kzhumicm",
+        "slicing": {
+          "enabled": false,
+          "name": "锁定队伍槽 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "w7wfj4u4",
+      "sourceKey": 142,
+      "nativeId": 2,
+      "name": "@disabled",
+      "config": {
+        "enabled": true,
+        "name": "@disabled",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "w7wfj4u4",
+        "slicing": {
+          "enabled": true,
+          "name": "@disabled",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "yckvas92",
+      "sourceKey": 141,
+      "nativeId": 4,
+      "name": "锁定图标",
+      "config": {
+        "enabled": false,
+        "name": "锁定图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "yckvas92",
+        "slicing": {
+          "enabled": false,
+          "name": "锁定图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "55zwo1k4",
+      "sourceKey": 140,
+      "nativeId": 3,
+      "name": "队列头像底板",
+      "config": {
+        "enabled": false,
+        "name": "队列头像底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "55zwo1k4",
+        "slicing": {
+          "enabled": false,
+          "name": "队列头像底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
       "id": "aaucydsx",
       "sourceKey": 137,
       "nativeId": 719,
-      "name": "锁定队伍槽 (UIButton)",
+      "name": "锁定队伍槽1 (UIButton)",
       "config": {
         "enabled": false,
         "name": "锁定队伍槽 (UIButton)",

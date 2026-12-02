@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { readPsd } from "ag-psd";
 import { parsePsdBinary, patchPsdMetadata } from "../shared/psd-binary";
-import { applySidecar, EMPTY_GRID, identityProblems, inheritLayerVisibility, makeSidecar, newLayerIdentity, selectedMergeTree, setGridEdge, sliceLayers, validConfig, validGrid, type PsdAsset, type PsdLayerMeta } from "../shared/psd-meta";
+import { applySidecar, EMPTY_GRID, identityProblems, inheritLayerVisibility, makeSidecar, newLayerIdentity, selectedMergeTree, setGridEdge, sliceLayers, validConfig, validGrid, type PsdAsset, type PsdLayerMeta, type PsdSidecar } from "../shared/psd-meta";
+import { createPsdStructure } from "../shared/psd-structure";
+import { parseGameFlowDocument } from "../shared/model";
 import { isWebviewToHostMessage } from "../shared/protocol";
 import { pageImageFileName } from "../shared/page-psd";
 import { saveWorkbenchOutput } from "../src/psd-file-io";
@@ -225,6 +228,27 @@ export const psdTests: { name: string; run: () => void | Promise<void> }[] = [
     assert.deepEqual(restored.layers.map(l => l.metadata.layerId), original.layers.map(l => l.metadata.layerId));
     reopened.sourceHash = "changed";
     assert.throws(() => applySidecar(reopened, meta), /这份切图设置属于另一张设计图/);
+  } },
+  { name: "main-interface sample imports its current PSD with complete saved identities and settings", run() {
+    const name = "主界面2-原型导入.psd";
+    const bytes = new Uint8Array(readFileSync(resolve("sample", name)));
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    const source = createPsdStructure(parsePsdBinary(bytes), name, hash);
+    const config = JSON.parse(readFileSync(resolve("sample/主界面2-原型导入.meta.json"), "utf8")) as PsdSidecar;
+    const restored = applySidecar(source, config);
+    const canvas = parseGameFlowDocument(readFileSync(resolve("sample/star-sea-login.gameflow.json"), "utf8"));
+    const binding = canvas.pages.find(page => page.artPsd?.source === name)!.artPsd!;
+    assert.equal(config.source.sha256, hash);
+    assert.equal(restored.documentId, binding.documentId);
+    assert.equal(config.layers.length, source.layers.length);
+    for (const layer of restored.layers) {
+      const saved = config.layers.find(item => item.id === layer.metadata.layerId)!;
+      assert.ok(saved, layer.name);
+      assert.equal(saved.sourceKey, layer.key);
+      assert.equal(saved.nativeId, layer.nativeId);
+      assert.deepEqual(layer.config, saved.config);
+    }
+    assert.deepEqual(identityProblems(restored), []);
   } },
   { name: "duplicate repair allocates an identity for only the selected copy", run() {
     const original = asset(), copy = structuredClone(original.layers[1]); copy.key = 999; copy.nativeId = 999; original.layers.push(copy);
