@@ -216,7 +216,7 @@ export function App() {
         if (!pages.has(key)) {
           const target = resolveCellPage(contentDocument, sources, ref);
           const asset = !ref.source && livePageAssets[ref.pageId];
-          pages.set(key, asset ? bindPrototypePsd(target.page,target.document.documentId,asset) : target.page);
+          pages.set(key, asset ? bindPrototypePsd(target.page,target.document.documentId,asset,resourceMode === "art") : target.page);
         }
         return pages.get(key)!;
       },
@@ -226,20 +226,20 @@ export function App() {
         setPickerSource(binding && "source" in binding && sources[binding.source] ? binding.source : "");
       }
     };
-  }, [contentDocument, sources, livePageAssets]);
+  }, [contentDocument, sources, livePageAssets, resourceMode]);
   const { resourcePages, mappingErrors } = useMemo(() => {
     const mappingErrors: typeof loadedPsds.states = {};
     const resourcePages = Array.from(compositions.values(), ({ page }) => {
       const asset = livePageAssets[page.id];
       if (!asset || !contentDocument) return page;
-      try { return bindPrototypePsd(page, contentDocument.documentId, asset); }
+      try { return bindPrototypePsd(page, contentDocument.documentId, asset, resourceMode === "art"); }
       catch (error) {
         mappingErrors[page.id] = { key: pagePsdKey(page.artPsd), status: "error", error: String(error) };
         return page;
       }
     });
     return { resourcePages, mappingErrors };
-  }, [compositions, livePageAssets, contentDocument]);
+  }, [compositions, livePageAssets, contentDocument, resourceMode]);
   const denseOverview = useMemo(() => resourcePages.reduce((count, item) => count + item.nodes.length, 0) >= 1000, [resourcePages]);
   const previewVersions = useMemo(() => pagePreviewVersions(contentDocument, sources, livePageAssets), [contentDocument, sources, livePageAssets]);
   // At most 128 MiB of RGBA thumbnails across the three modes of this document.

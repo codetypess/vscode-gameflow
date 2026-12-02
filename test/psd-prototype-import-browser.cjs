@@ -148,8 +148,75 @@ async function run() {
     assert.deepEqual(fs.readFileSync(sample), original);
     assert.deepEqual(pageErrors, []);
     console.log(`PSD import passed with synthetic and real files (${real.nodes.length} sample layers).`);
+    await verifyLayerPreview(browser);
   } finally {
     await browser.close();
+  }
+}
+
+async function verifyLayerPreview(browser) {
+  const page = await browser.newPage({ viewport: { width: 1400, height: 950 } });
+  const url = process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5191";
+  const shared = "/@fs/" + path.resolve(__dirname, "../shared").replaceAll("\\", "/");
+  const colors = [[255, 0, 0, 255], [0, 0, 255, 255], [0, 255, 0, 255]];
+  const groups = ["英雄", "领主", "联盟"];
+  const bytes = writePsdBuffer({ width: 120, height: 100, children: groups.map((name, index) => ({
+    name, children: [{ name: "页签图标 (UIImage)", left: index * 30, top: 10, imageData: {
+      width: 20, height: 20, data: Uint8ClampedArray.from({ length: 20 * 20 * 4 }, (_, i) => colors[index][i % 4]),
+    } }],
+  })) });
+  try {
+    await page.goto(url);
+    const { doc, draft, exportInfo } = await page.evaluate(async ({ base64, shared }) => {
+      const { openPsd, importPsdPrototype } = await import("/psd/io.ts");
+      const { importedNodes } = await import("/psd/import-signature.ts");
+      const { renderSliceExportBatch } = await import("/psd/slice-render.ts");
+      const { makePsdDraft } = await import(shared + "/psd-draft.ts");
+      const filename = "navigation.psd";
+      const file = new File([Uint8Array.from(atob(base64), c => c.charCodeAt(0))], filename);
+      const input = await importPsdPrototype(file);
+      const { asset } = await openPsd(file, "readPage");
+      for (const layer of asset.layers) {
+        const parent = asset.layers.find(item => item.key === layer.parentKey);
+        if (!layer.group && parent?.name !== "联盟") layer.config.enabled = true;
+      }
+      const batch = await renderSliceExportBatch(asset);
+      const first = asset.layers.find(layer => !layer.group && layer.config.enabled);
+      const board = { id: "navboard", name: "主导航", kind: "screen", rootType: "UIBox",
+        artPsd: { source: filename, documentId: asset.documentId }, frame: { x: 0, y: 0, width: 120, height: 100 },
+        nodes: importedNodes(input.layers, input.layers.map((_, i) => "layer" + String(i).padStart(3, "0"))) };
+      return { doc: { schemaVersion: 5, elementIdScheme: "nanoid-8", documentId: "preview-uid",
+        title: "PSD layer preview", requirements: [], interactions: [], pages: [board] }, draft: makePsdDraft(asset),
+        exportInfo: { count: batch.items.length, layerId: batch.items[0].layerId, expected: first.metadata.layerId } };
+    }, { shared, base64: bytes.toString("base64") });
+    assert.equal(exportInfo.count, 1);
+    assert.equal(exportInfo.layerId, exportInfo.expected);
+    await page.addInitScript(({ doc, draft, base64 }) => {
+      const source = doc.pages[0].artPsd.source;
+      window.acquireVsCodeApi = () => ({ getState() {}, setState() {}, postMessage(message) {
+        if (message.type === "ready") window.postMessage({ type: "init", document: doc, dirty: false, documentVersion: 1 });
+        if (message.type === "pagePsd") window.postMessage({
+          type: "pagePsdResult", requestId: message.requestId, name: source, source, base64, draft,
+        });
+        if (message.type === "workbenchSettings") window.postMessage({
+          type: "workbenchSettingsResult", requestId: message.requestId, settings: {},
+        });
+      } });
+    }, { doc, draft, base64: bytes.toString("base64") });
+    await page.reload();
+    const board = page.locator('[data-page-id="navboard"]');
+    await board.locator(".page-caption").dblclick();
+    await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+    for (const [index, group] of groups.entries()) {
+      const parent = doc.pages[0].nodes.find(node => node.name === group);
+      const icon = doc.pages[0].nodes.find(node => node.parentId === parent.id);
+      const pixels = board.locator(`[data-node-id="${icon.id}"] canvas[data-resource-path="unclassified/navigation_yqtb.png"]`);
+      await pixels.waitFor();
+      assert.deepEqual(await pixels.evaluate(node => [...node.getContext("2d").getImageData(5, 5, 1, 1).data]), colors[index]);
+    }
+    console.log("PSD layer preview follows the full hierarchy, including unchecked layers with an identical export path.");
+  } finally {
+    await page.close();
   }
 }
 

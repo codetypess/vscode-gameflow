@@ -16,7 +16,7 @@ import { renderPageSnapshot } from "./editor/page-snapshot";
 import { openPsd, importPsdPrototype } from "./psd/io";
 import { importedNodes } from "./psd/import-signature";
 import { connectPhotoCraft } from "./psd/photocraft";
-import { generateSliceProducts, renderSliceExportBatch } from "./psd/slice-render";
+import { exportedSliceProductsByLayer, renderSliceExportBatch } from "./psd/slice-render";
 import { builtinResource } from "../shared/builtin-image";
 import { componentPsdTargets, loadComponentPsds, prepareComponentPsdGeneration, type ComponentPsdTarget } from "./runtime/component-psd";
 import { encodePsd } from "./runtime/page-psd";
@@ -38,7 +38,7 @@ async function run(job: ArtifactJob): Promise<ArtifactResult> {
   if (job.action === "images") {
     const images: NonNullable<ArtifactResult["images"]> = {};
     const layers = new Map(asset!.layers.map(layer=>[layer.key,layer.metadata.layerId]));
-    for (const [key,product] of await generateSliceProducts(asset!)) {
+    for (const [key,product] of await exportedSliceProductsByLayer(asset!)) {
       const id = layers.get(key)!;
       if (product.status !== "ready") { images[id]={error:product.status==="error"?product.error:"切图尚未就绪。"}; continue; }
       const {description} = product;

@@ -1,5 +1,6 @@
-import { enabledSliceLayers, sliceRegion, type NineGrid, type PsdAsset, type SliceRegion } from "../../shared/psd-meta";
-import { effectiveExportName, exportLayerName, makeSliceExportBatch, MAX_EXPORT_BYTES, psdLayerPath, sliceExportIssues, type SliceProductGeometry } from "../../shared/psd-export";
+import { enabledSliceLayers, previewSliceLayers, sliceRegion, type NineGrid, type PsdAsset, type SliceRegion } from "../../shared/psd-meta";
+import { exportLayerName, makeSliceExportBatch, MAX_EXPORT_BYTES, psdLayerPath, sliceExportIssues, sliceExportLayers, type SliceProductGeometry } from "../../shared/psd-export";
+import { psdPreviewPath } from "../../shared/psd-prototype";
 import { builtinSlice, builtinSliceDescription } from "../../shared/psd-builtin";
 import { builtinImage } from "../../shared/builtin-image";
 import { compactNineGrid } from "../../shared/nine-grid";
@@ -12,18 +13,21 @@ const products = new Map<string, { stamp: string; result: Promise<Map<number, Sl
 export function sliceGenerationStamp(asset: PsdAsset): string {
   return JSON.stringify([asset.documentId, asset.sourceHash, asset.name, asset.atlasName, asset.independentDirectory, asset.layers.map(l => [l.key, l.parentKey, l.name, l.metadata.layerId, l.config, l.limitation])]);
 }
-/** Cache the actual generated canvases: export encodes these same pixels on demand. */
-export function generateSliceProducts(asset: PsdAsset): Promise<Map<number, SliceProduct>> {
-  const stamp = sliceGenerationStamp(asset), cached = products.get(asset.documentId);
+/** Cache the actual generated canvases by PSD layer. */
+export function generateSliceProducts(asset: PsdAsset, preview = false): Promise<Map<number, SliceProduct>> {
+  const native = hasPhotoCraftHost();
+  const cacheKey = JSON.stringify([asset.documentId, asset.sourceUri, asset.name, preview, native]);
+  const stamp = sliceGenerationStamp(asset), cached = products.get(cacheKey);
   if (cached?.stamp === stamp) return cached.result;
   const result = (async () => {
-    const entries = new Map<number, SliceProduct>(), issues = sliceExportIssues(asset, hasPhotoCraftHost());
-    for (const layer of enabledSliceLayers(asset)) {
+    const entries = new Map<number, SliceProduct>();
+    const issues = preview ? [] : sliceExportIssues(asset, native);
+    const layers = preview ? previewSliceLayers(asset) : sliceExportLayers(asset);
+    for (const layer of layers) {
       const { width, height } = sliceRegion(layer);
-      const description: SliceResourceDescription = { path: `${effectiveExportName(asset, layer)}.png`, width, height, nineGrid: layer.config.nineGrid,
+      const description: SliceResourceDescription = { path: preview ? psdPreviewPath(asset, layer) : psdLayerPath(asset, layer), width, height, nineGrid: layer.config.nineGrid,
         source: { documentId: asset.documentId, psdName: asset.name, sourceHash: asset.sourceHash }, layerId: layer.metadata.layerId, layerName: exportLayerName(asset, layer), shared: layer.config.shared === true };
       try {
-        description.path = psdLayerPath(asset, layer);
         const issue = issues.filter(i => i.keys.includes(layer.key));
         if (issue.length) throw new Error(issue.map(i => i.message).join("\n"));
         const builtin = builtinSlice(layer);
@@ -36,7 +40,8 @@ export function generateSliceProducts(asset: PsdAsset): Promise<Map<number, Slic
           entries.set(layer.key, { status: "ready", description: builtinSliceDescription(builtin), pixels });
           continue;
         }
-        const rendered = needsPhotoCraft(layer, hasPhotoCraftHost()) ? renderedSliceLayer(layer, await photoCraftPixels(asset, layer)) : layer;
+        const renderNative = needsPhotoCraft(layer, native) && (!preview || layer.config.enabled && native || !layer.image);
+        const rendered = renderNative ? renderedSliceLayer(layer, await photoCraftPixels(asset, layer)) : layer;
         const source = await loadSliceImage(rendered.image!);
         if (source.naturalWidth !== rendered.width || source.naturalHeight !== rendered.height) throw new Error("图层像素尺寸与 PSD 描述不一致。");
         const { pixels, geometry } = sliceImageProduct(source, sliceRegion(rendered), layer.config.nineGrid);
@@ -45,12 +50,23 @@ export function generateSliceProducts(asset: PsdAsset): Promise<Map<number, Slic
     }
     return entries;
   })();
-  products.set(asset.documentId, { stamp, result });
-  void result.then(entries => {
-    if ([...entries.values()].some(entry => entry.status === "error") && products.get(asset.documentId)?.result === result) products.delete(asset.documentId);
-  });
+  products.set(cacheKey, { stamp, result });
+  const invalidate = () => { if (products.get(cacheKey)?.result === result) products.delete(cacheKey); };
+  void result.then(entries => { if ([...entries.values()].some(entry => entry.status === "error")) invalidate(); }, invalidate);
   if (products.size > 32) products.delete(products.keys().next().value!);
   return result;
+}
+
+/** Each enabled layer resolves to the one exported image for its final path. */
+export async function exportedSliceProductsByLayer(asset: PsdAsset): Promise<Map<number, SliceProduct>> {
+  const products = await generateSliceProducts(asset);
+  const byPath = new Map(Array.from(products.values(), product => [product.description!.path, product]));
+  const mapped = new Map<number, SliceProduct>();
+  for (const layer of enabledSliceLayers(asset)) {
+    const product = byPath.get(psdLayerPath(asset, layer));
+    if (product) mapped.set(layer.key, product);
+  }
+  return mapped;
 }
 
 /** One rendering path for previews, nine-grid sampling and exported PNGs. */
@@ -86,11 +102,8 @@ export async function renderSliceExportBatch(asset: PsdAsset) {
   const issues = sliceExportIssues(asset, hasPhotoCraftHost()); if (issues.length) throw new Error(issues.map(i => i.message).join("\n"));
   const images = new Map<number, { image: string; geometry: SliceProductGeometry }>();
   let bytes = 0;
-  const seen = new Set<string>();
   for (const [key, product] of await generateSliceProducts(asset)) {
     if (product.status !== "ready") throw new Error(product.status === "error" ? product.error : "切图尚未生成。");
-    if (seen.has(product.description.path)) continue;
-    seen.add(product.description.path);
     const builtin = builtinSlice(asset.layers.find(layer => layer.key === key)!);
     const image = builtin ? builtinImage(builtin.id)!.dataUri : product.pixels.toDataURL("image/png");
     bytes += image.length * .75;

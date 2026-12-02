@@ -47,7 +47,7 @@ export const psdExportTests: { name: string; run: () => void | Promise<void> }[]
     const stroke = layer(2, "描边"), highlight = layer(3, "高光"), selected = layer(4, "@selected");
     stroke.parentKey = highlight.parentKey = normal.key;
     selected.parentKey = button.key;
-    // Both covered layers have conflicting export names until the group is unpacked.
+    // Both covered layers target the same image once the group is unpacked.
     stroke.config.variableName = highlight.config.variableName = "glow";
     const source = asset(button, normal, stroke, highlight, selected);
     const saved = applySidecar(source, JSON.parse(JSON.stringify(makeSidecar(source))));
@@ -55,7 +55,7 @@ export const psdExportTests: { name: string; run: () => void | Promise<void> }[]
     saved.layers[1].config.enabled = false;
     assert.deepEqual(makeSliceExportBatch(saved).items.map(item => item.layerId), [selected.metadata.layerId]);
     saved.layers[1].config.composite = false;
-    assert.deepEqual(sliceExportIssues(saved).map(issue => issue.keys), [[stroke.key, highlight.key]]);
+    assert.deepEqual(makeSliceExportBatch(saved).items.map(item => item.layerId), [stroke.metadata.layerId, selected.metadata.layerId]);
   } },
   { name: "two PSDs reuse the catalog PNG while edited layers export independently", async run() {
     const directory = new MemoryDirectory(), close = builtinImage("icon/close")!;
@@ -120,17 +120,17 @@ export const psdExportTests: { name: string; run: () => void | Promise<void> }[]
     assert.equal(validConfig({ ...a.layers[0].config, shared: "true" }, 10, 10), false);
     assert.equal(validConfig({ ...a.layers[0].config, exportName: 5 }, 10, 10), false);
   } },
-  { name: "PSD duplicate layer names conflict even with different custom names and sharing", run() {
+  { name: "PSD exports same-name layers to different targets", run() {
     const one = layer(), two = layer(1); one.config.exportName = "first"; two.config.exportName = "second"; two.config.shared = true;
-    const a = asset(one, two); assert.ok(sliceExportIssues(a).some(i => i.message.includes("同名图层") && i.keys.length === 2));
-    assert.throws(() => makeSliceExportBatch(a), /同名图层/);
-    two.config.enabled = false; assert.equal(sliceExportIssues(a).length, 0);
+    const a = asset(one, two);
+    assert.deepEqual(makeSliceExportBatch(a).items.map(item => item.name), ["dlym_first", "second"]);
   } },
-  { name: "PSD abbreviation and custom case collisions reject the whole candidate batch", run() {
+  { name: "PSD same output paths reuse the first layer even with different pixels", run() {
     const one = layer(0, "按钮底图"), two = layer(1, "按钮地图");
-    assert.ok(sliceExportIssues(asset(one, two)).some(i => i.message.includes("导出名称")));
+    two.image = `data:image/png;base64,${otherPng.toString("base64")}`;
+    assert.deepEqual(makeSliceExportBatch(asset(one, two)).items.map(item => item.layerId), [one.metadata.layerId]);
     one.config.exportName = "OK"; two.config.exportName = "ok";
-    assert.throws(() => makeSliceExportBatch(asset(one, two)), /导出名称/);
+    assert.deepEqual(makeSliceExportBatch(asset(one, two)).items.map(item => item.base64), [png.toString("base64")]);
     two.config.exportName = "cancel"; assert.equal(makeSliceExportBatch(asset(one, two)).items.length, 2);
   } },
   { name: "PSD export validates protocol payloads and isolates replies from prototype sessions", run() {

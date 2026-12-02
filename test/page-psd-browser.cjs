@@ -389,7 +389,8 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
     await page.waitForFunction(() => { const text = document.querySelector("pre")?.textContent ?? ""; return text.includes("FAIL") || text.split("PASS").length === 8; });
     assert.doesNotMatch(await page.locator("pre").innerText(), /FAIL/);
     await page.getByRole("button", { name: "资源改名", exact: true }).click();
-    await page.getByRole("status").filter({ hasText: "资源已改名或移动" }).waitFor();
+    await page.getByRole("status").filter({ hasText: "预览状态：ready unclassified/yl_btn_renamed.png" }).waitFor();
+    await page.getByRole("status").filter({ hasText: "导出状态：error 资源已改名或移动" }).waitFor();
     assert.deepEqual(errors, []); console.log("PASS page PSD: unbound actions, stable binding, canvas same-path isolation, persistence, reload error/rebind, prototype fallback, generated PSD binding; artifacts: " + output);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

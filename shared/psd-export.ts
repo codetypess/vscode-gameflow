@@ -110,10 +110,22 @@ export function psdSliceDirectory(asset: Pick<PsdAsset, "name" | "atlasName" | "
 }
 export const layerNameKey = (name: string) => name.trim().normalize("NFC");
 
+/** The first enabled PSD layer targeting each final PNG supplies its content and settings. */
+export function sliceExportLayers(asset: PsdAsset): PsdLayer[] {
+  const seen = new Set<string>();
+  return enabledSliceLayers(asset).filter(layer => {
+    const path = psdLayerPath(asset, layer);
+    if (seen.has(path)) return false;
+    seen.add(path);
+    return true;
+  });
+}
+
 export function sliceExportIssues(asset: PsdAsset, nativeSlices = false): ExportIssue[] {
-  const issues: ExportIssue[] = [], layers = enabledSliceLayers(asset);
-  let directory = "unclassified";
-  try { directory = psdExportDirectory(asset) ?? directory; } catch (error) { issues.push({ keys: layers.map(l => l.key), message: error instanceof Error ? error.message : String(error) }); }
+  const issues: ExportIssue[] = [];
+  let layers: PsdLayer[];
+  try { psdExportDirectory(asset); layers = sliceExportLayers(asset); }
+  catch (error) { return [{ keys: enabledSliceLayers(asset).map(l => l.key), message: error instanceof Error ? error.message : String(error) }]; }
   const identities = identityProblems(asset);
   for (const l of layers) {
     const name = effectiveExportName(asset, l), error = exportNameError(name);
@@ -124,25 +136,13 @@ export function sliceExportIssues(asset: PsdAsset, nativeSlices = false): Export
     if (identities.includes(l.metadata.layerId)) issues.push({ keys: [l.key], message: `${l.name}：图层 ID 重复，请先分配新身份。` });
     if (!validConfig(l.config, l.width, l.height)) issues.push({ keys: [l.key], message: `${l.name}：切图区域或九宫格范围无效。` });
   }
-  for (const [label, keyOf] of [["同名图层", (l: typeof layers[number]) => layerNameKey(exportLayerName(asset, l))], ["导出名称", (l: typeof layers[number]) => `${l.config.shared ? "shared" : directory}/${effectiveExportName(asset, l)}`]] as const) {
-    const groups = new Map<string, typeof layers>();
-    for (const l of layers.filter(l => !builtinSlice(l))) { const key = keyOf(l); groups.set(key, [...groups.get(key) ?? [], l]); }
-    for (const [key, items] of groups) if (items.length > 1) issues.push({ keys: items.map(l => l.key), message: `${label}“${key}”重复导出：${items.map(l => `${l.name}（${l.nativeId ?? l.key}）`).join("、")}。请只保留一个导出来源。` });
-  }
   return issues;
 }
 
 export function makeSliceExportBatch(asset: PsdAsset, products?: ReadonlyMap<number, { image: string; geometry: SliceProductGeometry }>): SliceExportBatch {
   const issues = sliceExportIssues(asset, !!products); if (issues.length) throw new Error(issues.map(i => i.message).join("\n"));
   const directory = psdExportDirectory(asset);
-  const builtinPaths = new Set<string>();
-  const uniqueLayers = enabledSliceLayers(asset).filter(layer => {
-    if (!builtinSlice(layer)) return true;
-    const path = psdLayerPath(asset, layer);
-    if (builtinPaths.has(path)) return false;
-    builtinPaths.add(path);
-    return true;
-  });
+  const uniqueLayers = sliceExportLayers(asset);
   const batch: SliceExportBatch = {
     source: { documentId: asset.documentId, psdName: asset.name, sourceHash: asset.sourceHash },
     ...(directory ? { directory } : {}),
@@ -194,7 +194,7 @@ export function isSliceExportBatch(v: unknown): v is SliceExportBatch {
     size += item.base64.length * .75; if (size > MAX_EXPORT_BYTES) return false;
   }
   const art = v.items.filter(i => !i.builtin);
-  return new Set(v.items.map(i => sliceExportPath(v as unknown as SliceExportBatch, i))).size === v.items.length && new Set(art.map(i => layerNameKey(i.layerName))).size === art.length && new Set(art.map(i => i.layerId)).size === art.length;
+  return new Set(v.items.map(i => sliceExportPath(v as unknown as SliceExportBatch, i))).size === v.items.length && new Set(art.map(i => i.layerId)).size === art.length;
 }
 function validResourceFile(file: unknown, name: string): boolean {
   if (file === name + ".png") return true;

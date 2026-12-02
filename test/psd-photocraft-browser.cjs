@@ -81,7 +81,13 @@ async function main() {
       sidecar.layers.find(l => l.sourceKey === group.key).config.additionalLayerIds = [text.metadata.layerId];
       const reopened = applySidecar((await openPsd(file)).asset, sidecar);
       const saved = reopened.layers.find(l => l.key === group.key);
-      const bound = bindPrototypePsd({ id: "page", nodes: [{ id: "button-art", name: group.name, type: "image" }] }, "prototype", reopened);
+      const frame = { x: 0, y: 0, width: 421, height: 89 };
+      const ancestors = [];
+      for (let layer = parent; layer; layer = asset.layers.find(item => item.key === layer.parentKey)) ancestors.unshift(layer);
+      const hierarchy = ancestors.map((layer, index) => ({ id: "grp" + String(index).padStart(5, "0"),
+        parentId: index ? "grp" + String(index - 1).padStart(5, "0") : undefined, name: layer.name, type: "container", frame }));
+      const nodes = [...hierarchy, { id: "image001", parentId: hierarchy.at(-1)?.id, name: group.name, type: "image", frame }];
+      const bound = bindPrototypePsd({ id: "page", nodes }, "prototype", reopened);
       const product = (await generateSliceProducts(reopened)).get(group.key);
       if (product.status !== "ready") throw Error(product.error);
       const item = (await renderSliceExportBatch(reopened)).items[0];
@@ -92,7 +98,7 @@ async function main() {
       const exportedPixels = await samples(png.src, 8, 8);
       return { bare: [background.width, background.height], opaque, maxDifference, textCount: labelPixels(parentPixels) - labelPixels(isolated),
         sameGroupPixels: exportedPixels.every((value, i) => value === isolated[i]),
-        pageRef: bound.nodes[0].image.art.path, path: product.description.path, region: renderedSliceLayer(saved, background).config.region,
+        pageRef: bound.nodes.at(-1).image.art.path, nodes, path: product.description.path, region: renderedSliceLayer(saved, background).config.region,
         expectedCanvas: exported.toDataURL(), draft: makePsdDraft(reopened),
         samePreview: preview.toDataURL() === exported.toDataURL(), dimensions: [item.width, item.height],
         transparent: preview.getContext("2d").getImageData(0, 44, 1, 1).data[3], grid: item.nineGrid };
@@ -301,7 +307,7 @@ async function verifyWorkbench(browser, url, bytes, result, renderPhotoCraft, bu
   const frame = { x: 0, y: 0, width: 421, height: 89 };
   const doc = { schemaVersion: 5, elementIdScheme: "nanoid-8", documentId: "prototype", title: "切图预览", requirements: [], interactions: [],
     pages: [{ id: "page0001", name: "按钮", kind: "screen", frame, artPsd: { source: "6.psd", documentId: result.draft.documentId },
-      nodes: [{ id: "image001", name: "组 1651", type: "image", frame }] }] };
+      nodes: result.nodes }] };
   await page.exposeFunction("renderKeys", (keys, mode) => renderPhotoCraft(bytes, keys, process.env.GAMEFLOW_PHOTOCRAFT_CLI || "", mode));
   await page.addInitScript(({ doc, draft, base64 }) => {
     const reply = data => window.postMessage(data);

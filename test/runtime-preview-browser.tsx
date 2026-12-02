@@ -95,6 +95,15 @@ function Fixture() {
   const [results, setResults] = useState<string[]>([]), [assets, setAssets] = useState([asset]);
   const resources = useRuntimeResources(assets, [page], undefined, "art", { [page.id]: assets[0] });
   const state = resources.resolve(page.nodes[0].sliceResource!);
-  return <SliceResourcesProvider value={resources}><main style={{ padding: 20 }}><h1>画布资源像素验收</h1><button onClick={() => { void checkPixels().then(setResults).catch(e => setResults([`FAIL ${String(e)}`])); }}>执行像素验收</button><button onClick={() => setAssets([{ ...asset, layers: [{ ...asset.layers[0], config: { ...asset.layers[0].config, exportName: "btn_renamed" } }] }])}>资源改名</button><button onClick={() => setAssets([{ ...asset, layers: [] }])}>删除来源</button><p role="status">资源状态：{state.status}{state.status === "error" ? ` ${state.error}` : ""}</p><pre>{results.join("\n")}</pre></main></SliceResourcesProvider>;
+  const exported = resources.resolveForExport?.(page.nodes[0].sliceResource!);
+  return <SliceResourcesProvider value={resources}><main style={{ padding: 20 }}>
+    <h1>画布资源像素验收</h1>
+    <button onClick={() => { void checkPixels().then(setResults).catch(error => setResults(["FAIL " + String(error)])); }}>执行像素验收</button>
+    <button onClick={() => setAssets([{ ...asset, layers: [{ ...asset.layers[0], config: { ...asset.layers[0].config, exportName: "btn_renamed" } }] }])}>资源改名</button>
+    <button onClick={() => setAssets([{ ...asset, layers: [] }])}>删除来源</button>
+    <p role="status">预览状态：{state.status} {state.status === "ready" ? state.description.path : state.status === "error" ? state.error : ""}</p>
+    <p role="status">导出状态：{exported?.status} {exported?.status === "error" ? exported.error : ""}</p>
+    <pre>{results.join("\n")}</pre>
+  </main></SliceResourcesProvider>;
 }
 createRoot(document.getElementById("root")!).render(<Fixture />);

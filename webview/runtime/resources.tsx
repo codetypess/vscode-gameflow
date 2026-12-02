@@ -3,11 +3,13 @@ import { nodeArtRefs, IMAGE_SLOT_FIELDS, builtinPath, builtinImage, nodeImageSlo
 import type { GameFlowPage } from "../../shared/model";
 import type { HostToWebviewMessage } from "../../shared/protocol";
 import { alternateBuiltinPath, legacyDefaultPath } from "../../shared/builtin-image";
-import { exportLayerName, psdLayerPath } from "../../shared/psd-export";
+import { exportLayerName, psdLayerPath, sliceExportIssues, sliceExportLayers, type ExportIssue } from "../../shared/psd-export";
 import { builtinSlice, builtinSliceDescription } from "../../shared/psd-builtin";
-import { enabledSliceLayers, type PsdAsset } from "../../shared/psd-meta";
-import { resolveSliceResource, sourceKey, type SliceResourceDescription, type SliceResourceRef } from "../../shared/slice-resources";
+import { previewSliceLayers, type PsdAsset } from "../../shared/psd-meta";
+import { psdPreviewPath } from "../../shared/psd-prototype";
+import { resolveSliceResource, type SliceResourceDescription, type SliceResourceRef } from "../../shared/slice-resources";
 import { generateSliceProducts, loadSliceImage, sliceGenerationStamp } from "../psd/slice-render";
+import { hasPhotoCraftHost } from "../psd/photocraft";
 import type { Resources, RuntimeResource } from "./resource-context";
 import { customImagePath } from "../../shared/custom-images";
 
@@ -16,13 +18,9 @@ function description(asset: PsdAsset, layer: PsdAsset["layers"][number]): SliceR
   const builtin = builtinSlice(layer);
   if (builtin) return builtinSliceDescription(builtin);
   const region = layer.config.region ?? layer;
-  return { path: psdLayerPath(asset, layer), width: region.width, height: region.height, nineGrid: layer.config.nineGrid,
+  return { path: psdPreviewPath(asset, layer), width: region.width, height: region.height, nineGrid: layer.config.nineGrid,
     source: { documentId: asset.documentId, psdName: asset.name, sourceHash: asset.sourceHash }, layerId: layer.metadata.layerId, layerName: exportLayerName(asset, layer), shared: layer.config.shared === true };
 }
-function merge(entries: Map<string, RuntimeResource>, entry: RuntimeResource, owner: number) {
-  if (entry.description) entries.set(owner + ":" + entry.description.path, entry);
-}
-
 export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowPage[], root?: string, mode: ResourceMode = "art", pageAssets: Record<string, PsdAsset> = {}) {
   const assets = useMemo(() => Array.from(new Set([...observedAssets, ...Object.values(pageAssets)])), [observedAssets, pageAssets]);
   const [embeddedSizes, setEmbeddedSizes] = useState(new Map<string, { width: number; height: number } | null>());
@@ -52,33 +50,21 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
   }, [root]);
   const stamp = useMemo(() => JSON.stringify(assets.map(sliceGenerationStamp)), [assets]);
   const pending = useMemo(() => {
-    const entries = new Map<string, RuntimeResource>();
-    for (const asset of assets) for (const layer of enabledSliceLayers(asset)) {
-      try { merge(entries, { status: "loading", description: description(asset, layer) }, assets.indexOf(asset)); } catch { /* Invalid names have no selectable resource path; PSD tree diagnoses them. */ }
-    }
-    return entries;
+    return assets.map(asset => new Map(previewSliceLayers(asset).map(layer =>
+      [layer.key, { status: "loading", description: description(asset, layer) } satisfies RuntimeResource])));
   }, [stamp]);
-  const [generated, setGenerated] = useState<{ stamp: string; entries: Map<string, RuntimeResource> }>({ stamp: "", entries: new Map() });
+  const [generated, setGenerated] = useState<{ stamp: string; entries: Map<number, RuntimeResource>[] }>({ stamp: "", entries: [] });
   useEffect(() => {
     let cancelled = false;
-    void Promise.all(assets.map(generateSliceProducts)).then(batches => {
-      if (cancelled) return;
-      const entries = new Map<string, RuntimeResource>();
-      batches.forEach((batch, index) => { for (const [key, entry] of batch) {
-        const layer = assets[index].layers.find(l => l.key === key)!;
-        try {
-          const placeholder = description(assets[index], layer);
-          merge(entries, { ...entry, description: { ...(entry.description ?? placeholder), path: placeholder.path } }, index);
-        } catch { /* Name errors are reported at their source. */ }
-      } });
-      setGenerated({ stamp, entries });
+    void Promise.all(assets.map(asset => generateSliceProducts(asset, true))).then(entries => {
+      if (!cancelled) setGenerated({ stamp, entries });
     });
     return () => { cancelled = true; };
   }, [stamp, revision]);
   const memory = generated.stamp === stamp ? generated.entries : pending;
   const [disk, setDisk] = useState<{ stamp: string; root?: string; entries: Map<string, RuntimeResource>; owners: Map<string, { exists: boolean; documentId?: string }> }>({ stamp: "", entries: new Map(), owners: new Map() });
   const paths = useMemo(() => {
-    return [...new Set([...Array.from(memory.values(), entry => entry.description!.path), ...pages.flatMap(page => {
+    return [...new Set([...memory.flatMap(entries => [...entries.values()].flatMap(entry => entry.description ? [entry.description.path] : [])), ...pages.flatMap(page => {
       return page.nodes.flatMap(node => [...nodeArtRefs(node).map(ref => ref.path), ...IMAGE_SLOT_FIELDS.flatMap(field => {
         const slot = node[field]; return slot?.custom ? [customImagePath(slot.custom)] : slot?.builtin ? [builtinPath(slot.builtin)] : [];
       })]);
@@ -120,24 +106,29 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
         const cached = byPage.get(page);
         if (cached) return cached;
         const scoped = new Map<string, RuntimeResource>();
-        const scopedAsset = pageAssets[page.id], owner = scopedAsset ? assets.indexOf(scopedAsset) : -1;
-        for (const [key, entry] of memory) if (key.startsWith(owner + ":") && entry.description && page.artPsd && scopedAsset?.documentId === page.artPsd.documentId) scoped.set(entry.description.path, entry);
-        const sources = new Map<string, string | null>();
-        for (const asset of assets.filter(item => item === scopedAsset && item.documentId === page.artPsd?.documentId)) {
-          for (const node of page.nodes) for (const ref of nodeArtRefs(node)) if (ref.source?.documentId === asset.documentId) sources.set(sourceKey(ref.source), null);
-          const enabled = new Set(enabledSliceLayers(asset));
-          for (const layer of asset.layers) {
-            let path: string | null = null;
-            try { if (enabled.has(layer)) path = description(asset, layer).path; } catch { /* Invalid names remain unavailable. */ }
-            sources.set(sourceKey({ documentId: asset.documentId, layerId: layer.metadata.layerId }), path);
-          }
+        const ambiguousPaths = new Set<string>();
+        const asset = pageAssets[page.id];
+        const batch = asset && asset.documentId === page.artPsd?.documentId ? memory[assets.indexOf(asset)] : undefined;
+        const layersById = new Map(asset?.layers.map(layer => [layer.metadata.layerId, layer]));
+        if (batch) for (const entry of batch.values()) {
+          const path = entry.description?.path;
+          if (!path || ambiguousPaths.has(path)) continue;
+          if (!scoped.has(path) || path.startsWith("builtin/")) scoped.set(path, entry);
+          else { scoped.delete(path); ambiguousPaths.add(path); }
         }
         const entries = mode === "prefab" ? diskEntries : scoped;
         const memoryRef = (ref: SliceResourceRef) => {
           const alternate = alternateBuiltinPath(ref.path);
           return alternate && scoped.has(alternate) && !scoped.has(ref.path) ? { ...ref, path: alternate } : ref;
         };
-        const resolve = (ref: SliceResourceRef) => mode === "prefab" ? resolveSliceResource(ref, diskEntries) : resolveSliceResource(memoryRef(ref), scoped, sources);
+        const resolve = (ref: SliceResourceRef): RuntimeResource => {
+          if (mode === "prefab") return resolveSliceResource(ref, diskEntries);
+          if (asset && batch && ref.source?.documentId === asset.documentId) {
+            const layer = layersById.get(ref.source.layerId);
+            return (layer && batch.get(layer.key)) ?? { status: "error", error: "在绑定的 PSD 中找不到来源图层。" };
+          }
+          return resolveSliceResource(memoryRef(ref), scoped);
+        };
         const sizes = new Map<string, { width: number; height: number }>();
         for (const node of page.nodes) for (const field of IMAGE_SLOT_FIELDS) { const slot = node[field]; if (slot?.builtin) { const image = builtinImage(slot.builtin); if (image) sizes.set(builtinPath(image.id), image); } }
         for (const [path, entry] of entries) if (entry.status === "ready") sizes.set(path, entry.description.logicalSize ?? entry.description);
@@ -152,11 +143,32 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
             if (embedded) sizes.set("@node:" + node.id, embedded);
           }
         }
-        const resolveForExport = (ref: SliceResourceRef) => {
-          if (ref.source && legacyDefaultPath(ref.path) && sources.get(sourceKey(ref.source)) === builtinPath("image/default"))
-            return resolveSliceResource({ ...ref, path: builtinPath("image/default") }, scoped, sources);
-          const memory = memoryRef(ref);
-          return scoped.has(memory.path) || ref.source && sources.has(sourceKey(ref.source)) ? resolveSliceResource(memory, scoped, sources) : resolveSliceResource(ref, diskEntries);
+        let exportLayers: Map<string, PsdAsset["layers"][number]> | undefined;
+        let exportIssues: ExportIssue[] | undefined;
+        const resolveForExport = (ref: SliceResourceRef): RuntimeResource => {
+          if (asset && batch && (!ref.source || ref.source.documentId === asset.documentId)) {
+            try {
+              let path = memoryRef(ref).path;
+              if (ref.source) {
+                const layer = layersById.get(ref.source.layerId);
+                if (!layer?.config.enabled) return { status: "error", error: "来源图层已删除或取消导出，请重新选择切图。" };
+                const current = psdLayerPath(asset, layer);
+                if (current === builtinPath("image/default") && legacyDefaultPath(ref.path)) path = current;
+                if (path !== current) return { status: "error", error: `资源已改名或移动为 ${current}，请更新绑定。` };
+              }
+              exportLayers ??= new Map(sliceExportLayers(asset).map(layer => [psdLayerPath(asset, layer), layer]));
+              const source = exportLayers.get(path);
+              if (source) {
+                exportIssues ??= sliceExportIssues(asset, hasPhotoCraftHost());
+                const issues = exportIssues.filter(issue => issue.keys.includes(source.key));
+                if (issues.length) return { status: "error", error: issues.map(issue => issue.message).join("\n") };
+                const product = batch.get(source.key);
+                if (product) return product;
+              }
+              if (ref.source) return { status: "error", error: "来源图层没有可导出的切图。" };
+            } catch (error) { return { status: "error", error: error instanceof Error ? error.message : String(error) }; }
+          }
+          return resolveSliceResource(ref, diskEntries);
         };
         const result = { mode, entries, memoryEntries: scoped, diskEntries, sizes, resolve, resolveForExport, refresh };
         byPage.set(page, result);

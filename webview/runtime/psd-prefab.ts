@@ -8,7 +8,7 @@ import { builtinImage, builtinPath } from "../../shared/image-slots";
 import { builtinSlice } from "../../shared/psd-builtin";
 import { draftStamp } from "../../shared/psd-draft";
 import { psdLayerPath } from "../../shared/psd-export";
-import { generateSliceProducts } from "../psd/slice-render";
+import { exportedSliceProductsByLayer } from "../psd/slice-render";
 import { requestPsd } from "./page-psd";
 import { isBrowserPreview } from "../vscode-api";
 
@@ -51,7 +51,7 @@ export async function readPsdPrefabSource(doc: GameFlowDocument, page: GameFlowP
       return control;
     })
   };
-  const products = await generateSliceProducts(asset);
+  const products = await exportedSliceProductsByLayer(asset);
   const resolve: ExportImageResolver = async ref => {
     const layer = ref.source && layers.get(ref.source.layerId);
     const product = layer && products.get(layer.key);

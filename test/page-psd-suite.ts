@@ -278,7 +278,7 @@ test("public PSD groups resolve direct state and image markers, without prototyp
   assert.throws(bind, /登录按钮.*@normal.*多个 PSD 图层/);
   asset.layers.pop();
   page.nodes.push({ ...button, id: "second" });
-  assert.throws(bind, /多个同名控件/);
+  assert.throws(bind, /多个同路径控件/);
 });
 test("button state export and page binding follow the parent group's custom export name", () => {
   const { asset, page, document } = fixture();

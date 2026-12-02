@@ -137,7 +137,7 @@ export async function planPrefabExport(document: GameFlowDocument, page: GameFlo
     if (slot.art) {
       const result = await resolve(slot.art);
       if (result.status === "error") return unavailable(result.error);
-      images.set(result.image.path,result.image);
+      if (!images.has(result.image.path)) images.set(result.image.path,result.image);
       return resourceUrl(result.image.path);
     } else if (slot.custom) {
       images.set(path, { path, base64: slot.custom.dataUri.split(",")[1], description: customImageDescription(slot.custom) });

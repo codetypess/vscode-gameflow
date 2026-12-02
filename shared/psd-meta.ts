@@ -112,6 +112,10 @@ export function enabledSliceLayers(asset: PsdAsset): PsdLayer[] {
   return sliceLayers(asset.layers).filter(layer => layer.config.enabled);
 }
 
+export function previewSliceLayers(asset: PsdAsset): PsdLayer[] {
+  return sliceLayers(asset.layers).filter(layer => layer.config.enabled || !layer.group && !layer.text && !!layer.image);
+}
+
 export function identityProblems(asset: PsdAsset): string[] {
   const counts = new Map<string, number>();
   for (const l of asset.layers) counts.set(l.metadata.layerId, (counts.get(l.metadata.layerId) ?? 0) + 1);
