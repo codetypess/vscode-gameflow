@@ -40,14 +40,18 @@ function copyContent(source: Node, preview: boolean): Node {
   return copy;
 }
 
+export function pageArtworkPending(surface: HTMLElement) {
+  return surface.matches("[data-preview-loading]") || !!surface.querySelector('[data-resource-status="loading"]') ||
+    Array.from(surface.querySelectorAll("img")).some(image => !image.complete);
+}
+
 export async function waitForPageArtwork(surface: HTMLElement, signal?: AbortSignal) {
   const deadline = performance.now() + 18000;
   do {
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     signal?.throwIfAborted();
     if (!surface.isConnected) throw new Error("画板已关闭。");
-    if (!surface.closest("[data-preview-assets-loading]") && !surface.matches("[data-preview-loading]") && !surface.querySelector('[data-resource-status="loading"]') &&
-        Array.from(surface.querySelectorAll("img")).every(image => image.complete)) return;
+    if (!surface.closest("[data-preview-assets-loading]") && !pageArtworkPending(surface)) return;
   } while (performance.now() < deadline);
   throw new Error("画板图片正在加载，请稍后重试。");
 }

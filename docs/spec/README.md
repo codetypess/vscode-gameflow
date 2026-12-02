@@ -34,6 +34,8 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 ## Active Work Items
 
+- [编辑画板的 PSD 加载遮罩](page-edit-psd-loading.md) — PSD 读取及图层图片准备期间覆盖编辑画板，完成后自动移除。
+
 - [合并原型与 PSD 预览](merged-prototype-psd-preview.md) — PSD 图层优先，未匹配及不可用时逐控件保留原型图片。
 
 - [更新检查遇到全零 JSON](self-update-json-errors.md) — 验签后自动重建损坏的本地状态，保留可恢复的修订号和待生效版本。

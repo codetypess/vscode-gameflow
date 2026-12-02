@@ -170,6 +170,10 @@ button svg { flex-shrink: 0; }
 @keyframes preview-spin { from { opacity: 1; transform: rotate(0deg); } to { opacity: 1; transform: rotate(360deg); } }
 @keyframes preview-still { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { [data-preview-active] > .page-preview-loading::after { animation: preview-still 0s 300ms forwards; } }
+.page-edit-loading { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: var(--vscode-editorWidget-background, #292a2d); color: var(--foreground); cursor: wait; }
+.page-edit-loading > div { display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 13px; white-space: nowrap; }
+.page-edit-loading span { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #8885; border-top-color: var(--vscode-progressBar-background, #399bcf); animation: preview-spin .85s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .page-edit-loading span { animation: none; } }
 .page-surface[data-psd-components] { isolation: isolate; }
 .psd-paint-group { position: absolute; inset: 0; pointer-events: none; }
 .page-editing .psd-paint-group .node-body { pointer-events: auto; }

@@ -134,6 +134,8 @@ PSD 导入原型使用 Webview 本地文件选择和现有 PSD Worker 解码预�
 
 页面后台读取只持有操作期间的 PSD 会话：完成或失败后释放无修改、未被切图面板使用且不是 currentPsd 的模型及全局注册。页面关联与返回的预览快照独立保留，随后进入切图重新读取磁盘。重新生成区分缓存与编辑占用：允许本工作台干净会话刷新，保护未保存配置、脏文本及其他编辑会话。见 [PSD 读取占用回归](psd-read-ownership-regression.md)。
 
+编辑画板的 loading 由 Webview 展示层派生：按当前绑定键消费页面/本地列表模板 PSD 的已有状态，再检查最终控件树的资源 loading 标记、旧导入预览标记及 img.complete。当前编辑画板以 MutationObserver 和 load/error 事件跟踪图片准备，退出时清理；不新增宿主状态、读取重试或持久化字段。见 [编辑画板的 PSD 加载遮罩](page-edit-psd-loading.md)。
+
 扩展宿主在 Webview HTML 中声明 `gameflow-page-psd-slice` 能力。画布打开已绑定页面的切图时，使用 `pagePsd` 的 `slice` 动作。旧宿主缺少此能力时，界面立即提示重载。宿主从当前页面读取绑定，核对相对路径与 PSD 身份，随后复用工作台已有的打开流程。编辑器通过 `psdEditorReveal` 聚焦，并在更换文件时通过 `psdEditorInit` 接收内容。
 
 GameFlow 页面通过可选 artPsd 保存 PSD 相对文件路径及稳定文档身份。本地盘符形式的 Windows file URI 使用 win32 语义计算相对路径，忽略盘符和共同目录大小写差异，保持目标名称并统一保存 /；POSIX/远程 URI 保留区分大小写的计算。真正跨盘或非法结果在任何生成写入前拒绝。pagePsd / pagePsdResult 请求负责选择、生成保存和按页面绑定加载文件；加载路径从宿主的权威页面读取并校验 expected，取消不改变页面。Webview 将文件绑定与公开组名/状态标记匹配合并为一次页面编辑，在加载及页面编辑后重新推导显示与导出的资源引用，异步结果验证目标页面及原绑定。DocumentSession 不把这些返回消息视为文档事务确认。

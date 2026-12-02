@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Frame } from "../../shared/model";
 import type { ResourceMode } from "../../shared/image-slots";
-import { bitmapSize, maxPreviewEdge, rasterizePage, snapshotBounds, waitForPageArtwork } from "./page-snapshot";
+import { bitmapSize, maxPreviewEdge, pageArtworkPending, rasterizePage, snapshotBounds, waitForPageArtwork } from "./page-snapshot";
 import type { PagePreviewQueue } from "./page-preview-queue";
 import { encodePreview, readPreview, writePreview } from "./page-preview-cache";
 
@@ -48,6 +48,7 @@ export function CanvasBoard({ id, frame, prototype, foreground, editing, selecte
   const cache = useRef(new Map<ResourceMode, Bitmap>());
   const [rendering, setRendering] = useState<AbortSignal | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [artworkPending, setArtworkPending] = useState(false);
   const [, showCached] = useState(0);
   const layer = prototype && foreground && { frame: prototype, src: foreground.src };
   const foregroundKey = prototype && foreground && JSON.stringify([foreground.stamp, prototype.x, prototype.y, prototype.width, prototype.height]);
@@ -58,6 +59,28 @@ export function CanvasBoard({ id, frame, prototype, foreground, editing, selecte
   const fallback = failed === version;
   const { width, height } = frame;
   const bounds = snapshotBounds(frame, layer?.frame);
+
+  // Editing keeps the real controls mounted so PSD layer products can finish
+  // loading. Cover both the binding request and the final rendered image phase.
+  useLayoutEffect(() => {
+    const element = board.current;
+    if (!editing || inactive || !element) return;
+    const check = () => {
+      const surface = element.querySelector<HTMLElement>(":scope > .page-surface");
+      setArtworkPending(!surface || pageArtworkPending(surface));
+    };
+    const observer = new MutationObserver(check);
+    observer.observe(element, { subtree: true, childList: true, attributes: true,
+      attributeFilter: ["data-preview-loading", "data-resource-status", "src"] });
+    element.addEventListener("load", check, true);
+    element.addEventListener("error", check, true);
+    check();
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("load", check, true);
+      element.removeEventListener("error", check, true);
+    };
+  }, [editing, inactive, version]);
 
   useLayoutEffect(() => {
     for (const [key, entry] of cache.current) {
@@ -133,7 +156,8 @@ export function CanvasBoard({ id, frame, prototype, foreground, editing, selecte
     return () => { image = undefined; observer.disconnect(); };
   }, [picture, enabled, fallback, showFullImage]);
   const drawing = rendering && !rendering.aborted;
-  return <article ref={board} data-page-id={id} hidden={inactive} data-preview-assets-loading={waiting || undefined} data-preview-blocked={status ? true : undefined}
+  const editLoading = editing && !status && (waiting || artworkPending);
+  return <article ref={board} data-page-id={id} hidden={inactive} aria-busy={editLoading || undefined} data-preview-assets-loading={waiting || undefined} data-preview-blocked={status ? true : undefined}
     className={`page-group${prototype ? " has-prototype-frame" : ""}${editing ? " page-editing" : ""}${selected ? " page-selected" : ""}`}
     style={{ left: editing ? 0 : frame.x, top: editing ? 0 : frame.y, width, height }}>
     {prototype ? <div className="prototype-frame" style={{ left: prototype.x, top: prototype.y, width: prototype.width, height: prototype.height }}>
@@ -150,5 +174,9 @@ export function CanvasBoard({ id, frame, prototype, foreground, editing, selecte
     {!inactive && prototype && foreground && (!enabled || fallback || !picture) && <img className="prototype-foreground" src={foreground.src} alt="" draggable={false} decoding="async"
       style={{ left: prototype.x, top: prototype.y, width: prototype.width, height: prototype.height }} />}
     {!inactive && status}
+    {!inactive && editLoading && <div className="page-edit-loading" role="status" aria-label="正在加载画板"
+      onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()} onContextMenu={event => { event.preventDefault(); event.stopPropagation(); }}>
+      <div style={{ transform: `scale(${Math.min(1 / zoom, width / 180, height / 70)})` }}><span aria-hidden="true" />正在加载画板…</div>
+    </div>}
   </article>;
 }

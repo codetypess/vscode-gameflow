@@ -213,14 +213,14 @@ export function App() {
   const deferPsd = supportsStat && mode === "prototype" && resourceMode !== "prefab" && !editingId && !snapshotPage && !syncSession;
   const fileInputs = useMemo(() => {
     const result = new Map<string, ReturnType<typeof previewPageInputs>>();
-    if (supportsStat && contentDocument) for (const { page } of compositions.values()) {
+    if (contentDocument) for (const { page } of compositions.values()) {
       result.set(page.id, previewPageInputs(page, ref => {
         if ("uuid" in ref) throw new Error("列表项模板不可用");
         return resolveCellPage(contentDocument, sources, ref).page;
       }));
     }
     return result;
-  }, [contentDocument, compositions, sources, supportsStat]);
+  }, [contentDocument, compositions, sources]);
   const loadedPsds = usePagePsds(canvasDocument, read, edit, observePsd, setNotice, (document, page) => composeCanvasPage(document, page, sources), sources, editingId, deferPsd);
   const editedPsd = psdEditor.binding?.loaded.asset;
   const livePageAssets = useMemo(() => Object.fromEntries(Object.entries(loadedPsds.assets).map(([pageId, bound]) => {
