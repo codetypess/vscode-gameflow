@@ -95,6 +95,69 @@ test("skipping an initial text disagreement does not assign it to one side on re
   assert.equal(compareTrees(proto,psd,base).changes[0].suggested,undefined);
 });
 
+test("first sync of a bound plain PSD matches unique full control paths and records stable identities", () => {
+  const { page, asset, document } = fixture();
+  page.artPsd = { source: asset.name, documentId: asset.documentId };
+  const root = { ...makeNode("container", "root", 0, 0), name: "主界面" };
+  const left = { ...makeNode("container", "left", 0, 0), name: "左栏", parentId: root.id };
+  const right = { ...makeNode("container", "right", 0, 0), name: "右栏", parentId: root.id };
+  const label = { ...makeNode("text", "label", 0, 0), name: "标题", text: "原文", parentId: left.id };
+  const other = { ...label, id: "other", parentId: right.id };
+  const image = { ...makeNode("image", "icon", 0, 0), name: "图标", parentId: root.id };
+  page.nodes = [root, image, right, other, left, label];
+  const layer = (key: number, node: typeof page.nodes[number], parentKey: number | null): PsdLayer => ({
+    ...asset.layers[0], key, nativeId: key + 1, parentKey, name: node.name, group: node.type === "container",
+    text: node.type === "text", textContent: node.text,
+    metadata: { namespace: "com.codetypes.gameflow", version: 1, documentId: asset.documentId, layerId: "plain-" + key }
+  });
+  asset.layers = [layer(0, root, null), layer(1, left, 0), layer(2, label, 1), layer(3, right, 0), layer(4, other, 3), layer(5, image, 0)];
+  const tree = () => psdTree(document.documentId, page, asset, l => "new-" + l.key);
+  const proto = prototypeTree(page);
+  const original = tree();
+  assert.deepEqual(new Set(original.map(n => n.id)), new Set(page.nodes.map(n => n.id)));
+  assert.deepEqual(compareTrees(proto, original).changes, []);
+  asset.layers[2].textContent = "美术文案";
+  assert.deepEqual(compareTrees(proto, tree()).changes.map(c => [c.id, c.field]), [[label.id, "text"]]);
+  asset.layers[2].textContent = label.text;
+  page.psdSync = coordinatedBase(document.documentId, page.id, asset.documentId, compareTrees(proto, original), { proto, psd: original });
+  asset.layers[2].name = "改名后";
+  assert.deepEqual(compareTrees(proto, tree(), page.psdSync).changes.map(c => [c.id, c.field]), [[label.id, "name"]]);
+  asset.layers[2] = { ...asset.layers[2], name: label.name, metadata: { ...asset.layers[2].metadata, layerId: "replacement" } };
+  assert(!tree().some(n => n.id === label.id), "a new same-path layer cannot replace a recorded layer identity");
+  page.psdSync = undefined;
+  asset.layers[2].group = true;
+  asset.layers[2].text = false;
+  assert(!tree().some(n => n.id === label.id), "a group cannot impersonate a text control");
+  asset.layers[2].group = false;
+  asset.layers[2].text = true;
+  asset.layers.push({ ...asset.layers[2], key: 6, nativeId: 7, metadata: { ...asset.layers[2].metadata, layerId: "duplicate" } });
+  assert(!tree().some(n => n.id === label.id), "a duplicated PSD path requires explicit pairing");
+  assert(tree().some(n => n.id === other.id), "an equal leaf name under another parent stays independent");
+  asset.layers.pop();
+  page.nodes.push({ ...label, id: "duplicate-prototype" });
+  assert(!tree().some(n => n.id === label.id || n.id === "duplicate-prototype"), "a duplicated prototype path must not be guessed");
+  page.nodes.pop();
+  page.artPsd = { source: "other.psd", documentId: "other" };
+  assert.deepEqual(tree(), [], "an unrelated PSD cannot establish same-path identities");
+});
+
+test("plain imported nodes preserve type suffixes and explicitly authored slot branches", () => {
+  const { page, asset, document } = fixture();
+  page.artPsd = { source: asset.name, documentId: asset.documentId };
+  const root = { ...makeNode("container", "root", 0, 0), name: "按钮 (UIButton)" };
+  const slot = { ...makeNode("container", "slot", 0, 0), name: "@normal", parentId: root.id };
+  const image = { ...makeNode("image", "image", 0, 0), name: "图标 (UIImage)", parentId: slot.id };
+  page.nodes = [root, slot, image];
+  asset.layers = page.nodes.map((node, key) => ({ ...asset.layers[0], key, nativeId: key + 1,
+    parentKey: key ? key - 1 : null, name: node.name, group: node.type === "container",
+    metadata: { namespace: "com.codetypes.gameflow", version: 1, documentId: asset.documentId, layerId: "raw-" + key } }));
+  const build = () => psdTree(document.documentId, page, asset, () => assert.fail("existing imported nodes must not be duplicated"));
+  const proto = prototypeTree(page), art = build();
+  assert.deepEqual(compareTrees(proto, art).changes, []);
+  page.psdSync = coordinatedBase(document.documentId, page.id, asset.documentId, compareTrees(proto, art), { proto, psd: art });
+  assert.deepEqual(compareTrees(proto, build(), page.psdSync).changes, []);
+});
+
 test("PSD sync adopts untagged root and container text while excluding decorative branches", () => {
   const { page, asset, document } = fixture();
   const box = { ...makeNode("container", "box", 0, 0), frame: { x: 10, y: 20, width: 160, height: 100 } };

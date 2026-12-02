@@ -36,7 +36,12 @@
 .page-sync-dialog .sync-change-slot { flex: 0 0 12px; width: 12px; margin-left: auto; text-align: center; }
 .page-sync-dialog .sync-change-slot + .layer-variable { margin-left: 0; }
 .sync-boards { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.sync-boards:first-child { margin-top: 0; }
 .sync-boards figure { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0; border: 1px solid var(--border); }
+.psd-sync-main { padding: 0; }
+.psd-sync-main .sync-boards { gap: 0; }
+.psd-sync-main .sync-boards figure { padding: 6px; border: 0; }
+.psd-sync-main .sync-boards figure + figure { border-left: 1px solid var(--border); }
 .sync-boards figcaption { padding: 4px 7px; color: var(--muted-foreground); }
 .sync-preview { display:grid; flex: 1; min-height: 360px; place-items:center; overflow:hidden; text-align:center; }
 .sync-surface { overflow:hidden; transform-origin:0 0; position:absolute; top:0; left:0; }

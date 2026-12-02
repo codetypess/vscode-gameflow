@@ -34,6 +34,8 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 ## Active Work Items
 
+- [普通 PSD 首次同步](plain-psd-sync-matching.md) — 以唯一完整路径识别已绑定普通 PSD 的既有控件，避免将整页误报为新增。
+
 - [编辑画板的 PSD 加载遮罩](page-edit-psd-loading.md) — PSD 读取及图层图片准备期间覆盖编辑画板，完成后自动移除。
 
 - [PSD 整图与散图预览](psd-slice-view-modes.md) — 底部互斥视图，集中检查标记切图的最终像素与尺寸。
@@ -147,7 +149,7 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 
 - [page-prefab-sync.md](page-prefab-sync.md) — Done。原型与实际 Laya 预制体按稳定属性路径双向审阅页面尺寸、结构、几何、变换、布局、文字和控件字段，双方缺省值按各自运行时语义归一，双画板共用原型尺度；保留脚本和引擎字段。378 项共享测试、Edge 及 Laya 运行时加载验证通过。
 
-- [page-psd-sync.md](page-psd-sync.md) — Verifying。原型使用内置资源，仅同步文字和控件结构。完整节点树与双侧预览标示新增、删除和修改，支持逐项预演。
+- [page-psd-sync.md](page-psd-sync.md) — Verifying。左侧复用原型画布的 PSD 优先混合预览，仅同步文字和控件结构。完整节点树与双侧预览标示新增、删除和修改，固定显示本轮同步后的结果，支持逐项预演。
 
 - [inspector-checkbox-hit-area.md](inspector-checkbox-hit-area.md) — Done：收窄属性面板布尔 label 的点击范围，避免点击右侧空白误切换 checkbox；旧样式复现及修复后 Edge 交互/锁定/历史/窄窗口回归、368 项共享测试与生产构建通过。
 

@@ -18,6 +18,10 @@ import { loadComponentPsds, type ComponentPsdTarget } from "../runtime/component
 import { sliceLayers } from "../../shared/psd-meta";
 import type { CanvasSources } from "../../shared/canvas-references";
 import { comparePsdSession, planPsdSync, verifyPsdSyncCopy } from "../runtime/psd-sync-plan";
+import type { ResourceMode } from "../../shared/image-slots";
+import { bindPrototypePsd } from "../../shared/psd-prototype";
+import { useRuntimeResources } from "../runtime/resources";
+import { CanvasPageSurface } from "./canvas-page-surface";
 import "./page-sync.css";
 
 async function reviewStamp(asset:PsdAsset) {
@@ -34,9 +38,12 @@ export function syncPreviewHitNode(nodes:SyncNode[],old:SyncNode[],x:number,y:nu
   }
 }
 
-export function SyncPreview({page,asset,nodes,selected,changes,old,resourceMode="prototype",canvasSize,fitSize,onSelect}:{page:GameFlowPage;asset?:PsdAsset;nodes:SyncNode[];selected:string;changes:Change[];old:SyncNode[];resourceMode?:"prototype"|"prefab";canvasSize?:Pick<Frame,"width"|"height">;fitSize?:Pick<Frame,"width"|"height">;onSelect?:(id:string)=>void}) {
+interface SyncPreviewProps {page:GameFlowPage;asset?:PsdAsset;source?:PsdAsset;nodes:SyncNode[];selected:string;changes:Change[];old:SyncNode[];resourceMode?:ResourceMode;canvasSize?:Pick<Frame,"width"|"height">;fitSize?:Pick<Frame,"width"|"height">;onSelect?:(id:string)=>void}
+export function SyncPreview({page,asset,source,nodes,selected,changes,old,resourceMode="prototype",canvasSize,fitSize,onSelect}:SyncPreviewProps) {
   const ref=useRef<HTMLDivElement>(null), [scale,setScale]=useState(.2);
-  const resources=useSliceResources(), layout=useMemo(()=>resolvePageLayout(page),[page]);
+  const resources=useSliceResources();
+  const layout=useMemo(()=>resolvePageLayout(page,source?(resources.forPage?.(page)??resources).sizes:undefined),[page,source,resources]);
+  const displayNodes=source?nodes.map(node=>({...node,frame:layout.nodes.get(node.id)?.absolute??node.frame})):nodes;
   const w=canvasSize?.width??asset?.width??page.frame.width,h=canvasSize?.height??asset?.height??page.frame.height;
   const fitWidth=fitSize?.width??w,fitHeight=fitSize?.height??h;
   useEffect(()=>{
@@ -46,7 +53,7 @@ export function SyncPreview({page,asset,nodes,selected,changes,old,resourceMode=
   },[fitWidth,fitHeight]);
   const marks=new Map(changes.map(ch=>[ch.id,ch]));
   const overlays=[...new Set([...marks.keys(),selected])].map(id=>{
-    const change=marks.get(id), node=nodes.find(n=>n.id===id);
+    const change=marks.get(id), node=displayNodes.find(n=>n.id===id);
     const frame=(node ?? (change?.kind==="delete"?old.find(n=>n.id===id):undefined))?.frame;
     if(!frame || scale<=0)return null;
     return <div key={id} className="sync-box" data-kind={change?.kind} data-selected={id===selected} data-ghost={!node}
@@ -58,15 +65,27 @@ export function SyncPreview({page,asset,nodes,selected,changes,old,resourceMode=
       onClick={event=>{
         if(!onSelect)return;
         const direct=(event.target as HTMLElement).closest<HTMLElement>("[data-node-id]")?.dataset.nodeId;
-        if(direct && nodes.some(node=>node.id===direct)) {onSelect(direct);return;}
+        if(direct && displayNodes.some(node=>node.id===direct)) {onSelect(direct);return;}
         const bounds=event.currentTarget.getBoundingClientRect();
-        const hit=syncPreviewHitNode(nodes,old,(event.clientX-bounds.left)*w/bounds.width,(event.clientY-bounds.top)*h/bounds.height);
+        const hit=syncPreviewHitNode(displayNodes,old,(event.clientX-bounds.left)*w/bounds.width,(event.clientY-bounds.top)*h/bounds.height);
         if(hit)onSelect(hit);
       }}>
-      {asset ? <img src={asset.preview} alt="美术 PSD 合成图"/> : <SliceResourcesProvider value={{...resources,mode:resourceMode}}>{orderedNodes(page).map(n=><NodeView key={n.id} node={n} page={page} geometry={layout.nodes.get(n.id)}/>)}</SliceResourcesProvider>}
+      {asset ? <img src={asset.preview} alt="美术 PSD 合成图"/> : source
+        ? <CanvasPageSurface page={page} resources={resources} mode={resourceMode} source={source} scopeId={null} outlines={false}/>
+        : <SliceResourcesProvider value={{...resources,mode:resourceMode}}>{orderedNodes(page).map(n=><NodeView key={n.id} node={n} page={page} geometry={layout.nodes.get(n.id)}/>)}</SliceResourcesProvider>}
       {overlays}
     </div></div>
   </div>;
+}
+function PsdSyncPrototypePreview({documentId,source,page,...props}:Omit<SyncPreviewProps,"asset"|"resourceMode"> & {documentId:string;source:PsdAsset}) {
+  const preview=useMemo(()=>bindPrototypePsd(page,documentId,source,true),[page,documentId,source]);
+  const pages=useMemo(()=>[preview],[preview]);
+  const assets=useMemo(()=>[source],[source]);
+  const pageAssets=useMemo(()=>({[page.id]:source}),[page.id,source]);
+  const resources=useRuntimeResources(assets,pages,undefined,"art",pageAssets);
+  return <SliceResourcesProvider value={resources}>
+    <SyncPreview {...props} page={preview} source={source} resourceMode="art"/>
+  </SliceResourcesProvider>;
 }
 export interface SyncSession { document:GameFlowDocument; page:GameFlowPage; components:ReadonlyMap<string,PsdComponentInstance>; componentTargets:ReadonlyMap<string,ComponentPsdTarget>; sources:CanvasSources; makeId:()=>string; source?:Side }
 function changeTitle(change: Change) {
@@ -88,7 +107,7 @@ export function PageSyncDialog({session,loadedAsset,close,apply}:Props) {
   const asset = canReview ? reviewedAsset : loadedAsset;
   const [pairs,setPairs]=useState(new Map<string,string>());
   const [selected,select]=useState(""), [expanded,setExpanded]=useState(new Set<string>([""]));
-  const [choices,setChoices]=useState<Record<string,Decision>>({}), [result,setResult]=useState(false), [review,setReview]=useState(false);
+  const [choices,setChoices]=useState<Record<string,Decision>>({}), [review,setReview]=useState(false);
   const [reload,setReload]=useState(0);
   const [componentPsds, setComponentPsds] = useState<Awaited<ReturnType<typeof loadComponentPsds>>>();
   useEffect(()=>{const d=dialog.current!;d.showModal();return ()=>d.close();},[]);
@@ -145,7 +164,7 @@ export function PageSyncDialog({session,loadedAsset,close,apply}:Props) {
   const [copyIssue,setCopyIssue]=useState("");
   useEffect(()=>{
     let active=true;setCopy(undefined);setCopyIssue("");
-    if(!plan.push || !result || !asset || !plan.trees || !c) return;
+    if(!canReview || !plan.push || !asset || !plan.trees || !c) return;
     const timer=setTimeout(async()=>{
       try{
         const output = await verifyPsdSyncCopy(session,asset,sourceBytes(asset),c,plan as ReturnType<typeof planPsdSync>,componentPsds);
@@ -153,11 +172,11 @@ export function PageSyncDialog({session,loadedAsset,close,apply}:Props) {
       }catch(e){if(active)setCopyIssue(String(e));}
     },120);
     return ()=>{active=false;clearTimeout(timer);};
-  },[plan,asset,result,componentPsds]);
+  },[plan,asset,canReview,componentPsds]);
   const node=nodeList.find(n=>n.id===selected), items=changes.filter(ch=>ch.members.includes(selected));
   const pending=changes.filter(ch=>!decisions[ch.key]).length, count=changes.filter(ch=>decisions[ch.key] && decisions[ch.key]!=="skip").length;
   const needBase=!!c && !c.base;
-  const choose=(key:string,value:Decision)=>{setChoices(s=>({...s,[key]:value}));setReview(false);setError("");setResult(true);};
+  const choose=(key:string,value:Decision)=>{setChoices(s=>({...s,[key]:value}));setReview(false);setError("");};
   async function commit() {
     if(!canReview || busy || !asset || !c || !plan.proto || !plan.trees)return;
     setBusy(true);setError("");
@@ -187,10 +206,10 @@ export function PageSyncDialog({session,loadedAsset,close,apply}:Props) {
     setPairs(current => new Map(current).set(layerId, selected));
     setChoices({});
     setReview(false);
-    setResult(false);
     setError("");
   }
-  const shown=result && plan.trees?plan.trees:c;
+  const shown=canReview && plan.trees?plan.trees:c;
+  const previewPush=canReview && plan.push;
   const selectedLayer=asset?.layers.find(l=>l.metadata.layerId===c?.psd.find(n=>n.id===selected)?.layer);
   const layers=useMemo(() => asset ? sliceLayers(asset.layers) : [], [asset]);
   const artChildren=selectedLayer ? layers.filter(l=>l.parentKey===selectedLayer.key).map(l=>l.name) : [];
@@ -202,10 +221,9 @@ export function PageSyncDialog({session,loadedAsset,close,apply}:Props) {
     </DialogHeading>
     <div className="sync-layout"><SyncTree page={page} nodes={nodeList} changes={changes} loading={!c}
       selected={selected} expanded={expanded} onToggle={toggle} onSelect={select} />
-      <section className="sync-main"><div className="sync-bar"><strong>{node?.name??page.name}</strong>
-        <div><button aria-pressed={!result} disabled={busy} onClick={()=>{setResult(false);setReview(false);}}>当前</button><button aria-pressed={result} disabled={busy || !canReview} onClick={()=>setResult(true)}>同步后</button></div></div>
-        {asset && shown && <div className="sync-boards"><figure><figcaption>原型 · 内置资源</figcaption><SyncPreview page={result && plan.proto?plan.proto:page} nodes={shown.proto} selected={selected} changes={changes} old={c?.base?.nodes??[]} onSelect={select}/></figure>
-        <figure><figcaption>美术 PSD</figcaption>{result && plan.push && !copy ? <div className="sync-preview checkerboard">{copyIssue?"此项暂无法写出":"正在生成同步预览…"}</div>:<SyncPreview page={page} asset={result && plan.push?copy?.asset:asset} nodes={shown.psd} selected={selected} changes={changes} old={c?.base?.nodes??[]} onSelect={select}/>}</figure></div>}</section>
+      <section className="sync-main psd-sync-main">
+        {asset && shown && <div className="sync-boards"><figure><figcaption>原型</figcaption><PsdSyncPrototypePreview documentId={doc.documentId} source={asset} page={canReview && plan.proto?plan.proto:page} nodes={shown.proto} selected={selected} changes={changes} old={c?.base?.nodes??[]} onSelect={select}/></figure>
+        <figure><figcaption>美术 PSD</figcaption>{previewPush && !copy ? <div className="sync-preview checkerboard">{copyIssue?"此项暂无法写出":"正在生成同步预览…"}</div>:<SyncPreview page={page} asset={previewPush?copy?.asset:asset} nodes={shown.psd} selected={selected} changes={changes} old={c?.base?.nodes??[]} onSelect={select}/>}</figure></div>}</section>
       <aside className="sync-detail" aria-label="同步属性详情">
         {!canReview && <p role="alert">当前扩展宿主版本较旧，仅可查看已加载的页面。请按 F1 执行「开发人员: 重新加载窗口」，再打开同步。</p>}
         {canReview && !asset && !error && <p>正在读取绑定的 PSD…</p>}
@@ -226,7 +244,7 @@ export function PageSyncDialog({session,loadedAsset,close,apply}:Props) {
         {message && <p role="alert">{message} {canReview && <button disabled={busy} onClick={()=>setReload(n=>n+1)}>重新比较</button>}</p>}
       </aside></div>
     <footer><span>待决定 {pending} 项　·　已选 {count} 项</span><Button size="sm" disabled={!canReview || busy || !c || pending>0 || (!count && !plan.baselineChanged) || !!plan.issue || !!(review && plan.push && !copy)}
-      onClick={()=>{if(review)void commit();else {setError("");setReview(true);setResult(true);}}}>{busy?"正在应用…":review?"确认应用":!count && !pending && plan.baselineChanged?(needBase?"建立基线":"记录一致变更"):"预演应用"}</Button></footer>
+      onClick={()=>{if(review)void commit();else {setError("");setReview(true);}}}>{busy?"正在应用…":review?"确认应用":!count && !pending && plan.baselineChanged?(needBase?"建立基线":"记录一致变更"):"预演应用"}</Button></footer>
     {syncDialogResizeEdges.map(edge=><span key={edge} className="sync-resize-edge" data-edge={edge} aria-hidden="true" {...resizeEdgeProps(edge)}/>)}
   </dialog>;
 }

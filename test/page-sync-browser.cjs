@@ -25,7 +25,10 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       const frame = {x:30,y:80,width:100,height:40};
       const added = (id,name,y) => ({id,name,type:"button",frame:{...frame,y},normalSkin:{builtin:"button/gray"}});
       const pairedLabel = { ...base.nodes[1], id:"pairart1", name:"已有文案", text:"共同文案", frame:{...base.nodes[1].frame,y:20,height:20} };
-      const art = {...base,nodes:[base.nodes[0],{...base.nodes[1],text:"美术"},{...pairedLabel,style:{fontSize:34}},added("notice01","公告 (UIButton)",140)]};
+      const paint = document.createElement("canvas"); paint.width=8;paint.height=8;
+      const ink=paint.getContext("2d");ink.fillStyle="rgb(210,40,160)";ink.fillRect(0,0,8,8);
+      const artButton={...base.nodes[0],normalSkin:{custom:{id:"a".repeat(64),name:"美术皮肤",width:8,height:8,dataUri:paint.toDataURL()}}};
+      const art = {...base,nodes:[artButton,{...base.nodes[1],text:"美术"},{...pairedLabel,style:{fontSize:34}},added("notice01","公告 (UIButton)",140)]};
       const artBytes = await generatePrototypePsd(doc,art);
       const baseNodes = base.nodes.map(n=>({id:n.id,name:n.name,type:n.type,parent:n.parentId||"",text:n.text||"",frame:n.frame,
         layer:asset.layers.find(l=>l.metadata.prototype?.nodeId===n.id && !l.metadata.prototype.slot).metadata.layerId}));
@@ -51,11 +54,28 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await bind.focus();
     assert.equal(await background(wholePsd), selectedGreen);
     await bind.click();
+    await page.waitForFunction(()=>!!JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[0].nodes.find(n=>n.id==="start001").normalSkin.art);
+    const boundSkin=await page.evaluate(()=>JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[0].nodes.find(n=>n.id==="start001").normalSkin);
+    await page.getByRole("group",{name:"资源显示模式",exact:true}).getByRole("button",{name:"预制体资源",exact:true}).click();
     await menu("PSD 同步");
     const dialog=page.getByRole("dialog",{name:"PSD 同步"});
     const tree=dialog.getByRole("navigation"), button=(name)=>dialog.getByRole("button",{name,exact:true});
     const box=()=>dialog.boundingBox();
     await tree.getByText("6 项差异",{exact:false}).waitFor();
+    assert.equal(await dialog.locator(".sync-bar").count(),0,"PSD previews have no node title or mode toolbar");
+    for (const name of ["当前","同步后"]) assert.equal(await button(name).count(),0);
+    assert.equal(await dialog.locator(".sync-boards").evaluate(el=>getComputedStyle(el).marginTop),"0px");
+    const previews=dialog.locator(".sync-preview");
+    await previews.nth(0).locator('[data-node-id="notice01"]').waitFor();
+    const artSkin=previews.nth(0).locator('[data-node-id="start001"] canvas');
+    await artSkin.waitFor();
+    assert.deepEqual(await artSkin.evaluate(canvas=>[...canvas.getContext("2d").getImageData(3,3,1,1).data]),[210,40,160,255],
+      "the prototype preview assembles the reviewed PSD even when the editor uses prefab resources");
+    assert.match(await previews.nth(0).locator('[data-node-id="help0001"] canvas').getAttribute("data-resource-path"),/_builtin_gray\.png$/,
+      "prototype-only additions keep their builtin skin");
+    await previews.nth(1).locator('.sync-surface').waitFor();
+    assert(await previews.nth(1).locator('.sync-box[data-kind="add"][data-ghost="false"]').evaluateAll(boxes=>
+      boxes.some(box=>box.style.left==="30px" && box.style.top==="80px")),"suggested help button is present in the PSD preview immediately");
     const prototypeLabel = tree.locator('.layer-name[title="已有文案"]').first();
     await prototypeLabel.click();
     const prototypeRow = tree.getByRole("treeitem", { selected: true });
@@ -84,8 +104,10 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await button("确认关联").click();
     await tree.getByText("5 项差异",{exact:false}).waitFor();
     const size=dialog.getByRole("radiogroup",{name:"字号的同步方向"});
-    await size.getByRole("radio",{name:"本轮跳过"}).check();
     const pairedPreview=dialog.locator('.sync-preview [data-node-id="pairui01"]').first();
+    await previews.nth(0).locator('[data-node-id="notice01"]').waitFor();
+    assert.equal(await pairedPreview.evaluate(el=>getComputedStyle(el).fontSize),"16px","an undecided font size keeps the prototype value");
+    await size.getByRole("radio",{name:"本轮跳过"}).check();
     assert.equal(await pairedPreview.evaluate(el=>getComputedStyle(el).fontSize),"16px");
     await size.getByRole("radio",{name:"把原型改为「34 px」"}).check();
     assert.equal(await pairedPreview.evaluate(el=>getComputedStyle(el).fontSize),"34px");
@@ -93,7 +115,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.equal(await startRow.locator(".sync-change-slot").textContent(),"","unchanged node keeps an empty marker slot");
     const startParts=await startRow.evaluate(row=>[...row.children].map(child=>child.matches("span")?"name":child.matches(".sync-change-slot")?"marker":child.matches(".layer-variable")?"variable":"icon"));
     assert.deepEqual(startParts,["icon","name","marker","variable"],"empty marker slot stays between the name and variable badge");
-    const previews=dialog.locator(".sync-preview"), selectedName=dialog.locator(".sync-bar > strong");
+    const selectedName=tree.locator('[role="treeitem"][aria-selected="true"] .layer-name > span');
     await previews.nth(0).locator('[data-node-id="help0001"]').click();
     assert.equal(await selectedName.innerText(),"帮助","prototype preview directly selects its node");
     const structure=dialog.getByRole("radiogroup",{name:"控件结构的同步方向"});
@@ -146,6 +168,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     if(process.env.GAMEFLOW_SYNC_TEST_OUTPUT) await output.saveAs(process.env.GAMEFLOW_SYNC_TEST_OUTPUT);
     await dialog.waitFor({state:"hidden"});
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[0]);
+    assert.deepEqual(saved.nodes.find(n=>n.id==="start001").normalSkin,boundSkin,"preview bindings must not overwrite prototype skins");
     assert.equal(saved.nodes.find(n=>n.id==="pairui01").style.fontSize,34);
     assert.equal(saved.psdSync.nodes.find(n=>n.id==="pairui01").properties["style.fontSize"],34);
     await menu("PSD 同步");

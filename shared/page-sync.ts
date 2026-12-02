@@ -6,6 +6,7 @@ import { COMPONENTS, COMPONENT_TYPES } from "./ui-components";
 import { prototypeLayerRef } from "./psd-prototype";
 import { identityProblems, isCompositeGroup, isReferencedPrototypesGroup, sliceLayers, type PsdAsset, type PsdLayer } from "./psd-meta";
 import { psdSlotField } from "./psd-slot-markers";
+import { layerNameKey } from "./psd-export";
 
 export interface SyncNode {
   id: string; name: string; type: NodeType; parent: string; text: string; frame: Frame;
@@ -115,10 +116,43 @@ export function implicitPsdComponentRoot(docId: string, page: GameFlowPage, asse
   if (top.some(layer => layer.metadata.componentRootId === root.id) ||
       currentSyncBase(docId, page, asset)?.nodes.some(node => node.id === root.id && !node.layer)) return root;
 }
+function initialPsdControlMatches(page: GameFlowPage, layers: PsdLayer[]) {
+  const nodes = new Map(page.nodes.map(node => [node.id, node]));
+  const byKey = new Map(layers.map(layer => [layer.key, layer]));
+  const path = <T, K>(item: T, parents: ReadonlyMap<K, T>, parent: (item: T) => K | null | undefined, name: (item: T) => string) => {
+    const parts = [layerNameKey(name(item))];
+    for (let key = parent(item); key != null;) {
+      const ancestor = parents.get(key);
+      if (!ancestor) break;
+      parts.unshift(layerNameKey(name(ancestor)));
+      key = parent(ancestor);
+    }
+    return JSON.stringify(parts);
+  };
+  const protoPaths = new Map<string, GameFlowNode[]>(), psdPaths = new Map<string, PsdLayer[]>();
+  for (const node of page.nodes) {
+    const key = path(node, nodes, item => item.parentId, item => item.name);
+    protoPaths.set(key, [...protoPaths.get(key) ?? [], node]);
+  }
+  for (const layer of layers) {
+    const key = path(layer, byKey, item => item.parentKey, item => item.name);
+    psdPaths.set(key, [...psdPaths.get(key) ?? [], layer]);
+  }
+  const matches = new Map<number, string>();
+  for (const [key, source] of psdPaths) {
+    const targets = protoPaths.get(key);
+    if (source.length !== 1 || targets?.length !== 1) continue;
+    const layer = source[0], node = targets[0];
+    const compatible = layer.group ? node.type !== "text" : layer.text ? node.type === "text" || node.type === "input" : node.type === "image";
+    if (compatible) matches.set(layer.key, node.id);
+  }
+  return matches;
+}
 export function psdTree(docId:string, page:GameFlowPage, asset:PsdAsset, makeId:(layer:PsdLayer)=>string, pairs:ReadonlyMap<string,string> = new Map(), forPrefab=false, components?: ReadonlyMap<string, PsdComponentInstance>): SyncNode[] {
   if (identityProblems(asset).length) throw new Error("PSD 图层身份重复，请先在切图编辑器中修复。");
   const base = currentSyncBase(docId,page,asset);
   const layers = sliceLayers(asset.layers);
+  const initialMatches = !forPrefab && !base && page.artPsd?.documentId === asset.documentId ? initialPsdControlMatches(page, layers) : new Map<number, string>();
   const layerIds = new Set(asset.layers.map(layer => layer.metadata.layerId));
   const result:SyncNode[] = [], seen = new Set<string>();
   const implicitRoot = implicitPsdComponentRoot(docId, page, asset);
@@ -131,7 +165,9 @@ export function psdTree(docId:string, page:GameFlowPage, asset:PsdAsset, makeId:
   function walk(parentKey:number|null, parent:string) {
     // PSD records arrive front-to-back. Prototype siblings are painted back-to-front.
     for (const layer of layers.filter(l=>l.parentKey===parentKey).reverse()) {
-      if (layer.metadata.listCellIndex !== undefined || psdSlotField(layer.name) || isReferencedPrototypesGroup(layer)) continue;
+      const savedLayer = base?.nodes.find(n => n.layer === layer.metadata.layerId);
+      const explicitSlotNode = initialMatches.has(layer.key) || savedLayer || pairs.has(layer.metadata.layerId);
+      if (layer.metadata.listCellIndex !== undefined || psdSlotField(layer.name) && !explicitSlotNode || isReferencedPrototypesGroup(layer)) continue;
       const ref = layer.metadata.prototype;
       if (prototypeLayerRef(ref) && (ref.documentId!==docId || ref.pageId!==page.id || ref.slot && ref.slot!=="image")) continue;
       if (prototypeLayerRef(ref) && ref.nodeId===page.id && layer.group) {walk(layer.key,"");continue;}
@@ -141,19 +177,21 @@ export function psdTree(docId:string, page:GameFlowPage, asset:PsdAsset, makeId:
         const uniqueNativeId = layer.nativeId !== null && !asset.layers.some(other => other !== layer && other.nativeId === layer.nativeId);
         psdTextSource = uniqueNativeId ? "native:" + layer.nativeId : asset.sourceHash + ":" + layer.key;
       }
-      const saved = base?.nodes.find(n => n.layer === layer.metadata.layerId) ??
+      const saved = savedLayer ??
         (psdTextSource ? base?.nodes.find(n => n.psdTextSource === psdTextSource && n.layer && !layerIds.has(n.layer)) : undefined);
       const paired = pairs.get(layer.metadata.layerId);
       const annotation = layer.name.match(/\s*\((UI\w+)\)$/);
       const tagged = COMPONENT_TYPES.find(type=>COMPONENTS[type].laya===annotation?.[1]);
-      const name = tagged ? layer.name.slice(0,annotation!.index).trim() : layer.name;
+      const publicName = tagged ? layer.name.slice(0,annotation!.index).trim() : layer.name;
       const slots = forPrefab && layer.group ? layers.filter(l=>l.parentKey===layer.key).map(l=>psdSlotField(l.name)) : [];
       const standalone = !forPrefab ? undefined : slots.includes("image") ? "image" : slots.some(Boolean) ? "button" :
         layer.text ? "text" : layer.config.enabled ? "image" : undefined;
       const inferredType = isCompositeGroup(layer) ? "image" : tagged ?? standalone;
-      const candidates = (forPrefab || isCompositeGroup(layer)) && inferredType ? page.nodes.filter(n=>n.name===name && n.type===inferredType) : [];
-      const id = paired ?? saved?.id ?? (prototypeLayerRef(ref) ? ref.nodeId : candidates.length===1 ? candidates[0].id : undefined);
+      const candidates = (forPrefab || isCompositeGroup(layer)) && inferredType ? page.nodes.filter(n=>n.name===publicName && n.type===inferredType) : [];
+      const id = paired ?? saved?.id ?? (prototypeLayerRef(ref) ? ref.nodeId : initialMatches.get(layer.key) ?? (candidates.length===1 ? candidates[0].id : undefined));
       const proto = page.nodes.find(n=>n.id===id);
+      const keepsTypeSuffix = annotation && [proto?.name, saved?.name].some(name => name?.match(/\s*\((UI\w+)\)$/)?.[1] === annotation[1]);
+      const name = keepsTypeSuffix ? layer.name : publicName;
       const type = proto?.type ?? saved?.type ?? inferredType ?? (layer.text ? "text" : undefined);
       if (!type) {
         if(forPrefab && layer.group) walk(layer.key,parent);
