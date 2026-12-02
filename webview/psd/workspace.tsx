@@ -2,7 +2,7 @@ import { DialogHeading } from "../components/dialog-heading";
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { AlertTriangle, Box, Check, ChevronDown, ChevronRight, Crop, Download, Ellipsis, Eye, EyeOff, FileImage, FolderOpen, Grid3X3, ImageIcon, Images, Layers3, MousePointerClick, Redo2, Save, Scissors, Share2, SquareDashed, Type, Undo2, X } from "lucide-react";
+import { AlertTriangle, Box, Check, ChevronDown, ChevronRight, Crop, Download, Ellipsis, Eye, EyeOff, FileImage, FolderOpen, Grid3X3, ImageIcon, Images, Layers3, LayoutGrid, MousePointerClick, Redo2, Save, Scissors, Share2, SquareDashed, Type, Undo2, X } from "lucide-react";
 import { compositeOwners, enabledSliceLayers, identityProblems, isCompositeGroup, makeSidecar, newLayerIdentity, selectedMergeTree, sidecarName, sliceRegion, validConfig, type PsdAsset, type PsdEmbeddedLayer, type PsdLayer, type PsdLayerMeta, type SliceConfig, type SliceRegion, type NineGrid } from "../../shared/psd-meta";
 import { WorkbenchSettingsButton, type WorkbenchSettingsUI } from "../workbench-settings";
 import { Button } from "../components/ui/button";
@@ -19,7 +19,7 @@ import { RegionEditor } from "./region-editor";
 import { SliceImage } from "./slice-image";
 import { renderSliceExportBatch } from "./slice-render";
 import { builtinSlice, builtinSliceDescription } from "../../shared/psd-builtin";
-import { PsdSliceCanvas } from "./slice-canvas";
+import { PsdSliceCanvas, type PsdViewMode } from "./slice-canvas";
 import { usePsdFileDrop } from "./file-drop";
 import { hasFileDrag } from "./file-drop-input";
 import { cn } from "../lib/utils";
@@ -167,6 +167,7 @@ export function PsdWorkspace({ mode, active, binding, documentActions, settings,
   const [requestedScope, setScopeKey] = useState<number | null>(null);
   const [directSelection, setDirectSelection] = useToolbarChoice("psdDirectSelection", [true, false]);
   const [showContainerOutlines, setShowContainerOutlines] = useToolbarChoice("psdContainerOutlines", [false, true]);
+  const [viewMode, setViewMode] = useState<PsdViewMode>("composite");
   const loaded = binding?.loaded ?? localLoaded;
   const [canvasSelection, setCanvasSelection] = useState(0);
   const [atlasInputError, setAtlasInputError] = useState<string | null>(null);
@@ -182,6 +183,7 @@ export function PsdWorkspace({ mode, active, binding, documentActions, settings,
   const input = useRef<HTMLInputElement>(null);
   const loading = useRef(false);
   const asset = loaded?.asset;
+  useEffect(() => { setViewMode("composite"); }, [asset?.sourceUri ?? asset?.name, asset?.documentId, asset?.sourceHash]);
   const owners = useMemo(() => compositeOwners(asset?.layers ?? []), [asset?.layers]);
   const selectedKey = requestedSelection === null ? null : owners.get(requestedSelection)?.key ?? requestedSelection;
   const scopeOwner = requestedScope === null ? undefined : owners.get(requestedScope);
@@ -347,8 +349,18 @@ export function PsdWorkspace({ mode, active, binding, documentActions, settings,
       </>, documentActions) : null}
       {binding?.notice ? <p className="psd-config-notice">{binding.notice}</p> : null}
       {binding?.error ? <div className="psd-config-notice psd-warning" role="alert">{binding.error}<Button size="sm" variant="ghost" onClick={binding.retry}>重新提交修改</Button></div> : null}
-      {asset ? <PsdSliceCanvas key={JSON.stringify([asset.sourceUri ?? asset.name, asset.documentId, asset.sourceHash])} asset={asset} savedWidths={settings.settings.panelWidths?.slice} selected={selected} active={active} directSelection={directSelection} showContainerOutlines={showContainerOutlines} scopeKey={scopeKey} onSelect={selectCanvasLayer} onNavigateScope={navigateScope}
-        toolbar={<><Button size="icon" variant={directSelection ? "secondary" : "ghost"} className={cn("psd-toolbar-action", directSelection && "tool-active")} aria-label="直选模式" aria-pressed={directSelection} title="直选模式" onClick={() => setDirectSelection(!directSelection)}><MousePointerClick size={19} /></Button><Button size="icon" variant={showContainerOutlines ? "secondary" : "ghost"} className={cn("psd-toolbar-action", showContainerOutlines && "tool-active")} aria-label="虚线框" aria-pressed={showContainerOutlines} title="虚线框" onClick={() => setShowContainerOutlines(!showContainerOutlines)}><SquareDashed size={19} /></Button><Separator orientation="vertical" /><Button size="icon" variant="ghost" className="psd-toolbar-action" aria-label="导出" disabled={busy || !!binding?.pending || !!exportPending || !!exportIssues.length || !!atlasInputError || !enabledSliceLayers(asset).length} title="导出标记的切图" onClick={() => void exportResources()}><Download size={15} /></Button><Separator orientation="vertical" /><Button size="icon" variant="ghost" className="psd-toolbar-action" aria-label="在文件管理器中打开" disabled={busy || settings.busy || isBrowserPreview || !settings.settings.resourceDirectory} title={isBrowserPreview ? "仅 VS Code 支持在文件管理器中打开" : settings.settings.resourceDirectory ? `在文件管理器中打开 ${settings.settings.resourceDirectory}` : "请先设置资源导出根目录"} onClick={() => void revealResources()}><FolderOpen size={15} /></Button></>}
+      {asset ? <PsdSliceCanvas key={JSON.stringify([asset.sourceUri ?? asset.name, asset.documentId, asset.sourceHash])} asset={asset} savedWidths={settings.settings.panelWidths?.slice} selected={selected} active={active} directSelection={directSelection} showContainerOutlines={showContainerOutlines} scopeKey={scopeKey} onSelect={selectCanvasLayer} onNavigateScope={navigateScope} viewMode={viewMode}
+        toolbar={<>
+          <Button size="icon" variant={directSelection ? "secondary" : "ghost"} className={cn("psd-toolbar-action", directSelection && "tool-active")} aria-label="直选模式" aria-pressed={directSelection} title="直选模式" disabled={viewMode === "slices"} onClick={() => setDirectSelection(!directSelection)}><MousePointerClick size={19} /></Button>
+          <Button size="icon" variant={showContainerOutlines ? "secondary" : "ghost"} className={cn("psd-toolbar-action", showContainerOutlines && "tool-active")} aria-label="虚线框" aria-pressed={showContainerOutlines} title="虚线框" disabled={viewMode === "slices"} onClick={() => setShowContainerOutlines(!showContainerOutlines)}><SquareDashed size={19} /></Button>
+          <Separator orientation="vertical" />
+          <Button size="icon" variant={viewMode === "composite" ? "secondary" : "ghost"} className={cn("psd-toolbar-action", viewMode === "composite" && "tool-active")} aria-label="整图" aria-pressed={viewMode === "composite"} title="整图" onClick={() => setViewMode("composite")}><ImageIcon size={19} /></Button>
+          <Button size="icon" variant={viewMode === "slices" ? "secondary" : "ghost"} className={cn("psd-toolbar-action", viewMode === "slices" && "tool-active")} aria-label="散图" aria-pressed={viewMode === "slices"} title="散图" onClick={() => setViewMode("slices")}><LayoutGrid size={19} /></Button>
+          <Separator orientation="vertical" />
+          <Button size="icon" variant="ghost" className="psd-toolbar-action" aria-label="导出" disabled={busy || !!binding?.pending || !!exportPending || !!exportIssues.length || !!atlasInputError || !enabledSliceLayers(asset).length} title="导出标记的切图" onClick={() => void exportResources()}><Download size={15} /></Button>
+          <Separator orientation="vertical" />
+          <Button size="icon" variant="ghost" className="psd-toolbar-action" aria-label="在文件管理器中打开" disabled={busy || settings.busy || isBrowserPreview || !settings.settings.resourceDirectory} title={isBrowserPreview ? "仅 VS Code 支持在文件管理器中打开" : settings.settings.resourceDirectory ? `在文件管理器中打开 ${settings.settings.resourceDirectory}` : "请先设置资源导出根目录"} onClick={() => void revealResources()}><FolderOpen size={15} /></Button>
+        </>}
         tree={(preview, toggleVisibility) => <>
           <div className="floating-heading"><Layers3 size={14} /><strong>图层</strong><span>{preview.layers.length}</span>
             {allExportIssues.length > 0 && <div className="psd-warning" role="status">{allExportIssues.length} 项导出冲突</div>}

@@ -55,6 +55,22 @@
 .psd-selected-outline { border: 1px solid var(--selection); position: absolute; pointer-events: none; }
 .psd-container-outlines { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--selection); }
 .psd-export-outline { position: absolute; border: 1px dashed var(--vscode-editorWarning-foreground, #cca700); pointer-events: none; }
+.psd-slice-gallery { position: absolute; inset: 0; background: var(--background); }
+.psd-gallery-status { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted-foreground); }
+.psd-gallery-status button { color: var(--foreground); padding: 2px 8px; border: 1px solid var(--border); border-radius: 3px; background: var(--muted); }
+.psd-gallery-cell { position: absolute; }
+.psd-gallery-item { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; height: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; color: var(--foreground); background: var(--background); text-align: left; cursor: pointer; }
+.psd-gallery-item:hover { border-color: var(--muted-foreground); }
+.psd-gallery-item[aria-pressed=true] { border-color: var(--selection); box-shadow: 0 0 0 1px var(--selection); }
+.psd-gallery-item:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.psd-gallery-image { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 0; overflow: hidden; }
+.psd-gallery-image > canvas { max-width: 100%; max-height: 100%; object-fit: contain; }
+.psd-gallery-item[aria-pressed=true] .psd-gallery-image > canvas { outline: 1px solid var(--selection); outline-offset: -1px; }
+.psd-gallery-image > span { padding: 8px; overflow: hidden; overflow-wrap: anywhere; font-size: .9em; }
+.psd-gallery-name, .psd-gallery-item > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.psd-gallery-item > small { color: var(--muted-foreground); }
+.psd-gallery-empty { position: absolute; inset: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; overflow-wrap: anywhere; color: var(--muted-foreground); }
+.psd-gallery-empty strong { color: var(--foreground); font-weight: 500; }
 .psd-properties-content { display: flex; flex-direction: column; gap: 10px; padding: 12px; min-height: 0; }
 .psd-properties-scroll { flex: 1; }
 .psd-properties-content > * { flex-shrink: 0; }

@@ -12,27 +12,39 @@ import type { PanelWidths } from "../../shared/panel-width";
 import { isCanvasDrag, pickPsdLayer, psdHitLayer, psdPoint, psdScopePath } from "./layer-hit-test";
 import { useLayerVisibility } from "./use-layer-visibility";
 import { createPixelHitCache } from "./pixel-hit-cache";
+import { psdLayerPath } from "../../shared/psd-export";
+import { PsdSliceGallery, sliceGalleryPlan } from "./slice-gallery";
+
+export type PsdViewMode = "composite" | "slices";
+type CanvasView = { size: CanvasSize; camera: PsdCamera; ready: boolean };
+const initialView = (): CanvasView => ({ size: { width: 0, height: 0 }, camera: { x: 0, y: 0, zoom: 1 }, ready: false });
 
 const isPanel = (target: EventTarget | null) => target instanceof Element && !!target.closest(".psd-follow-panel, .psd-canvas-controls");
 
-export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, onNavigateScope, active, directSelection, showContainerOutlines, scopeKey, tree, properties, toolbar, savedWidths }: {
+export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, onNavigateScope, active, directSelection, showContainerOutlines, scopeKey, tree, properties, toolbar, savedWidths, viewMode = "composite" }: {
+  viewMode?: PsdViewMode;
   savedWidths?: PanelWidths;
   asset: PsdAsset; selected: PsdLayer | null; onSelect: (key: number | null) => void; onNavigateScope: (key: number | null, selectedKey?: number | null) => void; active: boolean; directSelection: boolean; showContainerOutlines: boolean; scopeKey: number | null; tree: (preview: PsdAsset, toggleVisibility: (key: number) => void) => ReactNode; properties: ReactNode; toolbar?: ReactNode;
 }) {
   const panelWidths = usePanelWidths("slice", savedWidths);
-  const visibility = useLayerVisibility(source, active);
+  const visibility = useLayerVisibility(source, active && viewMode === "composite");
   const asset = visibility.preview;
+  const gallery = useMemo(() => sliceGalleryPlan(source), [source]);
+  const dimensions = viewMode === "slices" ? gallery : asset;
   const treeAsset = useMemo(() => ({ ...asset, layers: sliceLayers(asset.layers).map(layer =>
     isCompositeGroup(layer) ? { ...layer, group: false } : layer) }), [asset]);
-  const selected = selection && !asset.layers.find(l => l.key === selection.key)?.hidden ? selection : null;
+  const selected = viewMode === "slices" ? selection : selection && !asset.layers.find(l => l.key === selection.key)?.hidden ? selection : null;
+  const gallerySelected = selected && !gallery.error ? gallery.layers.find(layer => psdLayerPath(source, layer) === psdLayerPath(source, selected))?.key ?? null : null;
   const stage = useRef<HTMLDivElement>(null), leftPanel = useRef<HTMLElement>(null), rightPanel = useRef<HTMLElement>(null);
-  const [view, setView] = useState<{ size: CanvasSize; camera: PsdCamera; ready: boolean }>({ size: { width: 0, height: 0 }, camera: { x: 0, y: 0, zoom: 1 }, ready: false });
+  const [views, setViews] = useState<Record<PsdViewMode, CanvasView>>({ composite: initialView(), slices: initialView() });
+  const view = views[viewMode];
+  const setView = (update: (previous: CanvasView) => CanvasView) => setViews(old => ({ ...old, [viewMode]: update(old[viewMode]) }));
   const [heights, setHeights] = useState({ left: 0, right: 0 });
   const [dragging, setDragging] = useState(false);
-  const gesture = useRef<{ pointerId: number; button: number; moved: boolean; x: number; y: number; camera: PsdCamera } | null>(null);
+  const gesture = useRef<{ pointerId: number; button: number; moved: boolean; x: number; y: number; camera: PsdCamera; sliceKey?: number } | null>(null);
   const [hasPixel] = useState(createPixelHitCache);
   const selectionRequest = useRef(0);
-  useEffect(() => { selectionRequest.current++; }, [selected?.key, directSelection, scopeKey, asset.layers]);
+  useEffect(() => { selectionRequest.current++; }, [selected?.key, directSelection, scopeKey, asset.layers, viewMode]);
 
   useLayoutEffect(() => {
     const element = stage.current; if (!element) return;
@@ -42,7 +54,7 @@ export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, o
       setView(old => {
         if (old.ready && old.size.width === width && old.size.height === height) return old;
         const size = { width, height };
-        const camera = old.ready ? { ...old.camera, x: old.camera.x + (width - old.size.width) / 2, y: old.camera.y + (height - old.size.height) / 2 } : fitPsdCamera(size, asset, panelWidths.preferences);
+        const camera = old.ready ? { ...old.camera, x: old.camera.x + (width - old.size.width) / 2, y: old.camera.y + (height - old.size.height) / 2 } : fitPsdCamera(size, dimensions, panelWidths.preferences);
         return { size, camera, ready: true };
       });
       const left = leftPanel.current?.getBoundingClientRect().height ?? 0, right = rightPanel.current?.getBoundingClientRect().height ?? 0;
@@ -54,7 +66,7 @@ export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, o
     if (leftPanel.current) observer.observe(leftPanel.current);
     if (rightPanel.current) observer.observe(rightPanel.current);
     return () => observer.disconnect();
-  }, [asset.width, asset.height, active]);
+  }, [dimensions.width, dimensions.height, active, viewMode]);
 
   useEffect(() => {
     const element = stage.current; if (!element || !active) return;
@@ -68,7 +80,7 @@ export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, o
     };
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
-  }, [active]);
+  }, [active, viewMode]);
 
   useEffect(() => {
     const stop = () => {
@@ -79,13 +91,16 @@ export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, o
     if (!active) stop();
     window.addEventListener("blur", stop);
     return () => { window.removeEventListener("blur", stop); stop(); };
-  }, [active]);
+  }, [active, viewMode]);
 
   const begin = (event: PointerEvent<HTMLDivElement>) => {
     selectionRequest.current++;
     if (!active || isPanel(event.target) || ![0, 1, 2].includes(event.button) || gesture.current) return;
     event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
-    gesture.current = { pointerId: event.pointerId, button: event.button, moved: false, x: event.clientX, y: event.clientY, camera: view.camera };
+    const item = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-slice-key]") : null;
+    item?.focus({ preventScroll: true });
+    gesture.current = { pointerId: event.pointerId, button: event.button, moved: false, x: event.clientX, y: event.clientY, camera: view.camera,
+      sliceKey: item ? Number(item.dataset.sliceKey) : undefined };
   };
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const g = gesture.current; if (!g || g.pointerId !== event.pointerId) return;
@@ -101,20 +116,23 @@ export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, o
       g.moved ||= isCanvasDrag(g, { x: event.clientX, y: event.clientY });
       if (g.moved) setView(old => ({ ...old, camera: { ...g.camera, x: g.camera.x + event.clientX - g.x, y: g.camera.y + event.clientY - g.y } }));
       else if (g.button === 0) {
-        const bounds = event.currentTarget.getBoundingClientRect();
-        const point = psdPoint({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }, g.camera);
-        const request = ++selectionRequest.current;
-        void pickPsdLayer(asset, point, hasPixel).then(key => {
-          if (selectionRequest.current !== request) return;
-          onSelect(psdHitLayer(asset, scopeKey, key ?? undefined, directSelection)?.key ?? null);
-        });
+        if (viewMode === "slices") onSelect(g.sliceKey ?? null);
+        else {
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const point = psdPoint({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }, g.camera);
+          const request = ++selectionRequest.current;
+          void pickPsdLayer(asset, point, hasPixel).then(key => {
+            if (selectionRequest.current !== request) return;
+            onSelect(psdHitLayer(asset, scopeKey, key ?? undefined, directSelection)?.key ?? null);
+          });
+        }
       }
     }
     gesture.current = null; setDragging(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
   const navigateFromDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (!active || directSelection || isPanel(event.target) || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!active || viewMode === "slices" || directSelection || isPanel(event.target) || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     const bounds = event.currentTarget.getBoundingClientRect();
     const point = psdPoint({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }, view.camera);
@@ -130,16 +148,19 @@ export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, o
     });
   };
   const zoom = (value: number, mode: "relative" | "absolute" = "relative") => { selectionRequest.current++; setView(old => ({ ...old, camera: zoomPsdCamera(old.camera, { x: old.size.width / 2, y: old.size.height / 2 }, mode === "absolute" ? value : old.camera.zoom * value) })); };
-  const panels = placePsdPanels(view.size, asset, view.camera, heights, panelWidths.preferences), camera = view.camera;
+  const panels = placePsdPanels(view.size, dimensions, view.camera, heights, panelWidths.preferences), camera = view.camera;
   const region = selected?.config.region ? sliceRegion(selected) : null;
   const scopePath = psdScopePath(asset, scopeKey);
 
-  return <div ref={stage} className={`psd-slice-canvas ${dragging ? "is-dragging" : ""}`} role="region" aria-label="PSD 画布"
+  return <div ref={stage} className={`psd-slice-canvas ${dragging ? "is-dragging" : ""}`} data-view-mode={viewMode} role="region" aria-label="PSD 画布"
     onPointerDown={begin} onPointerMove={move} onPointerUp={e => finish(e)} onPointerCancel={e => finish(e, "cancel")} onLostPointerCapture={e => finish(e, "lost")}
     onDoubleClick={navigateFromDoubleClick} onContextMenu={e => { if (!isPanel(e.target)) e.preventDefault(); }}>
     <CanvasDots camera={camera} />
-    <div className="psd-page-preview" style={{ left: camera.x, top: camera.y, width: asset.width * camera.zoom, height: asset.height * camera.zoom, visibility: view.ready ? "visible" : "hidden" }}>
-      <div className="psd-page-caption"><span>{asset.name}</span><small>{asset.width} × {asset.height}</small></div>
+    <div className="psd-page-preview" style={{ left: camera.x, top: camera.y, width: dimensions.width * camera.zoom, height: dimensions.height * camera.zoom, visibility: view.ready ? "visible" : "hidden" }}>
+      <div className="psd-page-caption"><span>{asset.name}</span><small>{viewMode === "slices" ? `${gallery.layers.length} 张切图` : `${asset.width} × ${asset.height}`}</small></div>
+      {viewMode === "slices" ? <div className="psd-preview-world" style={{ width: gallery.width, height: gallery.height, transform: `scale(${camera.zoom})` }}>
+        <PsdSliceGallery asset={source} plan={gallery} selectedKey={gallerySelected} active={active} onSelect={onSelect} />
+      </div> :
       <div className="psd-preview-world checkerboard" style={{ width: asset.width, height: asset.height, transform: `scale(${camera.zoom})` }}>
         {visibility.image ? <img className="psd-composite" src={visibility.image} alt={`${asset.name} 整图预览`} draggable={false} />
           : <div className="psd-visible-layers" role="img" aria-label={`${asset.name} 图层预览`}>
@@ -154,12 +175,12 @@ export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, o
           )}
         </svg> : null}
         {selected && selected.width > 0 && selected.height > 0 ? <div className="psd-selected-outline" style={{ left: selected.left, top: selected.top, width: selected.width, height: selected.height, borderWidth: 1 / camera.zoom }} /> : null}
-      </div>
+      </div>}
     </div>
-    {selected && region ? <div className="psd-export-outline" aria-label="自定义导出区域" style={{ left: camera.x + (selected.left + region.x) * camera.zoom, top: camera.y + (selected.top + region.y) * camera.zoom, width: region.width * camera.zoom, height: region.height * camera.zoom, visibility: view.ready ? "visible" : "hidden" }} /> : null}
+    {viewMode === "composite" && selected && region ? <div className="psd-export-outline" aria-label="自定义导出区域" style={{ left: camera.x + (selected.left + region.x) * camera.zoom, top: camera.y + (selected.top + region.y) * camera.zoom, width: region.width * camera.zoom, height: region.height * camera.zoom, visibility: view.ready ? "visible" : "hidden" }} /> : null}
     <aside ref={leftPanel} aria-label="PSD 图层面板" className="psd-tree-panel psd-follow-panel floating-panel" style={{ ...panels.left, visibility: view.ready ? "visible" : "hidden" }}>{tree(treeAsset, visibility.toggle)}{panelWidths.handles(panels, "left")}</aside>
     <aside ref={rightPanel} aria-label="PSD 切图属性面板" className="psd-properties psd-follow-panel floating-panel" style={{ ...panels.right, visibility: view.ready ? "visible" : "hidden" }}>{properties}{panelWidths.handles(panels, "right")}</aside>
-    {(visibility.error || visibility.loading || visibility.approximate) && <div className="psd-status psd-canvas-controls" role="status">
+    {viewMode === "composite" && (visibility.error || visibility.loading || visibility.approximate) && <div className="psd-status psd-canvas-controls" role="status">
       {visibility.error ? <>当前显示基础像素。{visibility.error}<button type="button" onClick={visibility.retry}>重试</button></>
         : visibility.loading ? "正在合成图层预览…" : "当前显示基础像素，桌面版可预览完整图层效果。"}
     </div>}
@@ -170,7 +191,7 @@ export function PsdSliceCanvas({ asset: source, selected: selection, onSelect, o
         <CanvasZoomMenu zoom={camera.zoom} onZoomChange={value => zoom(value, "absolute")} label="PSD 缩放比例" />
         <Button className="toolbar-button" size="icon" variant="ghost" aria-label="PSD 放大" title="放大" onClick={() => zoom(1.2)}><Plus size={14} /></Button>
         <Separator orientation="vertical" />
-        <Button className="toolbar-button" size="icon" variant="ghost" aria-label="PSD 适应窗口" title="适应窗口" onClick={() => { selectionRequest.current++; setView(old => ({ ...old, camera: fitPsdCamera(old.size, asset, panelWidths.preferences) })); }}><Focus size={16} /></Button>
+        <Button className="toolbar-button" size="icon" variant="ghost" aria-label="PSD 适应窗口" title="适应窗口" onClick={() => { selectionRequest.current++; setView(old => ({ ...old, camera: fitPsdCamera(old.size, dimensions, panelWidths.preferences) })); }}><Focus size={16} /></Button>
       </div>
       <nav className="canvas-scope-nav floating-panel" aria-label="PSD 图层级导航">
         <button type="button" title={`返回文档层：${asset.name}`} aria-current={scopeKey === null ? "location" : undefined} onClick={() => onNavigateScope(null)}><FileImage size={14} /><span>{asset.name}</span></button>
