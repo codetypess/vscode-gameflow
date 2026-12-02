@@ -437,6 +437,7 @@ label.dialog-body > input { margin-top: 0; }
 .layer-name > svg { flex-shrink: 0; }
 .layer-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .layer-variable { min-width: 0; max-width: 50%; margin-left: auto; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--border); border-radius: 3px; background: #ffffff0a; color: inherit; opacity: 0.8; font-family: var(--vscode-editor-font-family, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 0.85em; line-height: 1.45; }
+.layer-panel .layer-variable { border: 0; background: none; opacity: 1; }
 .layer-rename { flex: 1; min-width: 0; height: 22px; padding: 1px 4px; border: 1px solid var(--vscode-focusBorder, #007acc); background: var(--vscode-input-background, #3c3c3c); color: var(--foreground); outline: none; font: inherit; }
 .layer-panel :is(.tree-root, .layer-name) { cursor: default; }
 .layer-draggable { touch-action: none; }
@@ -464,10 +465,11 @@ label.dialog-body > input { margin-top: 0; }
 .layer-context-menu kbd { font-family: inherit; opacity: 0.7; }
 .delete-menu-item { color: var(--destructive); }
 .menu-hint { padding: 6px 8px; color: var(--muted-foreground); }
-.layer-action { width: 17px; height: 22px; flex: none; display: grid; place-items: center; color: var(--muted-foreground); opacity: 0.6; }
+.layer-action, .layer-panel .layer-variable { color: color-mix(in srgb, var(--foreground) 82%, var(--background)); }
+.layer-action { width: 17px; height: 22px; flex: none; display: grid; place-items: center; }
 .layer-action + .layer-action { margin-left: -4px; }
-.layer-action:hover { opacity: 1; color: var(--foreground); }
-.is-muted .layer-name { opacity: 0.4; }
+.layer-action:hover { color: var(--foreground); }
+.is-muted .layer-name > :not(.layer-variable) { opacity: 0.4; }
 .layer-row.is-export-excluded .layer-name { color: var(--muted-foreground); }
 .layer-footer { padding: 8px 10px; color: var(--muted-foreground); border-top: 1px solid var(--vscode-panel-border, #3b3b3b); }
 .empty-layers { padding: 18px; text-align: center; line-height: 1.8; color: var(--muted-foreground); }
@@ -687,7 +689,6 @@ label.dialog-body > input { margin-top: 0; }
 .layer-reference { color: var(--gameflow-reference-foreground, #52d6c7); }
 body.vscode-light .layer-reference { --gameflow-reference-foreground: #08776f; }
 body.vscode-high-contrast .layer-reference, body.vscode-high-contrast-light .layer-reference { --gameflow-reference-foreground: var(--vscode-textLink-foreground, LinkText); text-decoration: underline dotted; }
-.layer-reference .layer-variable { color: inherit; opacity: .8; }
 .layer-override-dot { color: var(--vscode-editorWarning-foreground, #d7b45a); font-size: 9px; flex: none; }
 [data-override-fields] { position: relative; }
 [data-override-fields]::before { content: ""; position: absolute; left: -7px; top: 4px; bottom: 4px; width: 2px; border-radius: 1px; background: var(--vscode-editorWarning-foreground, #d7b45a); pointer-events: none; }
