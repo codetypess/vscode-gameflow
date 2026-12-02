@@ -72,6 +72,9 @@ const fixture = require("../sample/排行榜.gameflow.json");
     assert.ok(Math.abs(before.zoom - 0.35) < 0.002);
     const started = await calls();
     assert.ok(started.layouts > 0 && started.nodes > 0, "coverage must record the real layout and render functions");
+    await page.evaluate(() => window.postMessage({ type: "sliceResourcesChanged", directory: undefined }, location.origin));
+    await settle(); await settle();
+    assert.equal((await calls()).nodes, 0, "disk export notifications do not redraw merged PSD/prototype previews");
     // Select an on-screen board away from overlays at this zoom.
     const hit = await boards.evaluateAll(items => {
       for (const item of items) {
@@ -161,7 +164,7 @@ const fixture = require("../sample/排行榜.gameflow.json");
     await page.getByRole("button", { name: "总览", exact: true }).click();
     // Simulate a host edit to the other board while its committed tree is hidden.
     const dense = { ...fixture, pages: ["left0001", "right001"].map((id, index) => ({
-      id, name: id, kind: "screen", frame: { x: index * 260, y: 0, width: 240, height: 160 },
+      id, name: id, rootType: "UIBox", kind: "screen", frame: { x: index * 260, y: 0, width: 240, height: 160 },
       nodes: Array.from({ length: 500 }, (_, i) => ({
         id: (index * 500 + i).toString(36).padStart(8, "0"), type: "text", name: "标题", text: id,
         hidden: i > 0, frame: { x: 0, y: 0, width: 180, height: 40 }
@@ -182,7 +185,7 @@ const fixture = require("../sample/排行榜.gameflow.json");
     dense.pages[1].nodes[0].text = "更新后的标题";
     await receive(dense, 101);
     const modeButton = name => page.getByRole("button", { name, exact: true });
-    await modeButton("美术 PSD资源").click();
+    await modeButton("原型资源").click();
     await modeButton("预制体资源").click();
     await modeButton("总览").click();
     assert.equal(await right.locator("[data-art-state]").count(), 1);

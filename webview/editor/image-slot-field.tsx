@@ -13,19 +13,21 @@ import { PSD_SLOT_MARKERS } from "../../shared/psd-slot-markers";
 import { syncDialogResizeEdges, useSyncDialogSize } from "./use-sync-dialog-size";
 import { CustomImageLibrary } from "./custom-image-library";
 
-export function ImageSlotField({ node, field, label, disabled, onChange }: { node: GameFlowNode; field: ImageSlotField; label: string; disabled: boolean; onChange(slot: ImageSlot | null): void }) {
+export function ImageSlotField({ node, field, label, disabled, hasPsd = false, onChange }: { node: GameFlowNode; field: ImageSlotField; label: string; disabled: boolean; hasPsd?: boolean; onChange(slot: ImageSlot | null): void }) {
   const override = useOverrideAttributes(label, [field]);
   const { mode } = useSliceResources();
   const slot = node[field] ?? (field === "image" && node.image === undefined && node.sliceResource ? { art: node.sliceResource } : null), image = slot?.builtin ? builtinImage(slot.builtin) : undefined;
   const embedded = field === "image" && node.image === undefined && !node.sliceResource ? node.imageData : undefined;
   const preview = slot?.custom?.dataUri ?? image?.dataUri ?? embedded;
   const displayName = slot?.custom?.name ?? image?.name ?? (embedded ? "内嵌图片" : "无 (Image)");
+  const path = slot?.art?.path;
+  const name = path?.split("/").pop()?.replace(/\.png$/, "");
+  const artName = name ?? (slot?.builtin || slot?.custom ? "未匹配 PSD 切图" : "无 (Image)");
+  const artTitle = path ?? `${node.name}/${PSD_SLOT_MARKERS[field]}`;
   const [open, setOpen] = useState(false);
-  if (mode === "art" || mode === "prefab") {
-    const path = slot?.art?.path;
-    const name = path?.split("/").pop()?.replace(/\.png$/, "");
+  if (mode === "prefab") {
     return <section className="image-slot-field" data-image-slot={field}>
-      <label className="property-field"><span>{label}</span><input readOnly value={name ?? (slot?.builtin || slot?.custom ? "未匹配 PSD 切图" : "无 (Image)")} title={path ?? `${node.name}/${PSD_SLOT_MARKERS[field]}`} /></label>
+      <label className="property-field"><span>{label}</span><input readOnly value={artName} title={artTitle} /></label>
     </section>;
   }
   return <section {...override} className="image-slot-field" data-image-slot={field}>
@@ -35,6 +37,7 @@ export function ImageSlotField({ node, field, label, disabled, onChange }: { nod
       </button>
       <button className="image-slot-clear" type="button" disabled={disabled || !slot?.builtin && !slot?.custom && !embedded} aria-label={"清空" + label} title={"清空" + label} onClick={() => onChange(slot?.art ? { art: slot.art } : null)}><X size={12} /></button>
     </div></div>
+    {hasPsd && <label className="property-field"><span>PSD 图片</span><input readOnly aria-label={`PSD ${label}`} value={artName} title={artTitle} /></label>}
     {open && !disabled ? <ImagePicker initial={slot?.custom ? "自定义" : image?.category} onClose={() => setOpen(false)} onSelect={source => { onChange({ ...(slot?.art ? { art: slot.art } : {}), ...source }); setOpen(false); }} /> : null}
   </section>;
 }

@@ -12,7 +12,8 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await page.goto((process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5191") + "/?sample=ui-components");
     assert.equal(await selectedMode(), "原型资源");
 
-    for (const mode of ["美术 PSD资源", "原型资源", "预制体资源"]) {
+    assert.equal(await toolbar.getByRole("button").count(), 2);
+    for (const mode of ["预制体资源", "原型资源", "预制体资源"]) {
       await toolbar.getByRole("button", { name: mode, exact: true }).click();
       assert.equal(await selectedMode(), mode);
     }

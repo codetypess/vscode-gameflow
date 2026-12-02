@@ -89,7 +89,7 @@ export function CanvasBoard({ id, frame, prototype, foreground, editing, selecte
         await waitForPageArtwork(surface, signal);
         const original = await rasterizePage(surface, { width, height }, maxPreviewEdge ** 2, layer);
         signal.throwIfAborted();
-        const persist = key && !surface.querySelector('[data-resource-status="error"], .reference-error-label, .slice-resource-error');
+        const persist = key && !surface.querySelector('[data-resource-status="error"], [data-preview-fallback-error], .reference-error-label, .slice-resource-error');
         const src = needsFullImage || persist ? await encodePreview(original) : undefined;
         if (!signal.aborted) {
           const canvas = makeThumbnail(original, smallSize);

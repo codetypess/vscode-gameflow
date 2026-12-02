@@ -10,6 +10,7 @@ import { makePsdDraft } from "../shared/psd-draft";
 import { parsePsdBinary, patchPsdMetadata } from "../shared/psd-binary";
 import type { GameFlowEditorProvider } from "../src/gameflow-editor-provider";
 import { workbenchChecks, closeUiChecks } from "./workbench-psd-smoke";
+import { boundPsdSessionChecks } from "./workbench-bound-psd-smoke";
 
 async function until(predicate: () => boolean, label: string) {
   const end = Date.now() + 20000;
@@ -84,6 +85,7 @@ export async function run() {
     assert.equal(JSON.parse(readFileSync(meta, "utf8")).layers[0].config.exportName, "native_saved");
     repairable.dispose(); checks.push("incompatible sidecar preserves editable identity repair and original config");
     checks.push(...await pagePsdChecks(api, root, directory));
+    checks.push(...await boundPsdSessionChecks(api, directory));
     checks.push(...await workbenchChecks(api, root, directory));
     checks.push(...await settingsChecks(api, root, directory));
     if (process.env.GAMEFLOW_PSD_CLOSE_UI === "1") checks.push(...await closeUiChecks(api, root, directory));

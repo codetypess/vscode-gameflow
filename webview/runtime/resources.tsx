@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { nodeArtRefs, IMAGE_SLOT_FIELDS, builtinPath, builtinImage, nodeImageSlot, imageSlotRequest, type ResourceMode } from "../../shared/image-slots";
+import { nodeArtRefs, IMAGE_SLOT_FIELDS, builtinPath, builtinImage, type ResourceMode } from "../../shared/image-slots";
 import type { GameFlowPage } from "../../shared/model";
 import type { HostToWebviewMessage } from "../../shared/protocol";
 import { alternateBuiltinPath, legacyDefaultPath } from "../../shared/builtin-image";
@@ -12,6 +12,7 @@ import { generateSliceProducts, loadSliceImage, sliceGenerationStamp } from "../
 import { hasPhotoCraftHost } from "../psd/photocraft";
 import type { Resources, RuntimeResource } from "./resource-context";
 import { customImagePath } from "../../shared/custom-images";
+import { nodeImageSource } from "./node-image";
 
 
 function description(asset: PsdAsset, layer: PsdAsset["layers"][number]): SliceResourceDescription {
@@ -94,6 +95,7 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
     })();
     return () => controller.abort();
   }, [diskStamp]);
+  const artworkState = useMemo(() => ({ memory, embeddedSizes }), [memory, embeddedSizes]);
   const resourcesForMode = useMemo(() => {
     const modes = new Map<ResourceMode, Resources>();
     const refresh = (target?: "disk") => target === "disk" ? setExportRevision(n => n + 1) : setRevision(n => n + 1);
@@ -133,12 +135,12 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
         for (const node of page.nodes) for (const field of IMAGE_SLOT_FIELDS) { const slot = node[field]; if (slot?.builtin) { const image = builtinImage(slot.builtin); if (image) sizes.set(builtinPath(image.id), image); } }
         for (const [path, entry] of entries) if (entry.status === "ready") sizes.set(path, entry.description.logicalSize ?? entry.description);
         for (const node of page.nodes) {
-          const request = imageSlotRequest(nodeImageSlot(node, mode), mode);
+          const { request } = nodeImageSource(node, { mode, resolve });
           if (request.kind === "builtin" || request.kind === "custom") sizes.set("@node:" + node.id, request.image);
           if (request.kind === "resource") { const resource = resolve(request.ref); if (resource.status === "ready") sizes.set("@node:" + node.id, resource.description.logicalSize ?? resource.description); }
           if (request.kind === "empty" && node.widget?.useSourceSize && node.imageData &&
-            (node.image === undefined || (mode === "prototype" && !!node.image?.art)) &&
-            (!node.sliceResource || (mode === "prototype" && page.psdImportPreview))) {
+            (node.image === undefined || (mode !== "prefab" && !!node.image?.art)) &&
+            (!node.sliceResource || mode === "art" || (mode === "prototype" && page.psdImportPreview))) {
             const embedded = embeddedSizes.get(node.imageData);
             if (embedded) sizes.set("@node:" + node.id, embedded);
           }
@@ -177,10 +179,10 @@ export function useRuntimeResources(observedAssets: PsdAsset[], pages: GameFlowP
       const scoped = pages.map(forPage), base = scoped[0];
       const sizes = new Map<string, { width: number; height: number }>();
       for (const resources of scoped) for (const [key, value] of resources.sizes) sizes.set(key, value);
-      const resources: Resources = { ...(base ?? { mode, entries: new Map(), resolve: (ref: SliceResourceRef) => resolveSliceResource(ref, new Map()), refresh }), sizes, forPage };
+      const resources: Resources = { ...(base ?? { mode, entries: new Map(), resolve: (ref: SliceResourceRef) => resolveSliceResource(ref, new Map()), refresh }), artworkState, sizes, forPage };
       modes.set(mode, resources);
       return resources;
     };
-  }, [memory, disk, diskStamp, pathsKey, assets, pageAssets, pages, root, embeddedSizes]);
+  }, [memory, disk, diskStamp, pathsKey, assets, pageAssets, pages, root, embeddedSizes, artworkState]);
   return resourcesForMode(mode);
 }

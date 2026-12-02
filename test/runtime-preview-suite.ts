@@ -15,6 +15,7 @@ import { composeCanvasPage, editCanvasPage, revertCanvasProperties } from "../sh
 import { extractCanvasComponent, makeCanvasInstance, type CanvasSources } from "../shared/canvas-references";
 import { isWebviewToHostMessage } from "../shared/protocol";
 import { NodeView } from "../webview/editor/node-view";
+import { SliceResourcesProvider, type Resources } from "../webview/runtime/resource-context";
 
 type Test = { name: string; run(): void | Promise<void> };
 export const runtimePreviewTests: Test[] = [];
@@ -76,10 +77,13 @@ test("known renamed or disabled sources cannot silently resolve their old disk r
   assert.equal(resolveSliceResource(ref, entries, new Map([[sourceKey(ref.source!), null]])).status, "error");
   assert.equal(resolveSliceResource({ path: ref.path }, entries).status, "ready");
 });
-test("bound images report missing resources and never render embedded old pixels", () => {
+test("merged preview falls back to embedded pixels while prefab retains missing-resource diagnostics", () => {
   const node = { ...image, imageData: `data:image/png;base64,${png.toString("base64")}` };
   const markup = renderToStaticMarkup(createElement(NodeView, { page: page(node), node }));
-  assert.ok(markup.includes("切图异常")); assert.ok(!markup.includes("data:image/png"));
+  assert.ok(markup.includes("data:image/png")); assert.ok(!markup.includes("切图异常"));
+  const resources: Resources = { mode: "prefab", entries: new Map(), sizes: new Map(), refresh() {}, resolve: () => ({ status: "error", error: "missing" }) };
+  const prefab = renderToStaticMarkup(createElement(SliceResourcesProvider, { value: resources, children: createElement(NodeView, { page: page(node), node }) }));
+  assert.ok(prefab.includes("切图异常")); assert.ok(!prefab.includes("data:image/png"));
   const embedded = { ...node, sliceResource: undefined };
   const normal = renderToStaticMarkup(createElement(NodeView, { page: page(embedded), node: embedded }));
   assert.ok(normal.includes("object-fit:fill"));

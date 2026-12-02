@@ -18,7 +18,7 @@ import { readWorkbenchSlices } from "./slice-resource-controller";
 import { saveWorkbenchOutput } from "./psd-file-io";
 import { persistPsdImport, readPsdForImport } from "./psd-import";
 
-import { PagePsdController, PagePsdWatcher, rebasePagePsds } from "./page-psd-controller";
+import { boundPagePsdId, PagePsdController, PagePsdWatcher, rebasePagePsds } from "./page-psd-controller";
 import { exportPrefab, inspectPrefabFile } from "./prefab-export-controller";
 import { prefabExportNameIssue } from "../shared/prefab-export-name";
 import { prefabExportDirectoryError } from "../shared/export-directory";
@@ -139,7 +139,9 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
         const existing = this.psd.documents.get(source);
         if (existing && !existing.disposed) { if (recovery) throw new Error("恢复的 PSD 已在另一会话打开，草稿已保留。"); void vscode.window.showWarningMessage("上次的 PSD 已在其他工作台中打开，请在那里编辑或先关闭该工作台。"); continue; }
         try {
-          const psd = await this.psd.openCustomDocument(vscode.Uri.parse(source), { backupId: recovery?.backups?.find(item => item.source === source)?.id, untitledDocumentData: undefined }, cancellation);
+          const target = vscode.Uri.parse(source);
+          const previewId = boundPagePsdId(parseGameFlowDocument(doc.getText()), doc.uri, target);
+          const psd = await this.psd.openCustomDocument(target, { backupId: recovery?.backups?.find(item => item.source === source)?.id, untitledDocumentData: undefined }, cancellation, { previewId });
           doc.psds.set(source, psd); if (source === last) doc.currentPsd = psd;
         } catch (error) { if (recovery) throw error; void vscode.window.showWarningMessage(`未能重开上次的 PSD：${explain(error)}`); }
       }
@@ -250,7 +252,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
       if (psd && reload) {
         if (!await this.finishPsdEdits(psd, true, cancellation.token, checkBinding)) return;
         checkBinding?.();
-        await this.psd.reloadFromDisk(psd, cancellation.token);
+        await this.psd.reloadFromDisk(psd, cancellation.token, boundPagePsdId(parseGameFlowDocument(doc.getText()), doc.uri, uri));
       }
       if (psd && psd === doc.currentPsd) {
         checkBinding?.();
@@ -258,7 +260,8 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
         return;
       }
       if (doc.currentPsd && !await this.finishPsdEdits(doc.currentPsd, false, cancellation.token, checkBinding)) return;
-      psd ??= await this.psd.openCustomDocument(uri, { backupId: undefined, untitledDocumentData: undefined }, cancellation.token);
+      psd ??= await this.psd.openCustomDocument(uri, { backupId: undefined, untitledDocumentData: undefined }, cancellation.token,
+        { previewId: boundPagePsdId(parseGameFlowDocument(doc.getText()), doc.uri, uri) });
     }
     finally { cancellation.dispose(); }
     if (doc.disposed) { psd.dispose(); return; }

@@ -7,7 +7,7 @@ import { effectiveExportName, makeSliceExportBatch } from "../shared/psd-export"
 import type { PsdAsset, PsdLayer } from "../shared/psd-meta";
 import { makeNode } from "../shared/editor-ops";
 import { applyPrototypeTree, prototypeTree, psdTree, comparePagePsd, compareTrees, coordinatedBase, plannedTrees } from "../shared/page-sync";
-import { PagePsdController, PagePsdWatcher, rebasePagePsds } from "../src/page-psd-controller";
+import { boundPagePsdId, PagePsdController, PagePsdWatcher, rebasePagePsds } from "../src/page-psd-controller";
 import type { PsdEditorProvider } from "../src/psd-editor-provider";
 import type { WorkbenchDocument } from "../src/workbench-document";
 import { FileSystemError, referenceHost, Uri, workspace, TestTextDocument } from "./vscode-reference-host";
@@ -20,6 +20,24 @@ import { readEmbeddedPsd } from "../shared/psd-smart-object-binding";
 const tests: { name: string; run: () => void | Promise<void> }[] = [];
 const test = (name: string, run: () => void | Promise<void>) => tests.push({ name, run });
 export const pagePsdTests = tests;
+test("workbench PSD identity uses unique whole-file bindings and the owner's filesystem path rules", () => {
+  const { document, page } = fixture();
+  const owner = new Uri("/d:/design/canvas/main.gameflow.json") as unknown as vscode.Uri;
+  const target = new Uri("/D:/design/art/main.psd") as unknown as vscode.Uri;
+  const bound = (source: string, documentId = "art") => ({ ...page, artPsd: { source, documentId } });
+  const id = (pages: GameFlowPage[]) => boundPagePsdId({ ...document, pages }, owner, target);
+  assert.equal(id([bound("../art/main.psd"), bound("../ART/Main.psd")]), "art");
+  assert.equal(id([bound("../art/main.psd#智能对象", "child")]), undefined);
+  assert.equal(id([bound("../art/main.psd"), bound("../art/main.psd#智能对象", "child")]), "art");
+  assert.equal(id([bound("../art/main.psd"), bound("../art/main.psd", "conflicting")]), undefined);
+  assert.equal(id([bound("other.psd"), { ...page, artPsd: undefined }]), undefined);
+  const remoteOwner = new Uri("/design/canvas/main.gameflow.json"), remoteTarget = new Uri("/design/art/main.psd");
+  remoteOwner.scheme = remoteTarget.scheme = "vscode-remote";
+  const resolve = (source: string) => boundPagePsdId({ ...document, pages: [bound(source)] },
+    remoteOwner as unknown as vscode.Uri, remoteTarget as unknown as vscode.Uri);
+  assert.equal(resolve("../art/main.psd"), "art");
+  assert.equal(resolve("../ART/Main.psd"), undefined);
+});
 test("bound artwork notifications follow files through replacement, rebinding and hidden panels", () => {
   referenceHost.reset();
   const { page } = fixture();

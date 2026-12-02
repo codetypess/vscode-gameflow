@@ -43,7 +43,7 @@ async function hashInputs(parts: unknown[]) {
 }
 
 export function statPreviewDigest(inputs: unknown[], stamps: string[], options: unknown[]) {
-  return hashInputs(["psd-stat-v1", renderingEnvironment(), inputs, stamps, options]);
+  return hashInputs(["psd-stat-v2-merged", renderingEnvironment(), inputs, stamps, options]);
 }
 
 export async function previewDigest(page: GameFlowPage, mode: ResourceMode, outlines: boolean,
@@ -51,7 +51,7 @@ export async function previewDigest(page: GameFlowPage, mode: ResourceMode, outl
   const body = getComputedStyle(document.body);
   const theme = ["font-family", "font-size", "font-weight", "color", "--selection", "--vscode-inputValidation-errorForeground",
     "--vscode-editor-background", "--vscode-descriptionForeground"].map(name => body.getPropertyValue(name));
-  const parts: unknown[] = ["whole-page-v1", document.querySelector<HTMLMetaElement>('meta[name="gameflow-extension-version"]')?.content,
+  const parts: unknown[] = ["whole-page-v2-merged", document.querySelector<HTMLMetaElement>('meta[name="gameflow-extension-version"]')?.content,
     document.body.dataset.vscodeThemeId, theme, navigator.language, mode, bitmapSize(page.frame, maxPreviewEdge ** 2), outlines];
   if (foregroundKey) parts.push(foregroundKey);
   const pages = [page], seen = new Set<string>();

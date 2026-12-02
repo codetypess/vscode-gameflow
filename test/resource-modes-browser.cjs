@@ -16,7 +16,7 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
     await page.goto((process.env.GAMEFLOW_TEST_URL||"http://127.0.0.1:5191")+"/?sample=ui-components");
     await page.getByRole("button",{name:"原型资源",exact:true}).waitFor();
     assert.equal(await page.getByRole("button",{name:"原型资源",exact:true}).getAttribute("aria-pressed"),"true");
-    await page.locator('canvas[data-resource-path^="builtin/"]').first().waitFor();
+    await page.locator('.page-preview-image[data-preview-ready="true"]').first().waitFor();
     await page.getByRole("button",{name:"预制体资源",exact:true}).click();
     await page.locator('[data-art-state="unbound"]').first().waitFor();
     const unboundPage=page.locator(".page-group").nth(1);
@@ -32,7 +32,7 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
     await page.getByRole("button",{name:"总览",exact:true}).click();
     await page.waitForSelector(".page-group");
     await page.getByRole("button",{name:"原型资源",exact:true}).click();
-    await page.locator('canvas[data-resource-path^="builtin/"]').first().waitFor();
+    await page.locator('.page-preview-image[data-preview-ready="true"]').first().waitFor();
     // Exercise generation and parsing in the real browser Canvas/worker environment.
     const generated=await page.evaluate(async exportModule=>{
       const generator=await import("/runtime/prototype-psd.ts"),io=await import("/psd/io.ts");
@@ -45,8 +45,8 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
       return {base64,layers:asset.asset.layers.map(l=>({name:l.name,metadata:l.metadata,verified:l.verifiedBuiltin,enabled:l.config.enabled,image:!!l.image,exportName:effectiveExportName(asset.asset,l)}))};
     }, sharedUrl("psd-export.ts"));
     fs.writeFileSync(path.join(output,"login.psd"),Buffer.from(generated.base64,"base64"));
-    assert.ok(generated.layers.some(l=>l.name==="@normal"&&l.enabled&&l.image&&l.exportName==="green"), JSON.stringify(generated.layers.find(l=>l.name==="@normal")));
-    assert.ok(generated.layers.some(l=>l.name==="@selected"&&l.enabled&&l.image&&l.exportName==="yellow"));
+    assert.ok(generated.layers.some(l=>l.name==="@normal"&&l.enabled&&l.image&&l.exportName==="_builtin_green"), JSON.stringify(generated.layers.find(l=>l.name==="@normal")));
+    assert.ok(generated.layers.some(l=>l.name==="@selected"&&l.enabled&&l.image&&l.exportName==="_builtin_yellow"));
     assert.ok(generated.layers.some(l=>l.name==="登录文字"&&!l.enabled));
     ag.initializeCanvas(()=>{throw new Error("unused canvas");},(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}));
     const changed = ag.readPsd(Buffer.from(generated.base64, "base64"), { useImageData: true, skipThumbnail: true });
@@ -67,8 +67,8 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
       return (await renderSliceExportBatch(asset)).items.map(item => ({ name: item.name, builtin: item.builtin?.id }));
     }, { base64: resaved.toString("base64"), layers: generated.layers });
     assert.deepEqual(outputs.find(item => item.name.endsWith("_normal")), { name: "shop_dlan_normal", builtin: undefined });
-    assert.deepEqual(outputs.find(item => item.name === "yellow"), { name: "yellow", builtin: "button/yellow" });
-    assert.deepEqual(outputs.find(item => item.builtin === "image/default"), { name: "default", builtin: "image/default" });
+    assert.deepEqual(outputs.find(item => item.name === "_builtin_yellow"), { name: "_builtin_yellow", builtin: "button/yellow" });
+    assert.deepEqual(outputs.find(item => item.builtin === "image/default"), { name: "_builtin_default", builtin: "image/default" });
     const rgba=(width,height,color)=>({width,height,data:new Uint8ClampedArray(Array.from({length:width*height},()=>color).flat())});
     const grouped=ag.writePsdBuffer({width:16,height:16,imageData:rgba(16,16,[0,0,0,0]),children:[{name:"@normal",children:[{name:"red",left:2,top:1,imageData:rgba(8,8,[255,0,0,255])},{name:"blue",left:6,top:5,imageData:rgba(4,4,[0,0,255,255])}]}]},{generateThumbnail:false});
     const groupResult=await page.evaluate(async base64=>{const io=await import("/psd/io.ts"),bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));const {asset}=await io.openPsd(new File([bytes],"group.psd")),group=asset.layers.find(l=>l.name==="@normal");const image=new Image();image.src=group.image;await image.decode();const c=document.createElement("canvas");c.width=image.width;c.height=image.height;const ctx=c.getContext("2d");ctx.drawImage(image,0,0);return{width:group.width,height:group.height,limitation:group.limitation,overlap:Array.from(ctx.getImageData(5,5,1,1).data)};},grouped.toString("base64"));
@@ -117,6 +117,7 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
     await page.waitForSelector(".page-editing");
     await page.getByRole("button",{name:"直选模式",exact:true}).click();
     const button=page.locator(".page-editing .node-button").first();await button.click({position:{x:3,y:3}});
+    assert.equal(await page.getByRole("textbox", {name:/^PSD /}).count(), 0, "unbound pages have no extra PSD image fields");
     await page.setViewportSize({width:420,height:760});
     const imageField=page.locator('.image-slot-field[data-image-slot="normalSkin"]');
     await imageField.scrollIntoViewIfNeeded();
@@ -168,24 +169,43 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
     assert.deepEqual(await picker.boundingBox(),pickerBounds,"reopening keeps picker bounds stable");
     await page.getByRole("button",{name:"关闭图片资源",exact:true}).click();
     const owner = await page.locator(".selection-label").innerText();
-    const artFile = (broken = false) => ag.writePsdBuffer({width:16,height:16,imageData:rgba(16,16,[0,0,0,0]),children:[{name:owner,children:[
+    const parents = await page.evaluate(id => {
+      const pages = JSON.parse(localStorage.getItem("gameflow.prototype.ui-components.v2")).pages;
+      const nodes = pages.find(p => p.nodes.some(n => n.id === id)).nodes;
+      const result = [];
+      for (let node = nodes.find(n => n.id === id); node?.parentId;) { node = nodes.find(n => n.id === node.parentId); result.push(node.name); }
+      return result;
+    }, await button.getAttribute("data-node-id"));
+    const artFile = (broken = false) => ag.writePsdBuffer({width:16,height:16,imageData:rgba(16,16,[0,0,0,0]),children:parents.reduce((children, name) => [{name, children}], [{name:owner,children:[
       {name:"@normal",blendMode:broken ? "multiply" : "normal",imageData:rgba(16,16,[10,30,200,255])},
       {name:"@selected",hidden:true,imageData:rgba(16,16,[200,30,10,255])}
-    ]}]},{generateThumbnail:false});
+    ]}])},{generateThumbnail:false});
     const bindFile = async (button, name, bytes) => {
       const chooser = page.waitForEvent("filechooser"); await button.click();
       await (await chooser).setFiles({name,mimeType:"image/vnd.adobe.photoshop",buffer:bytes});
       await confirmWholePsd(page);
     };
-    await page.getByRole("button",{name:"美术 PSD资源",exact:true}).click();
-    await bindFile(page.getByRole("button",{name:"绑定 PSD",exact:true}),"login.psd",artFile());
+    await page.getByRole("button",{name:"原型资源",exact:true}).click();
+    await page.getByRole("button",{name:"更多",exact:true}).click();
+    await bindFile(page.getByRole("menuitem",{name:"绑定 PSD",exact:true}),"login.psd",artFile());
     const ownerStem = await page.evaluate(async ({name,module}) => (await import(module)).psdNameInitials(name), {name:owner,module:sharedUrl("psd-naming.ts")});
     const normalName = `login_${ownerStem}_normal`;
     const normalPath = `unclassified/${normalName}.png`;
     const brokenName = `broken_${ownerStem}_normal`;
     const painted = page.locator(`.page-editing canvas[data-resource-path="${normalPath}"]`);
     await painted.waitFor();
+    for (const [label,name] of [["普通图片",normalName],["选中图片",`login_${ownerStem}_selected`],["禁用图片","无 (Image)"]]) {
+      const field=page.getByRole("textbox",{name:`PSD ${label}`,exact:true});
+      assert.equal(await field.inputValue(),name);
+      assert.equal(await field.isEditable(),false);
+      const selector=page.getByRole("button",{name:`选择${label}`,exact:true});
+      assert.equal(await selector.isEnabled(),true,"prototype image remains editable");
+      const top=await selector.boundingBox(),bottom=await field.boundingBox();
+      assert.ok(top&&bottom&&bottom.y>=top.y+top.height,"PSD image field is below its prototype selector");
+    }
+    assert.equal(await page.getByRole("textbox",{name:"PSD 普通图片",exact:true}).getAttribute("title"),normalPath);
     await page.getByRole("button", { name: "预制体资源", exact: true }).click();
+    assert.equal(await page.getByRole("textbox",{name:/^PSD /}).count(),0,"prefab retains its existing single row");
     await page.locator('.page-editing [data-resource-status="error"]').first().waitFor();
     assert.equal(await painted.count(), 0);
     await page.getByRole("button", { name: "更多", exact: true }).click();
@@ -277,16 +297,16 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
       await openPrefab();
       await page.getByRole("button",{name:new RegExp("^使用 "+directory+"/")}).click();
     };
-    for (const mode of ["美术 PSD资源", "预制体资源"]) {
+    for (const mode of ["原型资源", "预制体资源"]) {
       await page.getByRole("button",{name:mode,exact:true}).click();
       await button.click({position:{x:3,y:3}});
-      for (const [label,name] of [["普通图片",normalName],["选中图片",`login_${ownerStem}_selected`],["禁用图片","无 (Image)"]]) {
+      if (mode === "预制体资源") for (const [label,name] of [["普通图片",normalName],["选中图片",`login_${ownerStem}_selected`],["禁用图片","无 (Image)"]]) {
         const field=page.getByRole("textbox",{name:label,exact:true});
         assert.equal(await field.inputValue(),name);assert.equal(await field.isEditable(),false);
       }
-      assert.equal(await page.getByRole("button",{name:"选择普通图片"}).count(),0);
-      assert.equal(await page.getByRole("textbox",{name:"普通图片",exact:true}).getAttribute("title"),normalPath);
-      if (mode === "美术 PSD资源") {
+      assert.equal(await page.getByRole("button",{name:"选择普通图片"}).count(),mode === "预制体资源" ? 0 : 1);
+      if (mode === "预制体资源") assert.equal(await page.getByRole("textbox",{name:"普通图片",exact:true}).getAttribute("title"),normalPath);
+      if (mode === "原型资源") {
         await chooseFreshOutput("art");
         await exportFresh("art");
         await page.waitForFunction(name=>window.testRoots[0].entries.get("unclassified")?.entries.has(name), `${normalName}.png`);
@@ -499,7 +519,7 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
     await exportName.scrollIntoViewIfNeeded();
     await page.screenshot({path:path.join(output,"psd-variable-export.png")});
     assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({passed:true,checks:["default prototype mode","unbound PSD gate","PSD state layers and editable labels roundtrip","builtin Prefab actual export","public PSD state names and exported disk preview","star-sea PSD custom parent name drives read-only state export","PSD document settings follow selection and retain validation","PSD checkbox ignores blank space and keeps label and keyboard activation","compact image resource field within narrow inspector","five-category picker with 28 icons","fixed picker bounds across categories and empty search","responsive picker at 420x600, 360x480 and 600x320","block selection and picker reopening","three-mode canvas preview","grouped PSD state composition","cancel and continue missing-resource dialog","circular progress pixel clipping"],output},null,2));
+    console.log(JSON.stringify({passed:true,checks:["default prototype mode","unbound prefab gate","PSD state layers and editable labels roundtrip","builtin Prefab actual export","public PSD state names and exported disk preview","star-sea PSD custom parent name drives read-only state export","PSD document settings follow selection and retain validation","PSD checkbox ignores blank space and keeps label and keyboard activation","compact image resource field within narrow inspector","five-category picker with 28 icons","fixed picker bounds across categories and empty search","responsive picker at 420x600, 360x480 and 600x320","block selection and picker reopening","merged prototype/PSD and prefab preview","grouped PSD state composition","cancel and continue missing-resource dialog","circular progress pixel clipping"],output},null,2));
   }catch(error){await page.screenshot({path:path.join(output,"failure.png")});console.error("Browser artifacts:",output);console.error("Page errors:",errors);throw error;}
   finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

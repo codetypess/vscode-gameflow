@@ -69,7 +69,7 @@ async function run() {
     await inspector.filter({ hasText: "导入 PSD 失败" }).waitFor();
     assert.deepEqual(await snapshot(), initial);
 
-    await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+    await page.getByRole("button", { name: "原型资源", exact: true }).click();
     await importFile({ name: "购买.PSD", mimeType: "application/octet-stream", buffer: layeredPsd }, true);
     await inspector.filter({ hasText: "已导入 7 个图层" }).waitFor();
     await page.getByRole("button", { name: "总览", exact: true }).waitFor();
@@ -214,13 +214,26 @@ async function verifyLayerPreview(browser) {
     await page.reload();
     const board = page.locator('[data-page-id="navboard"]');
     await board.locator(".page-caption").dblclick();
-    await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+    await page.getByRole("button", { name: "原型资源", exact: true }).click();
     for (const [index, group] of groups.entries()) {
       const parent = doc.pages[0].nodes.find(node => node.name === group);
       const icon = doc.pages[0].nodes.find(node => node.parentId === parent.id);
       const pixels = board.locator(`[data-node-id="${icon.id}"] canvas[data-resource-path="unclassified/navigation_yqtb.png"]`);
       await pixels.waitFor();
       assert.deepEqual(await pixels.evaluate(node => [...node.getContext("2d").getImageData(5, 5, 1, 1).data]), colors[index]);
+      const expand = page.getByRole("button", {name: `展开${group}`, exact: true});
+      if (await expand.count()) await expand.click();
+      await page.locator(`[data-layer-id="${icon.id}"] .layer-name`).click();
+      const psdField = page.getByRole("textbox", {name: "PSD 图片", exact: true});
+      assert.equal(await psdField.inputValue(), "navigation_yqtb");
+      assert.equal(await psdField.getAttribute("title"), "unclassified/navigation_yqtb.png");
+      assert.equal(await psdField.isEditable(), false);
+      assert.equal(await page.getByRole("button", {name: "选择图片", exact: true}).isEnabled(), true);
+      if (index === 0) {
+        fs.mkdirSync(path.resolve(__dirname, "../dist/verification"), { recursive: true });
+        await psdField.scrollIntoViewIfNeeded();
+        await page.locator(".inspector").screenshot({path: path.resolve(__dirname, "../dist/verification/psd-image-field.png")});
+      }
     }
     console.log("PSD layer preview follows the full hierarchy, including unchecked layers with an identical export path.");
   } finally {

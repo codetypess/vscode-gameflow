@@ -19,18 +19,20 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     requirements: [],
     interactions: [],
     pages: [
-      { id: "compact1", name: "短画板", kind: "screen", frame: { x: 0, y: 0, width: 378, height: 40 }, nodes: [] },
-      { id: "minimal1", name: "窄画板", kind: "screen", frame: { x: 460, y: 0, width: 160, height: 40 }, nodes: [] }
+      { id: "compact1", name: "短画板", rootType: "UIBox", kind: "screen", frame: { x: 0, y: 0, width: 378, height: 40 }, nodes: [] },
+      { id: "minimal1", name: "窄画板", rootType: "UIBox", kind: "screen", frame: { x: 460, y: 0, width: 160, height: 40 }, nodes: [] }
     ]
   };
   try {
     await context.addInitScript(value => localStorage.setItem("gameflow.prototype.v1", JSON.stringify(value)), document);
     await page.goto((process.env.GAMEFLOW_TEST_URL || "http://127.0.0.1:5191") + "/");
-    await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+    assert.equal(await page.locator("[data-art-state]").count(), 0, "unbound prototype boards remain visible");
+    await page.getByRole("button", { name: "预制体资源", exact: true }).click();
     const compact = page.locator('[data-page-id="compact1"]');
     const minimal = page.locator('[data-page-id="minimal1"]');
     await compact.locator('[data-art-layout="compact"]').waitFor();
     await minimal.locator('[data-art-layout="minimal"]').waitFor();
+    await page.getByRole("button", { name: "适应画布", exact: true }).click();
 
     for (const board of [compact, minimal]) {
       const surfaceBounds = await board.boundingBox();

@@ -77,7 +77,7 @@ async function checkPixels() {
   // Exercise the assembled node, so a source-layer bypass would fail these pixel assertions.
   const mount = document.createElement("div"), nodeRoot = createRoot(mount); document.body.append(mount);
   const modified = document.createElement("canvas"); modified.width = modified.height = 8; modified.getContext("2d")!.drawImage(product.pixels, 0, 0);
-  const renderProduct = (entry: RuntimeResource) => flushSync(() => nodeRoot.render(<SliceResourcesProvider value={{ entries: new Map([["unclassified/yl_btn_test.png", entry]]), sizes: new Map(), resolve: () => entry, refresh() {} }}><NodeView page={page} node={page.nodes[0]} /></SliceResourcesProvider>));
+  const renderProduct = (entry: RuntimeResource) => flushSync(() => nodeRoot.render(<SliceResourcesProvider value={{ mode: "prefab", entries: new Map([["unclassified/yl_btn_test.png", entry]]), sizes: new Map(), resolve: () => entry, refresh() {} }}><NodeView page={page} node={page.nodes[0]} /></SliceResourcesProvider>));
   try {
     const current = { ...product, pixels: modified };
     renderProduct(current); await new Promise(requestAnimationFrame);

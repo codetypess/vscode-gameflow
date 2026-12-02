@@ -1,0 +1,3621 @@
+{
+  "schema": "gameflow.psd-meta",
+  "version": 1,
+  "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+  "source": {
+    "name": "主界面2-原型导入.psd",
+    "sha256": "d2361f088d4160f0b16333c99757c0f4b89ea6260a33a095e85d023939cfd584",
+    "width": 750,
+    "height": 1334
+  },
+  "layers": [
+    {
+      "id": "mqea78bv",
+      "sourceKey": 226,
+      "nativeId": 762,
+      "name": "主界面",
+      "config": {
+        "enabled": false,
+        "name": "主界面",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "mqea78bv",
+        "slicing": {
+          "enabled": false,
+          "name": "主界面",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "r7hdtacc",
+      "sourceKey": 225,
+      "nativeId": 385,
+      "name": "顶部资源栏",
+      "config": {
+        "enabled": false,
+        "name": "顶部资源栏",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "r7hdtacc",
+        "slicing": {
+          "enabled": false,
+          "name": "顶部资源栏",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "q4tnsufp",
+      "sourceKey": 224,
+      "nativeId": 761,
+      "name": "货币",
+      "config": {
+        "enabled": false,
+        "name": "货币",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "q4tnsufp",
+        "slicing": {
+          "enabled": false,
+          "name": "货币",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "krvt2r0m",
+      "sourceKey": 223,
+      "nativeId": 311,
+      "name": "资源图标",
+      "config": {
+        "enabled": false,
+        "name": "资源图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "krvt2r0m",
+        "slicing": {
+          "enabled": false,
+          "name": "资源图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "jp6owx6t",
+      "sourceKey": 222,
+      "nativeId": 309,
+      "name": "数量",
+      "config": {
+        "enabled": false,
+        "name": "数量",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "jp6owx6t",
+        "slicing": {
+          "enabled": false,
+          "name": "数量",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "rha6l8s7",
+      "sourceKey": 221,
+      "nativeId": 308,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "rha6l8s7",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "8r6iqto1",
+      "sourceKey": 219,
+      "nativeId": 759,
+      "name": "钻石",
+      "config": {
+        "enabled": false,
+        "name": "钻石",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "8r6iqto1",
+        "slicing": {
+          "enabled": false,
+          "name": "钻石",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "exp2jeno",
+      "sourceKey": 218,
+      "nativeId": 318,
+      "name": "资源图标",
+      "config": {
+        "enabled": false,
+        "name": "资源图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "exp2jeno",
+        "slicing": {
+          "enabled": false,
+          "name": "资源图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "reemsab3",
+      "sourceKey": 217,
+      "nativeId": 313,
+      "name": "数量",
+      "config": {
+        "enabled": false,
+        "name": "数量",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "reemsab3",
+        "slicing": {
+          "enabled": false,
+          "name": "数量",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "rpn0obbv",
+      "sourceKey": 216,
+      "nativeId": 312,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "rpn0obbv",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ow0ylsjm",
+      "sourceKey": 214,
+      "nativeId": 757,
+      "name": "体力",
+      "config": {
+        "enabled": false,
+        "name": "体力",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ow0ylsjm",
+        "slicing": {
+          "enabled": false,
+          "name": "体力",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "8m295asx",
+      "sourceKey": 213,
+      "nativeId": 756,
+      "name": "购买体力 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "购买体力 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "8m295asx",
+        "slicing": {
+          "enabled": false,
+          "name": "购买体力 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "3obc3ulw",
+      "sourceKey": 212,
+      "nativeId": 384,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "3obc3ulw",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "oc07ax1o",
+      "sourceKey": 210,
+      "nativeId": 317,
+      "name": "资源图标",
+      "config": {
+        "enabled": false,
+        "name": "资源图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "oc07ax1o",
+        "slicing": {
+          "enabled": false,
+          "name": "资源图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "k6ojcqgq",
+      "sourceKey": 209,
+      "nativeId": 316,
+      "name": "数量",
+      "config": {
+        "enabled": false,
+        "name": "数量",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "k6ojcqgq",
+        "slicing": {
+          "enabled": false,
+          "name": "数量",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "aajt2gwc",
+      "sourceKey": 208,
+      "nativeId": 314,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "aajt2gwc",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "33wwgxdq",
+      "sourceKey": 205,
+      "nativeId": 753,
+      "name": "系统胶囊",
+      "config": {
+        "enabled": false,
+        "name": "系统胶囊",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "33wwgxdq",
+        "slicing": {
+          "enabled": false,
+          "name": "系统胶囊",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "egh7dsxl",
+      "sourceKey": 204,
+      "nativeId": 306,
+      "name": "右上角系统胶囊",
+      "config": {
+        "enabled": false,
+        "name": "右上角系统胶囊",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "egh7dsxl",
+        "slicing": {
+          "enabled": false,
+          "name": "右上角系统胶囊",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "1jura1d7",
+      "sourceKey": 202,
+      "nativeId": 395,
+      "name": "玩家信息",
+      "config": {
+        "enabled": false,
+        "name": "玩家信息",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "1jura1d7",
+        "slicing": {
+          "enabled": false,
+          "name": "玩家信息",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "gamoo3yz",
+      "sourceKey": 201,
+      "nativeId": 751,
+      "name": "兵力",
+      "config": {
+        "enabled": false,
+        "name": "兵力",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "gamoo3yz",
+        "slicing": {
+          "enabled": false,
+          "name": "兵力",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "sjmp47bm",
+      "sourceKey": 200,
+      "nativeId": 750,
+      "name": "补充兵力 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "补充兵力 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "sjmp47bm",
+        "slicing": {
+          "enabled": false,
+          "name": "补充兵力 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ficcikom",
+      "sourceKey": 199,
+      "nativeId": 383,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ficcikom",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "wwkcch05",
+      "sourceKey": 197,
+      "nativeId": 339,
+      "name": "兵力数值",
+      "config": {
+        "enabled": false,
+        "name": "兵力数值",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "wwkcch05",
+        "slicing": {
+          "enabled": false,
+          "name": "兵力数值",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "p8k77c50",
+      "sourceKey": 196,
+      "nativeId": 397,
+      "name": "兵力图标",
+      "config": {
+        "enabled": false,
+        "name": "兵力图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "p8k77c50",
+        "slicing": {
+          "enabled": false,
+          "name": "兵力图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "6162yvrq",
+      "sourceKey": 195,
+      "nativeId": 398,
+      "name": "兵力底板",
+      "config": {
+        "enabled": false,
+        "name": "兵力底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "6162yvrq",
+        "slicing": {
+          "enabled": false,
+          "name": "兵力底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "x2qyoi8q",
+      "sourceKey": 193,
+      "nativeId": 747,
+      "name": "玩家名片",
+      "config": {
+        "enabled": false,
+        "name": "玩家名片",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "x2qyoi8q",
+        "slicing": {
+          "enabled": false,
+          "name": "玩家名片",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "go8aegcd",
+      "sourceKey": 192,
+      "nativeId": 746,
+      "name": "玩家头像 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "玩家头像 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "go8aegcd",
+        "slicing": {
+          "enabled": false,
+          "name": "玩家头像 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ijjrtw40",
+      "sourceKey": 191,
+      "nativeId": 357,
+      "name": "红点 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "红点 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ijjrtw40",
+        "slicing": {
+          "enabled": false,
+          "name": "红点 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "5eyxz9nx",
+      "sourceKey": 190,
+      "nativeId": 745,
+      "name": "玩家等级",
+      "config": {
+        "enabled": false,
+        "name": "玩家等级",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "5eyxz9nx",
+        "slicing": {
+          "enabled": false,
+          "name": "玩家等级",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "sfn081p0",
+      "sourceKey": 189,
+      "nativeId": 342,
+      "name": "等级数值",
+      "config": {
+        "enabled": false,
+        "name": "等级数值",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "sfn081p0",
+        "slicing": {
+          "enabled": false,
+          "name": "等级数值",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "m2072gav",
+      "sourceKey": 188,
+      "nativeId": 382,
+      "name": "等级底板",
+      "config": {
+        "enabled": false,
+        "name": "等级底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "m2072gav",
+        "slicing": {
+          "enabled": false,
+          "name": "等级底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "aoji2mqz",
+      "sourceKey": 186,
+      "nativeId": 743,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "aoji2mqz",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "vxawcq8k",
+      "sourceKey": 185,
+      "nativeId": 391,
+      "name": "头像图像",
+      "config": {
+        "enabled": false,
+        "name": "头像图像",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "vxawcq8k",
+        "slicing": {
+          "enabled": false,
+          "name": "头像图像",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "2lrrqu3t",
+      "sourceKey": 184,
+      "nativeId": 390,
+      "name": "头像框",
+      "config": {
+        "enabled": false,
+        "name": "头像框",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "2lrrqu3t",
+        "slicing": {
+          "enabled": false,
+          "name": "头像框",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "580vvt8n",
+      "sourceKey": 181,
+      "nativeId": 329,
+      "name": "战力图标",
+      "config": {
+        "enabled": false,
+        "name": "战力图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "580vvt8n",
+        "slicing": {
+          "enabled": false,
+          "name": "战力图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "muytsnjw",
+      "sourceKey": 180,
+      "nativeId": 302,
+      "name": "战力数值",
+      "config": {
+        "enabled": false,
+        "name": "战力数值",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "muytsnjw",
+        "slicing": {
+          "enabled": false,
+          "name": "战力数值",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "t113slfj",
+      "sourceKey": 179,
+      "nativeId": 300,
+      "name": "玩家名称",
+      "config": {
+        "enabled": false,
+        "name": "玩家名称",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "t113slfj",
+        "slicing": {
+          "enabled": false,
+          "name": "玩家名称",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "7n59ow6k",
+      "sourceKey": 178,
+      "nativeId": 394,
+      "name": "名称与战力底板",
+      "config": {
+        "enabled": false,
+        "name": "名称与战力底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "7n59ow6k",
+        "slicing": {
+          "enabled": false,
+          "name": "名称与战力底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "mgnexl5g",
+      "sourceKey": 175,
+      "nativeId": 416,
+      "name": "小地图",
+      "config": {
+        "enabled": false,
+        "name": "小地图",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "mgnexl5g",
+        "slicing": {
+          "enabled": false,
+          "name": "小地图",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "wjidk6ai",
+      "sourceKey": 174,
+      "nativeId": 739,
+      "name": "地图坐标",
+      "config": {
+        "enabled": false,
+        "name": "地图坐标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "wjidk6ai",
+        "slicing": {
+          "enabled": false,
+          "name": "地图坐标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "z2tr9jhy",
+      "sourceKey": 173,
+      "nativeId": 415,
+      "name": "坐标值",
+      "config": {
+        "enabled": false,
+        "name": "坐标值",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "z2tr9jhy",
+        "slicing": {
+          "enabled": false,
+          "name": "坐标值",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "jbhhq64h",
+      "sourceKey": 172,
+      "nativeId": 414,
+      "name": "定位图标",
+      "config": {
+        "enabled": false,
+        "name": "定位图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "jbhhq64h",
+        "slicing": {
+          "enabled": false,
+          "name": "定位图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "z9aare1f",
+      "sourceKey": 171,
+      "nativeId": 413,
+      "name": "坐标底板",
+      "config": {
+        "enabled": false,
+        "name": "坐标底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "z9aare1f",
+        "slicing": {
+          "enabled": false,
+          "name": "坐标底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "xiqdkux0",
+      "sourceKey": 169,
+      "nativeId": 737,
+      "name": "地图视图",
+      "config": {
+        "enabled": false,
+        "name": "地图视图",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "xiqdkux0",
+        "slicing": {
+          "enabled": false,
+          "name": "地图视图",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ytof3pji",
+      "sourceKey": 168,
+      "nativeId": 412,
+      "name": "当前位置指针",
+      "config": {
+        "enabled": false,
+        "name": "当前位置指针",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ytof3pji",
+        "slicing": {
+          "enabled": false,
+          "name": "当前位置指针",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "leb465z1",
+      "sourceKey": 167,
+      "nativeId": 411,
+      "name": "小地图边框",
+      "config": {
+        "enabled": false,
+        "name": "小地图边框",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "leb465z1",
+        "slicing": {
+          "enabled": false,
+          "name": "小地图边框",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ekxr4r1j",
+      "sourceKey": 166,
+      "nativeId": 410,
+      "name": "小地图图像",
+      "config": {
+        "enabled": false,
+        "name": "小地图图像",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ekxr4r1j",
+        "slicing": {
+          "enabled": false,
+          "name": "小地图图像",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ady0omgf",
+      "sourceKey": 165,
+      "nativeId": 409,
+      "name": "小地图底板",
+      "config": {
+        "enabled": false,
+        "name": "小地图底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ady0omgf",
+        "slicing": {
+          "enabled": false,
+          "name": "小地图底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "21e1pfol",
+      "sourceKey": 162,
+      "nativeId": 459,
+      "name": "队伍队列",
+      "config": {
+        "enabled": false,
+        "name": "队伍队列",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "21e1pfol",
+        "slicing": {
+          "enabled": false,
+          "name": "队伍队列",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "0raabg06",
+      "sourceKey": 161,
+      "nativeId": 735,
+      "name": "队伍 1 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "队伍 1 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "0raabg06",
+        "slicing": {
+          "enabled": false,
+          "name": "队伍 1 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "5wpk59pw",
+      "sourceKey": 160,
+      "nativeId": 734,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "5wpk59pw",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "qxestid5",
+      "sourceKey": 159,
+      "nativeId": 450,
+      "name": "队列头像",
+      "config": {
+        "enabled": false,
+        "name": "队列头像",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "qxestid5",
+        "slicing": {
+          "enabled": false,
+          "name": "队列头像",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ugaqqbx8",
+      "sourceKey": 158,
+      "nativeId": 449,
+      "name": "队列头像底板",
+      "config": {
+        "enabled": false,
+        "name": "队列头像底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ugaqqbx8",
+        "slicing": {
+          "enabled": false,
+          "name": "队列头像底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "4usr41tr",
+      "sourceKey": 155,
+      "nativeId": 731,
+      "name": "队伍 2 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "队伍 2 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "4usr41tr",
+        "slicing": {
+          "enabled": false,
+          "name": "队伍 2 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "0xozxu2q",
+      "sourceKey": 154,
+      "nativeId": 730,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "0xozxu2q",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "u0offd2f",
+      "sourceKey": 153,
+      "nativeId": 452,
+      "name": "队列头像",
+      "config": {
+        "enabled": false,
+        "name": "队列头像",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "u0offd2f",
+        "slicing": {
+          "enabled": false,
+          "name": "队列头像",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "rneev971",
+      "sourceKey": 152,
+      "nativeId": 451,
+      "name": "队列头像底板",
+      "config": {
+        "enabled": false,
+        "name": "队列头像底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "rneev971",
+        "slicing": {
+          "enabled": false,
+          "name": "队列头像底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "90ehettu",
+      "sourceKey": 149,
+      "nativeId": 727,
+      "name": "队伍 3 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "队伍 3 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "90ehettu",
+        "slicing": {
+          "enabled": false,
+          "name": "队伍 3 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "zlks4d3o",
+      "sourceKey": 148,
+      "nativeId": 726,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "zlks4d3o",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "siwc2nd1",
+      "sourceKey": 147,
+      "nativeId": 454,
+      "name": "队列头像",
+      "config": {
+        "enabled": false,
+        "name": "队列头像",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "siwc2nd1",
+        "slicing": {
+          "enabled": false,
+          "name": "队列头像",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "cyzn0tvf",
+      "sourceKey": 146,
+      "nativeId": 453,
+      "name": "队列头像底板",
+      "config": {
+        "enabled": false,
+        "name": "队列头像底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "cyzn0tvf",
+        "slicing": {
+          "enabled": false,
+          "name": "队列头像底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "hg2b2i6a",
+      "sourceKey": 143,
+      "nativeId": 723,
+      "name": "添加队伍 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "添加队伍 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "hg2b2i6a",
+        "slicing": {
+          "enabled": false,
+          "name": "添加队伍 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "s49jllgm",
+      "sourceKey": 142,
+      "nativeId": 722,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "s49jllgm",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "7c46qnyj",
+      "sourceKey": 141,
+      "nativeId": 457,
+      "name": "添加图标",
+      "config": {
+        "enabled": false,
+        "name": "添加图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "7c46qnyj",
+        "slicing": {
+          "enabled": false,
+          "name": "添加图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "v94red0b",
+      "sourceKey": 140,
+      "nativeId": 461,
+      "name": "队列头像底板",
+      "config": {
+        "enabled": false,
+        "name": "队列头像底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "v94red0b",
+        "slicing": {
+          "enabled": false,
+          "name": "队列头像底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "aaucydsx",
+      "sourceKey": 137,
+      "nativeId": 719,
+      "name": "锁定队伍槽 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "锁定队伍槽 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "aaucydsx",
+        "slicing": {
+          "enabled": false,
+          "name": "锁定队伍槽 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "40ppna1p",
+      "sourceKey": 136,
+      "nativeId": 718,
+      "name": "@disabled",
+      "config": {
+        "enabled": true,
+        "name": "@disabled",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "40ppna1p",
+        "slicing": {
+          "enabled": true,
+          "name": "@disabled",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "2s6fiuq8",
+      "sourceKey": 135,
+      "nativeId": 458,
+      "name": "锁定图标",
+      "config": {
+        "enabled": false,
+        "name": "锁定图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "2s6fiuq8",
+        "slicing": {
+          "enabled": false,
+          "name": "锁定图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "mlj12tii",
+      "sourceKey": 134,
+      "nativeId": 460,
+      "name": "队列头像底板",
+      "config": {
+        "enabled": false,
+        "name": "队列头像底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "mlj12tii",
+        "slicing": {
+          "enabled": false,
+          "name": "队列头像底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "racbdc83",
+      "sourceKey": 130,
+      "nativeId": 373,
+      "name": "地图领地标记",
+      "config": {
+        "enabled": false,
+        "name": "地图领地标记",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "racbdc83",
+        "slicing": {
+          "enabled": false,
+          "name": "地图领地标记",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "7rctio2q",
+      "sourceKey": 129,
+      "nativeId": 376,
+      "name": "指向箭头",
+      "config": {
+        "enabled": false,
+        "name": "指向箭头",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "7rctio2q",
+        "slicing": {
+          "enabled": false,
+          "name": "指向箭头",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "judrqyjj",
+      "sourceKey": 128,
+      "nativeId": 371,
+      "name": "距离数值",
+      "config": {
+        "enabled": false,
+        "name": "距离数值",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "judrqyjj",
+        "slicing": {
+          "enabled": false,
+          "name": "距离数值",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "sliukvxr",
+      "sourceKey": 127,
+      "nativeId": 377,
+      "name": "距离底板",
+      "config": {
+        "enabled": false,
+        "name": "距离底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "sliukvxr",
+        "slicing": {
+          "enabled": false,
+          "name": "距离底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "oan71637",
+      "sourceKey": 126,
+      "nativeId": 447,
+      "name": "领地图标",
+      "config": {
+        "enabled": false,
+        "name": "领地图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "oan71637",
+        "slicing": {
+          "enabled": false,
+          "name": "领地图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ppk307gf",
+      "sourceKey": 125,
+      "nativeId": 378,
+      "name": "标记底板",
+      "config": {
+        "enabled": false,
+        "name": "标记底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ppk307gf",
+        "slicing": {
+          "enabled": false,
+          "name": "标记底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "jyh7arus",
+      "sourceKey": 123,
+      "nativeId": 403,
+      "name": "活动入口",
+      "config": {
+        "enabled": false,
+        "name": "活动入口",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "jyh7arus",
+        "slicing": {
+          "enabled": false,
+          "name": "活动入口",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "v2163125",
+      "sourceKey": 122,
+      "nativeId": 715,
+      "name": "福利入口 1 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "福利入口 1 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "v2163125",
+        "slicing": {
+          "enabled": false,
+          "name": "福利入口 1 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "58f2ag63",
+      "sourceKey": 121,
+      "nativeId": 356,
+      "name": "红点 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "红点 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "58f2ag63",
+        "slicing": {
+          "enabled": false,
+          "name": "红点 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "as79vcgg",
+      "sourceKey": 120,
+      "nativeId": 224,
+      "name": "按钮文案",
+      "config": {
+        "enabled": false,
+        "name": "按钮文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "as79vcgg",
+        "slicing": {
+          "enabled": false,
+          "name": "按钮文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "98jrwhhl",
+      "sourceKey": 119,
+      "nativeId": 714,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "98jrwhhl",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "wdcl98g4",
+      "sourceKey": 118,
+      "nativeId": 399,
+      "name": "图标",
+      "config": {
+        "enabled": false,
+        "name": "图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "wdcl98g4",
+        "slicing": {
+          "enabled": false,
+          "name": "图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "dremud9o",
+      "sourceKey": 117,
+      "nativeId": 217,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "dremud9o",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "yiamqbrv",
+      "sourceKey": 114,
+      "nativeId": 711,
+      "name": "福利入口 2 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "福利入口 2 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "yiamqbrv",
+        "slicing": {
+          "enabled": false,
+          "name": "福利入口 2 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ozswzhgg",
+      "sourceKey": 113,
+      "nativeId": 229,
+      "name": "按钮文案",
+      "config": {
+        "enabled": false,
+        "name": "按钮文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ozswzhgg",
+        "slicing": {
+          "enabled": false,
+          "name": "按钮文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "xaf3jxdc",
+      "sourceKey": 112,
+      "nativeId": 710,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "xaf3jxdc",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "qk8xyzl4",
+      "sourceKey": 111,
+      "nativeId": 400,
+      "name": "图标",
+      "config": {
+        "enabled": false,
+        "name": "图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "qk8xyzl4",
+        "slicing": {
+          "enabled": false,
+          "name": "图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "vb96klw5",
+      "sourceKey": 110,
+      "nativeId": 225,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "vb96klw5",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "7pmtfmr7",
+      "sourceKey": 107,
+      "nativeId": 707,
+      "name": "福利入口 3 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "福利入口 3 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "7pmtfmr7",
+        "slicing": {
+          "enabled": false,
+          "name": "福利入口 3 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "kvyhqpdx",
+      "sourceKey": 106,
+      "nativeId": 234,
+      "name": "按钮文案",
+      "config": {
+        "enabled": false,
+        "name": "按钮文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "kvyhqpdx",
+        "slicing": {
+          "enabled": false,
+          "name": "按钮文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ptnseblh",
+      "sourceKey": 105,
+      "nativeId": 706,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ptnseblh",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ykbwai63",
+      "sourceKey": 104,
+      "nativeId": 401,
+      "name": "图标",
+      "config": {
+        "enabled": false,
+        "name": "图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ykbwai63",
+        "slicing": {
+          "enabled": false,
+          "name": "图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "vp1t0xqm",
+      "sourceKey": 103,
+      "nativeId": 230,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "vp1t0xqm",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "rfixaczn",
+      "sourceKey": 100,
+      "nativeId": 703,
+      "name": "福利入口 4 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "福利入口 4 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "rfixaczn",
+        "slicing": {
+          "enabled": false,
+          "name": "福利入口 4 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "5vpa27h0",
+      "sourceKey": 99,
+      "nativeId": 355,
+      "name": "红点 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "红点 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "5vpa27h0",
+        "slicing": {
+          "enabled": false,
+          "name": "红点 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "scn87h1v",
+      "sourceKey": 98,
+      "nativeId": 241,
+      "name": "按钮文案",
+      "config": {
+        "enabled": false,
+        "name": "按钮文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "scn87h1v",
+        "slicing": {
+          "enabled": false,
+          "name": "按钮文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "porpt73r",
+      "sourceKey": 97,
+      "nativeId": 702,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "porpt73r",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "7gz6q3z3",
+      "sourceKey": 96,
+      "nativeId": 402,
+      "name": "图标",
+      "config": {
+        "enabled": false,
+        "name": "图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "7gz6q3z3",
+        "slicing": {
+          "enabled": false,
+          "name": "图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "lv935uun",
+      "sourceKey": 95,
+      "nativeId": 235,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "lv935uun",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "9a4u2tbz",
+      "sourceKey": 92,
+      "nativeId": 699,
+      "name": "收起活动 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "收起活动 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "9a4u2tbz",
+        "slicing": {
+          "enabled": false,
+          "name": "收起活动 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "q495b70j",
+      "sourceKey": 91,
+      "nativeId": 698,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "q495b70j",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ii9nfk3k",
+      "sourceKey": 90,
+      "nativeId": 407,
+      "name": "收起箭头",
+      "config": {
+        "enabled": false,
+        "name": "收起箭头",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ii9nfk3k",
+        "slicing": {
+          "enabled": false,
+          "name": "收起箭头",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ys57h5ct",
+      "sourceKey": 89,
+      "nativeId": 406,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ys57h5ct",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "6awgs6ky",
+      "sourceKey": 85,
+      "nativeId": 426,
+      "name": "快捷入口",
+      "config": {
+        "enabled": false,
+        "name": "快捷入口",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "6awgs6ky",
+        "slicing": {
+          "enabled": false,
+          "name": "快捷入口",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "3718bxl1",
+      "sourceKey": 84,
+      "nativeId": 695,
+      "name": "战报 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "战报 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "3718bxl1",
+        "slicing": {
+          "enabled": false,
+          "name": "战报 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "kf5iq3s3",
+      "sourceKey": 83,
+      "nativeId": 326,
+      "name": "按钮文案",
+      "config": {
+        "enabled": false,
+        "name": "按钮文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "kf5iq3s3",
+        "slicing": {
+          "enabled": false,
+          "name": "按钮文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "kbkd5zb6",
+      "sourceKey": 82,
+      "nativeId": 694,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "kbkd5zb6",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "li6p7dfl",
+      "sourceKey": 81,
+      "nativeId": 325,
+      "name": "图标",
+      "config": {
+        "enabled": false,
+        "name": "图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "li6p7dfl",
+        "slicing": {
+          "enabled": false,
+          "name": "图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "3lkdrltx",
+      "sourceKey": 80,
+      "nativeId": 423,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "3lkdrltx",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "m49zubvq",
+      "sourceKey": 77,
+      "nativeId": 691,
+      "name": "背包 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "背包 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "m49zubvq",
+        "slicing": {
+          "enabled": false,
+          "name": "背包 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "a1f1jzfk",
+      "sourceKey": 76,
+      "nativeId": 323,
+      "name": "按钮文案",
+      "config": {
+        "enabled": false,
+        "name": "按钮文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "a1f1jzfk",
+        "slicing": {
+          "enabled": false,
+          "name": "按钮文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "y309ou2k",
+      "sourceKey": 75,
+      "nativeId": 690,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "y309ou2k",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "4llbgmg7",
+      "sourceKey": 74,
+      "nativeId": 322,
+      "name": "图标",
+      "config": {
+        "enabled": false,
+        "name": "图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "4llbgmg7",
+        "slicing": {
+          "enabled": false,
+          "name": "图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "2t5jchso",
+      "sourceKey": 73,
+      "nativeId": 424,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "2t5jchso",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "hvfrgdqn",
+      "sourceKey": 70,
+      "nativeId": 687,
+      "name": "更多 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "更多 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "hvfrgdqn",
+        "slicing": {
+          "enabled": false,
+          "name": "更多 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "z9brqwd4",
+      "sourceKey": 69,
+      "nativeId": 327,
+      "name": "按钮文案",
+      "config": {
+        "enabled": false,
+        "name": "按钮文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "z9brqwd4",
+        "slicing": {
+          "enabled": false,
+          "name": "按钮文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "1sxfxs4y",
+      "sourceKey": 68,
+      "nativeId": 686,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "1sxfxs4y",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "yk9veybr",
+      "sourceKey": 67,
+      "nativeId": 321,
+      "name": "图标",
+      "config": {
+        "enabled": false,
+        "name": "图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "yk9veybr",
+        "slicing": {
+          "enabled": false,
+          "name": "图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "u0hlsetl",
+      "sourceKey": 66,
+      "nativeId": 425,
+      "name": "底板",
+      "config": {
+        "enabled": false,
+        "name": "底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "u0hlsetl",
+        "slicing": {
+          "enabled": false,
+          "name": "底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "jr3hnqz3",
+      "sourceKey": 62,
+      "nativeId": 421,
+      "name": "任务栏",
+      "config": {
+        "enabled": false,
+        "name": "任务栏",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "jr3hnqz3",
+        "slicing": {
+          "enabled": false,
+          "name": "任务栏",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "x3h4bmny",
+      "sourceKey": 61,
+      "nativeId": 683,
+      "name": "主线任务 (UIButton)",
+      "config": {
+        "enabled": false,
+        "name": "主线任务 (UIButton)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "x3h4bmny",
+        "slicing": {
+          "enabled": false,
+          "name": "主线任务 (UIButton)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ed7rvww2",
+      "sourceKey": 60,
+      "nativeId": 354,
+      "name": "红点 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "红点 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ed7rvww2",
+        "slicing": {
+          "enabled": false,
+          "name": "红点 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "25lqlxf2",
+      "sourceKey": 59,
+      "nativeId": 256,
+      "name": "任务描述与进度",
+      "config": {
+        "enabled": false,
+        "name": "任务描述与进度",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "25lqlxf2",
+        "slicing": {
+          "enabled": false,
+          "name": "任务描述与进度",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "a8d0zj4l",
+      "sourceKey": 58,
+      "nativeId": 682,
+      "name": "@normal",
+      "config": {
+        "enabled": true,
+        "name": "@normal",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "a8d0zj4l",
+        "slicing": {
+          "enabled": true,
+          "name": "@normal",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "q7l0b2g5",
+      "sourceKey": 57,
+      "nativeId": 258,
+      "name": "任务图标",
+      "config": {
+        "enabled": false,
+        "name": "任务图标",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "q7l0b2g5",
+        "slicing": {
+          "enabled": false,
+          "name": "任务图标",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "1ip6wabo",
+      "sourceKey": 56,
+      "nativeId": 253,
+      "name": "展开标记",
+      "config": {
+        "enabled": false,
+        "name": "展开标记",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "1ip6wabo",
+        "slicing": {
+          "enabled": false,
+          "name": "展开标记",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "41kdrz22",
+      "sourceKey": 55,
+      "nativeId": 555,
+      "name": "任务底板",
+      "config": {
+        "enabled": false,
+        "name": "任务底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "41kdrz22",
+        "slicing": {
+          "enabled": false,
+          "name": "任务底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "q7oeeu1j",
+      "sourceKey": 51,
+      "nativeId": 439,
+      "name": "屏幕底部",
+      "config": {
+        "enabled": false,
+        "name": "屏幕底部",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "q7oeeu1j",
+        "slicing": {
+          "enabled": false,
+          "name": "屏幕底部",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "hjuj6myo",
+      "sourceKey": 50,
+      "nativeId": 679,
+      "name": "底部导航",
+      "config": {
+        "enabled": false,
+        "name": "底部导航",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "hjuj6myo",
+        "slicing": {
+          "enabled": false,
+          "name": "底部导航",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "whnbf4ib",
+      "sourceKey": 49,
+      "nativeId": 678,
+      "name": "主导航页签 (UIRadioGroup)",
+      "config": {
+        "enabled": false,
+        "name": "主导航页签 (UIRadioGroup)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "whnbf4ib",
+        "slicing": {
+          "enabled": false,
+          "name": "主导航页签 (UIRadioGroup)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "rqoqo260",
+      "sourceKey": 48,
+      "nativeId": 677,
+      "name": "探险 (UIRadio)",
+      "config": {
+        "enabled": false,
+        "name": "探险 (UIRadio)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "rqoqo260",
+        "slicing": {
+          "enabled": false,
+          "name": "探险 (UIRadio)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "r9gzbj8y",
+      "sourceKey": 47,
+      "nativeId": 352,
+      "name": "红点 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "红点 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "r9gzbj8y",
+        "slicing": {
+          "enabled": false,
+          "name": "红点 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "6k640jn6",
+      "sourceKey": 46,
+      "nativeId": 676,
+      "name": "探险距离",
+      "config": {
+        "enabled": false,
+        "name": "探险距离",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "6k640jn6",
+        "slicing": {
+          "enabled": false,
+          "name": "探险距离",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "936hwtkj",
+      "sourceKey": 45,
+      "nativeId": 360,
+      "name": "距离数值",
+      "config": {
+        "enabled": false,
+        "name": "距离数值",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "936hwtkj",
+        "slicing": {
+          "enabled": false,
+          "name": "距离数值",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "flr6f289",
+      "sourceKey": 44,
+      "nativeId": 359,
+      "name": "距离底板",
+      "config": {
+        "enabled": false,
+        "name": "距离底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "flr6f289",
+        "slicing": {
+          "enabled": false,
+          "name": "距离底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "wbnvmtlk",
+      "sourceKey": 42,
+      "nativeId": 294,
+      "name": "页签文案",
+      "config": {
+        "enabled": false,
+        "name": "页签文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "wbnvmtlk",
+        "slicing": {
+          "enabled": false,
+          "name": "页签文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "fqxwb3o3",
+      "sourceKey": 41,
+      "nativeId": 445,
+      "name": "选中图标 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "选中图标 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "fqxwb3o3",
+        "slicing": {
+          "enabled": false,
+          "name": "选中图标 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "rs5y6n4u",
+      "sourceKey": 39,
+      "nativeId": 673,
+      "name": "英雄 (UIRadio)",
+      "config": {
+        "enabled": false,
+        "name": "英雄 (UIRadio)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "rs5y6n4u",
+        "slicing": {
+          "enabled": false,
+          "name": "英雄 (UIRadio)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "i8epr6od",
+      "sourceKey": 38,
+      "nativeId": 353,
+      "name": "红点 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "红点 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "i8epr6od",
+        "slicing": {
+          "enabled": false,
+          "name": "红点 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "f6ek1ziw",
+      "sourceKey": 37,
+      "nativeId": 291,
+      "name": "页签文案",
+      "config": {
+        "enabled": false,
+        "name": "页签文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "f6ek1ziw",
+        "slicing": {
+          "enabled": false,
+          "name": "页签文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "g9sbtcvp",
+      "sourceKey": 36,
+      "nativeId": 277,
+      "name": "页签图标 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "页签图标 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "g9sbtcvp",
+        "slicing": {
+          "enabled": false,
+          "name": "页签图标 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "fqtvalaw",
+      "sourceKey": 34,
+      "nativeId": 671,
+      "name": "领主 (UIRadio)",
+      "config": {
+        "enabled": false,
+        "name": "领主 (UIRadio)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "fqtvalaw",
+        "slicing": {
+          "enabled": false,
+          "name": "领主 (UIRadio)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "s47vnjfu",
+      "sourceKey": 33,
+      "nativeId": 292,
+      "name": "页签文案",
+      "config": {
+        "enabled": false,
+        "name": "页签文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "s47vnjfu",
+        "slicing": {
+          "enabled": false,
+          "name": "页签文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "bez9qidh",
+      "sourceKey": 32,
+      "nativeId": 278,
+      "name": "页签图标 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "页签图标 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "bez9qidh",
+        "slicing": {
+          "enabled": false,
+          "name": "页签图标 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "mf20q2h6",
+      "sourceKey": 30,
+      "nativeId": 669,
+      "name": "领地 (UIRadio)",
+      "config": {
+        "enabled": false,
+        "name": "领地 (UIRadio)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "mf20q2h6",
+        "slicing": {
+          "enabled": false,
+          "name": "领地 (UIRadio)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "984htddu",
+      "sourceKey": 29,
+      "nativeId": 282,
+      "name": "页签文案",
+      "config": {
+        "enabled": false,
+        "name": "页签文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "984htddu",
+        "slicing": {
+          "enabled": false,
+          "name": "页签文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "nqc5fo41",
+      "sourceKey": 28,
+      "nativeId": 280,
+      "name": "页签图标 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "页签图标 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "nqc5fo41",
+        "slicing": {
+          "enabled": false,
+          "name": "页签图标 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "4x06zik3",
+      "sourceKey": 26,
+      "nativeId": 667,
+      "name": "联盟 (UIRadio)",
+      "config": {
+        "enabled": false,
+        "name": "联盟 (UIRadio)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "4x06zik3",
+        "slicing": {
+          "enabled": false,
+          "name": "联盟 (UIRadio)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "bv8crtbq",
+      "sourceKey": 25,
+      "nativeId": 358,
+      "name": "红点 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "红点 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "bv8crtbq",
+        "slicing": {
+          "enabled": false,
+          "name": "红点 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "z9izqm7v",
+      "sourceKey": 24,
+      "nativeId": 293,
+      "name": "页签文案",
+      "config": {
+        "enabled": false,
+        "name": "页签文案",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "z9izqm7v",
+        "slicing": {
+          "enabled": false,
+          "name": "页签文案",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "8wkoctr9",
+      "sourceKey": 23,
+      "nativeId": 281,
+      "name": "页签图标 (UIImage)",
+      "config": {
+        "enabled": false,
+        "name": "页签图标 (UIImage)",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "8wkoctr9",
+        "slicing": {
+          "enabled": false,
+          "name": "页签图标 (UIImage)",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "4shg3xnr",
+      "sourceKey": 20,
+      "nativeId": 664,
+      "name": "导航底板与分隔线",
+      "config": {
+        "enabled": false,
+        "name": "导航底板与分隔线",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "4shg3xnr",
+        "slicing": {
+          "enabled": false,
+          "name": "导航底板与分隔线",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "nejlthy7",
+      "sourceKey": 19,
+      "nativeId": 436,
+      "name": "领地与联盟分隔线",
+      "config": {
+        "enabled": false,
+        "name": "领地与联盟分隔线",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "nejlthy7",
+        "slicing": {
+          "enabled": false,
+          "name": "领地与联盟分隔线",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "j8uc32v9",
+      "sourceKey": 18,
+      "nativeId": 435,
+      "name": "领主与领地分隔线",
+      "config": {
+        "enabled": false,
+        "name": "领主与领地分隔线",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "j8uc32v9",
+        "slicing": {
+          "enabled": false,
+          "name": "领主与领地分隔线",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "j5pp8hg3",
+      "sourceKey": 17,
+      "nativeId": 434,
+      "name": "英雄与领主分隔线",
+      "config": {
+        "enabled": false,
+        "name": "英雄与领主分隔线",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "j5pp8hg3",
+        "slicing": {
+          "enabled": false,
+          "name": "英雄与领主分隔线",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "396oscp0",
+      "sourceKey": 16,
+      "nativeId": 433,
+      "name": "导航底板",
+      "config": {
+        "enabled": false,
+        "name": "导航底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "396oscp0",
+        "slicing": {
+          "enabled": false,
+          "name": "导航底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "s374l4i4",
+      "sourceKey": 13,
+      "nativeId": 442,
+      "name": "聊天栏",
+      "config": {
+        "enabled": false,
+        "name": "聊天栏",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "s374l4i4",
+        "slicing": {
+          "enabled": false,
+          "name": "聊天栏",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ztazog9x",
+      "sourceKey": 12,
+      "nativeId": 252,
+      "name": "聊天消息",
+      "config": {
+        "enabled": false,
+        "name": "聊天消息",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ztazog9x",
+        "slicing": {
+          "enabled": false,
+          "name": "聊天消息",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "innn8ysd",
+      "sourceKey": 11,
+      "nativeId": 661,
+      "name": "聊天频道",
+      "config": {
+        "enabled": false,
+        "name": "聊天频道",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "innn8ysd",
+        "slicing": {
+          "enabled": false,
+          "name": "聊天频道",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "jhj1gssx",
+      "sourceKey": 10,
+      "nativeId": 251,
+      "name": "频道名称",
+      "config": {
+        "enabled": false,
+        "name": "频道名称",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "jhj1gssx",
+        "slicing": {
+          "enabled": false,
+          "name": "频道名称",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "9iwsqu65",
+      "sourceKey": 9,
+      "nativeId": 250,
+      "name": "频道底板",
+      "config": {
+        "enabled": false,
+        "name": "频道底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "9iwsqu65",
+        "slicing": {
+          "enabled": false,
+          "name": "频道底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "nw2yq0tq",
+      "sourceKey": 7,
+      "nativeId": 444,
+      "name": "聊天底板",
+      "config": {
+        "enabled": false,
+        "name": "聊天底板",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "nw2yq0tq",
+        "slicing": {
+          "enabled": false,
+          "name": "聊天底板",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "1go8y3cl",
+      "sourceKey": 4,
+      "nativeId": 659,
+      "name": "地图场景",
+      "config": {
+        "enabled": false,
+        "name": "地图场景",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "1go8y3cl",
+        "slicing": {
+          "enabled": false,
+          "name": "地图场景",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "ybzvim59",
+      "sourceKey": 3,
+      "nativeId": 562,
+      "name": "顶部渐变遮罩",
+      "config": {
+        "enabled": false,
+        "name": "顶部渐变遮罩",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "ybzvim59",
+        "slicing": {
+          "enabled": false,
+          "name": "顶部渐变遮罩",
+          "nineGrid": null
+        }
+      }
+    },
+    {
+      "id": "pqiqofha",
+      "sourceKey": 2,
+      "nativeId": 559,
+      "name": "世界地图",
+      "config": {
+        "enabled": false,
+        "name": "世界地图",
+        "nineGrid": null
+      },
+      "metadata": {
+        "namespace": "com.codetypes.gameflow",
+        "version": 1,
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234",
+        "layerId": "pqiqofha",
+        "slicing": {
+          "enabled": false,
+          "name": "世界地图",
+          "nineGrid": null
+        }
+      }
+    }
+  ]
+}

@@ -210,7 +210,7 @@ async function verifyImportedArt(browser, url, bytes, draft, renderPhotoCraft) {
     };
   }, { doc, base64, draft: unmarked });
   await page.reload();
-  await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+  await page.getByRole("button", { name: "原型资源", exact: true }).click();
   await page.locator('[data-page-id="import01"] .page-caption').dblclick();
   const surface = page.locator('.page-surface[data-psd-components="66"]');
   await surface.waitFor();
@@ -261,7 +261,7 @@ async function verifyImportedArt(browser, url, bytes, draft, renderPhotoCraft) {
   await page.evaluate(()=>window.changeImport(true,5));
   await surface.getByText("已领取",{exact:true}).waitFor();
   assert.equal(await surface.locator(`[data-node-id="${fixture.textureId}"] img`).getAttribute("src"),fixture.corrected);
-  await page.getByRole("button", {name:"美术 PSD资源",exact:true}).click();
+  await page.getByRole("button", {name:"原型资源",exact:true}).click();
   const diamondNode=fixture.old.find(n=>n.name==="图层 1225 拷贝");
   await surface.locator(`[data-node-id="${diamondNode.id}"] canvas[data-resource-path]`).waitFor();
   await page.locator(".canvas-toolbar").getByRole("button", { name: "更多", exact: true }).click();
@@ -332,7 +332,7 @@ async function verifyWorkbench(browser, url, bytes, result, renderPhotoCraft, bu
     } });
   }, { doc, draft: result.draft, base64: bytes.toString("base64") });
   await page.goto(url);
-  await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+  await page.getByRole("button", { name: "原型资源", exact: true }).click();
   await page.locator('[data-page-id="page0001"] .page-caption').dblclick();
   const canvas = page.locator(".page-surface canvas[data-resource-path]").first();
   const matchesExport = (expected => document.querySelector(".page-surface canvas[data-resource-path]")?.toDataURL() === expected);

@@ -53,15 +53,15 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
     await page.reload();
     assert.equal(await direct.getAttribute("aria-pressed"), "true");
     assert.equal(await outlines.getAttribute("aria-pressed"), "true");
-    await page.locator('[data-preview-mode="prototype"][data-preview-ready="true"] canvas').first().waitFor();
+    await page.locator('[data-preview-mode="art"][data-preview-ready="true"] canvas').first().waitFor();
     await direct.click();
-    for (const name of ["美术 PSD资源", "预制体资源", "原型资源"]) {
+    for (const name of ["预制体资源", "原型资源"]) {
       await toolbarButton(name).click();
       await page.reload();
-      assert.equal(await toolbarButton(name).getAttribute("aria-pressed"), "true");
+      assert.equal(await toolbarButton("原型资源").getAttribute("aria-pressed"), "true");
       assert.equal(await direct.getAttribute("aria-pressed"), "false");
       assert.equal(await outlines.getAttribute("aria-pressed"), "true");
-      await page.locator(name === "原型资源" ? '[data-preview-mode="prototype"][data-preview-ready="true"] canvas' : '[data-art-state="unbound"]').first().waitFor();
+      await page.locator('[data-preview-mode="art"][data-preview-ready="true"] canvas').first().waitFor();
     }
     await outlines.click();
     await page.reload();
@@ -112,7 +112,7 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
     await checkMore(true);
     const selectedRow = page.locator('[data-layer-id="nodeb001"]');
     const cameraBeforeModes = await page.locator(".canvas-world").getAttribute("style");
-    for (const label of ["美术 PSD资源", "预制体资源", "原型资源"]) {
+    for (const label of ["预制体资源", "原型资源"]) {
       await selectedRow.click();
       assert.equal(await selectedRow.getAttribute("aria-selected"), "true");
       await page.getByRole("button", { name: label, exact: true }).click();
@@ -153,7 +153,7 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
     assert.equal(await page.locator(".canvas-world").getAttribute("style"), overviewCamera);
     assert.equal(await page.evaluate(() => localStorage.getItem("gameflow.prototype.v1")), beforeViewing, "viewing selection and menu must not edit the document");
     assert.equal(await page.locator(".topbar").getByRole("button", { name: /^(生成 PSD|绑定 PSD|重新绑定 PSD)$/ }).count(), 0);
-    await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+    await page.getByRole("button", { name: "预制体资源", exact: true }).click();
     assert.equal(await page.locator('[data-art-state="unbound"]').count(), 2);
     for (const id of ["pagea001", "pageb001"]) {
       const board = page.locator('[data-page-id="' + id + '"]');
@@ -179,7 +179,7 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
     await page.getByRole("button", { name: "预制体资源", exact: true }).click();
     assert.equal(await page.locator('[data-art-state="unbound"]').count(), 2);
     assert.equal(await page.getByRole("button", { name: "运行预览", exact: true }).count(), 0);
-    await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+    await page.getByRole("button", { name: "原型资源", exact: true }).click();
     const files = await page.evaluate(async doc => {
       const { generatePrototypePsd } = await import("/runtime/prototype-psd.ts"), { psdTask } = await import("/psd/io.ts");
       const result = [];
@@ -199,8 +199,8 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
     for (let index = 0; index < 2; index++) {
       const id = document.pages[index].id, file = path.join(output, id + ".psd"); fs.writeFileSync(file, Buffer.from(files[index], "base64"));
       const choose = page.waitForEvent("filechooser");
-      if (index === 0) await page.locator('[data-page-id="' + id + '"]').getByRole("button", { name: "绑定 PSD", exact: true }).click();
-      else { await openMore(); await moreMenu.getByRole("menuitem", { name: "绑定 PSD", exact: true }).click(); }
+      await page.locator('[data-page-id="' + id + '"] .page-caption').click();
+      await openMore(); await moreMenu.getByRole("menuitem", { name: "绑定 PSD", exact: true }).click();
       const chooser = await choose;
       if (index === 0) await page.locator('[data-page-id="pageb001"] .page-caption').click();
       await chooser.setFiles(file);
@@ -212,7 +212,8 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
         assert.equal(await page.locator(".page-caption .psd-bound").count(), 0);
         await picker.getByRole("button", { name: "取消", exact: true }).click();
         const retry = page.waitForEvent("filechooser");
-        await page.locator('[data-page-id="pagea001"]').getByRole("button", { name: "绑定 PSD", exact: true }).click();
+        await page.locator('[data-page-id="pagea001"] .page-caption').click();
+        await openMore(); await moreMenu.getByRole("menuitem", { name: "绑定 PSD", exact: true }).click();
         assert.equal(await page.locator(".page-caption .psd-bound").count(), 0);
         await (await retry).setFiles(file);
         await picker.getByRole("region", { name: "图层预览" }).getByRole("img", { name: "整个 PSD" }).waitFor();
@@ -220,10 +221,11 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
         assert.equal(await page.locator(".page-caption .psd-bound").count(), 0);
         await picker.getByRole("button", { name: "绑定", exact: true }).click();
       } else await confirmWholePsd(page);
+      await page.locator('[data-page-id="' + id + '"] .psd-bound').waitFor();
       await page.locator('[data-page-id="' + id + '"] [data-preview-mode="art"][data-preview-ready="true"] canvas').waitFor();
     }
     await page.getByRole("button", { name: "撤销 (Ctrl+Z)", exact: true }).click();
-    await page.locator('[data-page-id="pageb001"] [data-art-state="unbound"]').waitFor();
+    await page.locator('[data-page-id="pageb001"] .psd-bound').waitFor({state:"detached"});
     const captionIcons = page.locator(".page-caption").getByRole("img");
     assert.deepEqual(await captionIcons.evaluateAll(icons => icons.map(icon => icon.title)), ["已绑定 PSD · pagea001.psd"]);
     await page.locator('[data-page-id="pagea001"] [data-preview-mode="art"][data-preview-ready="true"] canvas').waitFor();
@@ -239,8 +241,6 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
     await page.locator('[data-preview-mode="prefab"][data-preview-ready="true"] canvas').first().waitFor();
     assert.equal(await artCanvases.count(), 0, "missing disk exports must not reuse PSD pixels");
     await toolbarButton("原型资源").click();
-    await page.locator('.page-preview-image[data-preview-mode="prototype"] canvas').first().waitFor();
-    await toolbarButton("美术 PSD资源").click();
     await artCanvases.nth(1).waitFor();
     assert.deepEqual(await readPixels(), pixels, "switching back restores each board's own PSD artwork");
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1")));
@@ -298,7 +298,7 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
     await page.getByRole("button", { name: "总览", exact: true }).click();
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1"))), saved);
     await page.reload();
-    await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+    await page.getByRole("button", { name: "预制体资源", exact: true }).click();
     await page.locator('[data-art-state="error"]').first().waitFor(); assert.equal(await page.locator('[data-art-state="error"]').count(), 2);
     assert.match(await page.locator(".page-art-state-card").first().innerText(), /重新选择本地 PSD/);
     await page.locator('[data-page-id="pageb001"] .page-caption').click();
@@ -327,12 +327,12 @@ const confirmWholePsd = require("./confirm-whole-psd.cjs");
     const choose = page.waitForEvent("filechooser"); await boardAction("重新绑定 PSD").click();
     await (await choose).setFiles(path.join(output, "pagea001.psd"));
     await confirmWholePsd(page);
-    await page.locator('[data-page-id="pagea001"] [data-preview-mode="art"][data-preview-ready="true"] canvas').waitFor();
+    await page.locator('[data-page-id="pagea001"] [data-preview-mode="prefab"][data-preview-ready="true"] canvas').waitFor();
     assert.equal(await page.locator('[data-art-state="error"]').count(), 1);
     await page.getByRole("button", { name: "原型资源", exact: true }).click();
     assert.equal(await page.locator(".page-art-state").count(), 0); await page.locator('.page-preview-image[data-preview-ready="true"] canvas').first().waitFor();
     // Generation saves and binds the targeted page, independent of selection.
-    await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+    await page.getByRole("button", { name: "原型资源", exact: true }).click();
     const download = page.waitForEvent("download"); await openBoardMenu("pageb001");
     await boardAction("生成 PSD").click(); await download;
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("gameflow.prototype.v1")).pages[1].artPsd.source !== "pageb001.psd");

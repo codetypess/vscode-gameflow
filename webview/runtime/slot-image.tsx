@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { builtinPath, imageSlotRequest, type ImageSlot, type BuiltinImage } from "../../shared/image-slots";
+import { builtinPath, imageSlotRequest, type ImageSlot, type BuiltinImage, type SlotRequest } from "../../shared/image-slots";
 import { ResourceCanvas, useSliceResources, type RuntimeResource } from "./resource-context";
 import { customImageDescription, type CustomImage } from "../../shared/custom-images";
 const cache = new Map<string, Promise<RuntimeResource>>();
@@ -12,8 +12,8 @@ function loadBuiltin(image: BuiltinImage | CustomImage) {
   }));
   return cache.get(image.id)!;
 }
-export function SlotImage({ slot, width, height, label, fit = "fill", progress }: { slot: ImageSlot | null | undefined; width: number; height: number; label: string; fit?: "fill" | "contain" | "cover"; progress?: { ratio: number; mode: "horizontal" | "circular"; fullWidth: number } }) {
-  const resources = useSliceResources(), request = imageSlotRequest(slot, resources.mode ?? "art");
+export function SlotImage({ slot, request: selected, width, height, label, fit = "fill", progress }: { slot?: ImageSlot | null; request?: SlotRequest; width: number; height: number; label: string; fit?: "fill" | "contain" | "cover"; progress?: { ratio: number; mode: "horizontal" | "circular"; fullWidth: number } }) {
+  const resources = useSliceResources(), request = selected ?? imageSlotRequest(slot, resources.mode ?? "art");
   const id = request.kind === "builtin" || request.kind === "custom" ? request.image.id : undefined;
   const [loaded, setLoaded] = useState<{ id: string; resource: RuntimeResource }>();
   useEffect(() => { let cancelled = false; if (request.kind === "builtin" || request.kind === "custom") void loadBuiltin(request.image).then(resource => { if (!cancelled) setLoaded({ id: request.image.id, resource }); }); return () => { cancelled = true; }; }, [id]);

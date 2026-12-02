@@ -96,7 +96,9 @@ export async function rasterizePage(surface: HTMLElement, frame: { width: number
   const page = foreground ? frame : bitmapSize(frame);
   const content = previewPixels === undefined ? copyContent(surface, false) as HTMLElement : clonePreview(surface);
   if (surface.classList.contains("checkerboard")) content.style.background = "transparent";
-  const markup = new XMLSerializer().serializeToString(content);
+  // PSD text can contain control characters (for example ETX). HTML accepts them,
+  // but XML 1.0 rejects the entire SVG image. Only sanitize the exported snapshot.
+  const markup = new XMLSerializer().serializeToString(content).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "");
   const bounds = snapshotBounds(page, foreground?.frame);
   const { width: bitmapWidth, height: bitmapHeight } = bitmapSize(bounds, previewPixels);
   const viewBox = `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`;

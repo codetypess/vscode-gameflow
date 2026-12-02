@@ -157,15 +157,16 @@
           "variableName": "emblem",
           "type": "image",
           "frame": {
-            "x": 207,
+            "x": 201,
             "y": 0,
-            "width": 216,
-            "height": 80
+            "width": 184,
+            "height": 48
           },
           "parentId": "5amcsa7u",
           "layout": {
-            "centerX": 0,
-            "top": 0
+            "centerX": -22,
+            "top": 0,
+            "widthMode": "explicit"
           },
           "style": {
             "fill": "transparent",
@@ -185,7 +186,8 @@
             }
           },
           "widget": {
-            "imageFit": "fill"
+            "imageFit": "fill",
+            "useSourceSize": false
           }
         },
         {
@@ -218,7 +220,7 @@
           "text": "星海远征",
           "widget": {
             "wordWrap": false,
-            "overflow": "hidden",
+            "overflow": "visible",
             "valign": "middle"
           }
         },
@@ -547,7 +549,11 @@
             "documentId": "b7350d9a-6015-4f0a-9508-4567406ed8f7",
             "pageId": "qs1b6zrv"
           },
-          "variableName": "serverList"
+          "variableName": "serverList",
+          "instanceEdits": {
+            "overrides": [],
+            "additions": []
+          }
         },
         {
           "id": "jbk963cp",
@@ -2102,6 +2108,2582 @@
             "layer": "d9jimlmp"
           }
         ]
+      }
+    },
+    {
+      "id": "irgzlrh8",
+      "name": "主界面2-原型导入",
+      "kind": "screen",
+      "rootType": "UIStack",
+      "prototype": {
+        "x": 1288,
+        "y": 0
+      },
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 750,
+        "height": 1334
+      },
+      "nodes": [
+        {
+          "name": "主界面",
+          "frame": {
+            "x": 0,
+            "y": -400,
+            "width": 750,
+            "height": 1734
+          },
+          "type": "container",
+          "id": "cmz0l2zv"
+        },
+        {
+          "name": "地图场景",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 750,
+            "height": 1656
+          },
+          "type": "container",
+          "id": "fp2s4xq7",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "世界地图",
+          "frame": {
+            "x": 0,
+            "y": 400,
+            "width": 750,
+            "height": 1256
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "24wy9gc6",
+          "parentId": "fp2s4xq7"
+        },
+        {
+          "name": "顶部渐变遮罩",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 750,
+            "height": 533
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "e3wcpsx5",
+          "parentId": "fp2s4xq7"
+        },
+        {
+          "name": "屏幕底部",
+          "frame": {
+            "x": 0,
+            "y": 1550,
+            "width": 750,
+            "height": 184
+          },
+          "type": "container",
+          "id": "f4udeqla",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "聊天栏",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 750,
+            "height": 122
+          },
+          "type": "container",
+          "id": "5r6qozqy",
+          "parentId": "f4udeqla"
+        },
+        {
+          "name": "聊天底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 750,
+            "height": 122
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "u876bema",
+          "parentId": "5r6qozqy"
+        },
+        {
+          "name": "聊天频道",
+          "frame": {
+            "x": 163,
+            "y": 16,
+            "width": 74,
+            "height": 27
+          },
+          "type": "container",
+          "id": "j0o1nxvl",
+          "parentId": "5r6qozqy"
+        },
+        {
+          "name": "频道底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 74,
+            "height": 27
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "8xetkbqn",
+          "parentId": "j0o1nxvl"
+        },
+        {
+          "name": "频道名称",
+          "frame": {
+            "x": 17.157198546221025,
+            "y": 3.6776983694117007,
+            "width": 40,
+            "height": 20
+          },
+          "type": "text",
+          "text": "世界",
+          "style": {
+            "color": "#fffffe",
+            "fontSize": 20,
+            "fontWeight": 700,
+            "italic": false,
+            "underline": false,
+            "strikethrough": false,
+            "textAlign": "left"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "87omg233",
+          "parentId": "j0o1nxvl"
+        },
+        {
+          "name": "聊天消息",
+          "frame": {
+            "x": 247.93440717763178,
+            "y": 19.731314814631787,
+            "width": 391.0000000000001,
+            "height": 21.05987548828125
+          },
+          "type": "text",
+          "text": "玩家名字设置了一个防御标记[961.100]......",
+          "style": {
+            "color": "#e4e4df",
+            "fontSize": 20.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "underline": false,
+            "strikethrough": false,
+            "textAlign": "left"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "c39he7a2",
+          "parentId": "5r6qozqy"
+        },
+        {
+          "name": "底部导航",
+          "frame": {
+            "x": 0,
+            "y": 2,
+            "width": 750,
+            "height": 182
+          },
+          "type": "container",
+          "id": "ovfvu7yx",
+          "parentId": "f4udeqla"
+        },
+        {
+          "name": "导航底板与分隔线",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 750,
+            "height": 182
+          },
+          "type": "container",
+          "id": "pni7ujas",
+          "parentId": "ovfvu7yx"
+        },
+        {
+          "name": "导航底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 750,
+            "height": 182
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "7og1t1v4",
+          "parentId": "pni7ujas"
+        },
+        {
+          "name": "英雄与领主分隔线",
+          "frame": {
+            "x": 307,
+            "y": 81,
+            "width": 7,
+            "height": 52
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "lsaubrdd",
+          "parentId": "pni7ujas"
+        },
+        {
+          "name": "领主与领地分隔线",
+          "frame": {
+            "x": 450,
+            "y": 81,
+            "width": 7,
+            "height": 52
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "cbenk3u7",
+          "parentId": "pni7ujas"
+        },
+        {
+          "name": "领地与联盟分隔线",
+          "frame": {
+            "x": 593,
+            "y": 81,
+            "width": 7,
+            "height": 52
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "om7yymgi",
+          "parentId": "pni7ujas"
+        },
+        {
+          "name": "主导航页签 (UIRadioGroup)",
+          "frame": {
+            "x": 15,
+            "y": 23,
+            "width": 708,
+            "height": 130
+          },
+          "type": "container",
+          "id": "5k4xmh4n",
+          "parentId": "ovfvu7yx"
+        },
+        {
+          "name": "联盟 (UIRadio)",
+          "frame": {
+            "x": 621,
+            "y": 39,
+            "width": 87,
+            "height": 86.22030878680312
+          },
+          "type": "container",
+          "id": "zlvxtc31",
+          "parentId": "5k4xmh4n"
+        },
+        {
+          "name": "页签图标 (UIImage)",
+          "frame": {
+            "x": 0,
+            "y": 6,
+            "width": 72,
+            "height": 58
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "fgkgb0nm",
+          "parentId": "zlvxtc31"
+        },
+        {
+          "name": "页签文案",
+          "frame": {
+            "x": 16.566792431538033,
+            "y": 64.22030878680266,
+            "width": 44.00000000000001,
+            "height": 22.00000000000038
+          },
+          "type": "text",
+          "text": "联盟",
+          "style": {
+            "color": "#e2f2f6",
+            "fontSize": 22.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "fjnjp4t2",
+          "parentId": "zlvxtc31"
+        },
+        {
+          "name": "红点 (UIImage)",
+          "frame": {
+            "x": 63,
+            "y": 0,
+            "width": 24,
+            "height": 26
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "gockwr35",
+          "parentId": "zlvxtc31"
+        },
+        {
+          "name": "领地 (UIRadio)",
+          "frame": {
+            "x": 480,
+            "y": 48,
+            "width": 65,
+            "height": 77.22030878680312
+          },
+          "type": "container",
+          "id": "8jaadfun",
+          "parentId": "5k4xmh4n"
+        },
+        {
+          "name": "页签图标 (UIImage)",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 65,
+            "height": 55
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "q4g939bm",
+          "parentId": "8jaadfun"
+        },
+        {
+          "name": "页签文案",
+          "frame": {
+            "x": 10.566792431538033,
+            "y": 55.22030878680266,
+            "width": 44.00000000000001,
+            "height": 22.00000000000038
+          },
+          "type": "text",
+          "text": "领地",
+          "style": {
+            "color": "#e2f2f6",
+            "fontSize": 22.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "dm9eqzmd",
+          "parentId": "8jaadfun"
+        },
+        {
+          "name": "领主 (UIRadio)",
+          "frame": {
+            "x": 332,
+            "y": 45,
+            "width": 71,
+            "height": 80.22030878680312
+          },
+          "type": "container",
+          "id": "aff62z0e",
+          "parentId": "5k4xmh4n"
+        },
+        {
+          "name": "页签图标 (UIImage)",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 71,
+            "height": 55
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "bdgvduo2",
+          "parentId": "aff62z0e"
+        },
+        {
+          "name": "页签文案",
+          "frame": {
+            "x": 13.566792431538033,
+            "y": 58.22030878680266,
+            "width": 44.00000000000001,
+            "height": 22.00000000000038
+          },
+          "type": "text",
+          "text": "领主",
+          "style": {
+            "color": "#e2f2f6",
+            "fontSize": 22.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "tqgxn3y3",
+          "parentId": "aff62z0e"
+        },
+        {
+          "name": "英雄 (UIRadio)",
+          "frame": {
+            "x": 193,
+            "y": 32,
+            "width": 77,
+            "height": 93.22030878680312
+          },
+          "type": "container",
+          "id": "dajc9vzd",
+          "parentId": "5k4xmh4n"
+        },
+        {
+          "name": "页签图标 (UIImage)",
+          "frame": {
+            "x": 0,
+            "y": 10,
+            "width": 57,
+            "height": 61
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "8aw3akyp",
+          "parentId": "dajc9vzd"
+        },
+        {
+          "name": "页签文案",
+          "frame": {
+            "x": 6.566792431538033,
+            "y": 71.22030878680266,
+            "width": 44.00000000000001,
+            "height": 22.00000000000038
+          },
+          "type": "text",
+          "text": "英雄",
+          "style": {
+            "color": "#e2f2f6",
+            "fontSize": 22.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "h6hswpzu",
+          "parentId": "dajc9vzd"
+        },
+        {
+          "name": "红点 (UIImage)",
+          "frame": {
+            "x": 53,
+            "y": 0,
+            "width": 24,
+            "height": 26
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "c11wn5lf",
+          "parentId": "dajc9vzd"
+        },
+        {
+          "name": "探险 (UIRadio)",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 109,
+            "height": 130
+          },
+          "type": "container",
+          "id": "e7wcj8oi",
+          "parentId": "5k4xmh4n"
+        },
+        {
+          "name": "选中图标 (UIImage)",
+          "frame": {
+            "x": 0,
+            "y": 1,
+            "width": 109,
+            "height": 129
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "9o6j4bj9",
+          "parentId": "e7wcj8oi"
+        },
+        {
+          "name": "页签文案",
+          "frame": {
+            "x": 29.566792431538026,
+            "y": 103.70028925555243,
+            "width": 52.000000000000014,
+            "height": 26.00000000000045
+          },
+          "type": "text",
+          "text": "探险",
+          "style": {
+            "color": "#f6f5e2",
+            "fontSize": 26.000000000000007,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "l12l8bnd",
+          "parentId": "e7wcj8oi"
+        },
+        {
+          "name": "探险距离",
+          "frame": {
+            "x": 17,
+            "y": 81,
+            "width": 76,
+            "height": 24
+          },
+          "type": "container",
+          "id": "ycslhpd3",
+          "parentId": "e7wcj8oi"
+        },
+        {
+          "name": "距离底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 76,
+            "height": 24
+          },
+          "style": {
+            "opacity": 0.5019607843137255
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "el0uu9t3",
+          "parentId": "ycslhpd3"
+        },
+        {
+          "name": "距离数值",
+          "frame": {
+            "x": 6.687397900288026,
+            "y": 2.7403283180526614,
+            "width": 59.759033203125014,
+            "height": 18.000000000000313
+          },
+          "type": "text",
+          "text": "1200m",
+          "style": {
+            "color": "#eddf9c",
+            "fontSize": 18.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "sc5o3qxx",
+          "parentId": "ycslhpd3"
+        },
+        {
+          "name": "红点 (UIImage)",
+          "frame": {
+            "x": 79,
+            "y": 0,
+            "width": 24,
+            "height": 26
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "980s9e61",
+          "parentId": "e7wcj8oi"
+        },
+        {
+          "name": "任务栏",
+          "frame": {
+            "x": 0,
+            "y": 1454,
+            "width": 267,
+            "height": 67
+          },
+          "type": "container",
+          "id": "ebs7o1g6",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "主线任务 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 267,
+            "height": 67
+          },
+          "type": "container",
+          "id": "578uw2cb",
+          "parentId": "ebs7o1g6"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 10,
+            "width": 267,
+            "height": 57
+          },
+          "type": "container",
+          "id": "q449z8o2",
+          "parentId": "578uw2cb"
+        },
+        {
+          "name": "任务底板",
+          "frame": {
+            "x": 0,
+            "y": 6,
+            "width": 267,
+            "height": 51
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "i2cyj2ni",
+          "parentId": "q449z8o2"
+        },
+        {
+          "name": "展开标记",
+          "frame": {
+            "x": 231,
+            "y": 22,
+            "width": 19,
+            "height": 19
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "o9f9qtk6",
+          "parentId": "q449z8o2"
+        },
+        {
+          "name": "任务图标",
+          "frame": {
+            "x": 12,
+            "y": 0,
+            "width": 54,
+            "height": 52
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "vk51piar",
+          "parentId": "q449z8o2"
+        },
+        {
+          "name": "任务描述与进度",
+          "frame": {
+            "x": 83.49495405263177,
+            "y": 31.731314814631787,
+            "width": 138.87908935546878,
+            "height": 21.6400146484375
+          },
+          "type": "text",
+          "text": "新的启程（0/2)",
+          "style": {
+            "color": "#fff9ea",
+            "fontSize": 20.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "ox68e0lh",
+          "parentId": "578uw2cb"
+        },
+        {
+          "name": "红点 (UIImage)",
+          "frame": {
+            "x": 62,
+            "y": 0,
+            "width": 24,
+            "height": 26
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "07l7lmb8",
+          "parentId": "578uw2cb"
+        },
+        {
+          "name": "快捷入口",
+          "frame": {
+            "x": 683,
+            "y": 1320,
+            "width": 52,
+            "height": 199.5528283180538
+          },
+          "type": "container",
+          "id": "e05jpdn8",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "更多 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 140,
+            "width": 52,
+            "height": 59.5528283180538
+          },
+          "type": "container",
+          "id": "fg2sdv1n",
+          "parentId": "e05jpdn8"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 52,
+            "height": 52
+          },
+          "type": "container",
+          "id": "s0hwczdo",
+          "parentId": "fg2sdv1n"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 52,
+            "height": 52
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "fud8a9lg",
+          "parentId": "s0hwczdo"
+        },
+        {
+          "name": "图标",
+          "frame": {
+            "x": 11,
+            "y": 10,
+            "width": 31,
+            "height": 30
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "y0pgeb97",
+          "parentId": "s0hwczdo"
+        },
+        {
+          "name": "按钮文案",
+          "frame": {
+            "x": 8.030659619038033,
+            "y": 41.5528283180538,
+            "width": 36.00000000000001,
+            "height": 18
+          },
+          "type": "text",
+          "text": "更多",
+          "style": {
+            "color": "#fff9ea",
+            "fontSize": 18.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "oxvmndyq",
+          "parentId": "fg2sdv1n"
+        },
+        {
+          "name": "背包 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 70,
+            "width": 52,
+            "height": 59.55282831805334
+          },
+          "type": "container",
+          "id": "jg43df2k",
+          "parentId": "e05jpdn8"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 52,
+            "height": 52
+          },
+          "type": "container",
+          "id": "kkxscut1",
+          "parentId": "jg43df2k"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 52,
+            "height": 52
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "xvtx79rw",
+          "parentId": "kkxscut1"
+        },
+        {
+          "name": "图标",
+          "frame": {
+            "x": 9,
+            "y": 9,
+            "width": 33,
+            "height": 33
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "9guyp4rt",
+          "parentId": "kkxscut1"
+        },
+        {
+          "name": "按钮文案",
+          "frame": {
+            "x": 8.030659619038033,
+            "y": 41.55282831805334,
+            "width": 36.00000000000001,
+            "height": 18
+          },
+          "type": "text",
+          "text": "背包",
+          "style": {
+            "color": "#fff9ea",
+            "fontSize": 18.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "6ovgqfz9",
+          "parentId": "jg43df2k"
+        },
+        {
+          "name": "战报 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 52,
+            "height": 59.55282831805334
+          },
+          "type": "container",
+          "id": "gs8mety2",
+          "parentId": "e05jpdn8"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 52,
+            "height": 52
+          },
+          "type": "container",
+          "id": "152jz4uq",
+          "parentId": "gs8mety2"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 52,
+            "height": 52
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "1huuqmmm",
+          "parentId": "152jz4uq"
+        },
+        {
+          "name": "图标",
+          "frame": {
+            "x": 13,
+            "y": 10,
+            "width": 27,
+            "height": 31
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "fuhv2c9s",
+          "parentId": "152jz4uq"
+        },
+        {
+          "name": "按钮文案",
+          "frame": {
+            "x": 8.030659619038033,
+            "y": 41.55282831805334,
+            "width": 36.00000000000001,
+            "height": 18
+          },
+          "type": "text",
+          "text": "战报",
+          "style": {
+            "color": "#fff9ea",
+            "fontSize": 18.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "cp5450bw",
+          "parentId": "gs8mety2"
+        },
+        {
+          "name": "活动入口",
+          "frame": {
+            "x": 23,
+            "y": 643,
+            "width": 74,
+            "height": 377
+          },
+          "type": "container",
+          "id": "xtbegq3q",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "收起活动 (UIButton)",
+          "frame": {
+            "x": 20,
+            "y": 344,
+            "width": 33,
+            "height": 33
+          },
+          "type": "container",
+          "id": "mduoexq4",
+          "parentId": "xtbegq3q"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 33,
+            "height": 33
+          },
+          "type": "container",
+          "id": "wdx0ga8w",
+          "parentId": "mduoexq4"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 33,
+            "height": 33
+          },
+          "style": {
+            "opacity": 0.8
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "7t1rz25v",
+          "parentId": "wdx0ga8w"
+        },
+        {
+          "name": "收起箭头",
+          "frame": {
+            "x": 4,
+            "y": 4,
+            "width": 24,
+            "height": 25
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "q34zd0yv",
+          "parentId": "wdx0ga8w"
+        },
+        {
+          "name": "福利入口 4 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 243,
+            "width": 74,
+            "height": 79.49132458025679
+          },
+          "type": "container",
+          "id": "86k98kyp",
+          "parentId": "xtbegq3q"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 3,
+            "width": 71,
+            "height": 73
+          },
+          "type": "container",
+          "id": "y8z3te4p",
+          "parentId": "86k98kyp"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 2,
+            "width": 71,
+            "height": 71
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "ww6pggta",
+          "parentId": "y8z3te4p"
+        },
+        {
+          "name": "图标",
+          "frame": {
+            "x": 6,
+            "y": 0,
+            "width": 54,
+            "height": 57
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "t08hnpfy",
+          "parentId": "y8z3te4p"
+        },
+        {
+          "name": "按钮文案",
+          "frame": {
+            "x": 16.934407177631783,
+            "y": 61.49132458025679,
+            "width": 36.00000000000001,
+            "height": 18
+          },
+          "type": "text",
+          "text": "福利",
+          "style": {
+            "color": "#fff9ea",
+            "fontSize": 18.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "tql1dbn9",
+          "parentId": "86k98kyp"
+        },
+        {
+          "name": "红点 (UIImage)",
+          "frame": {
+            "x": 50,
+            "y": 0,
+            "width": 24,
+            "height": 26
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "sv7uvnm2",
+          "parentId": "86k98kyp"
+        },
+        {
+          "name": "福利入口 3 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 166,
+            "width": 71,
+            "height": 74.49132458025679
+          },
+          "type": "container",
+          "id": "qveqmoau",
+          "parentId": "xtbegq3q"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 71,
+            "height": 71
+          },
+          "type": "container",
+          "id": "3lyhorym",
+          "parentId": "qveqmoau"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 71,
+            "height": 71
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "5cw1q286",
+          "parentId": "3lyhorym"
+        },
+        {
+          "name": "图标",
+          "frame": {
+            "x": 6,
+            "y": 0,
+            "width": 54,
+            "height": 55
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "sn0fs50l",
+          "parentId": "3lyhorym"
+        },
+        {
+          "name": "按钮文案",
+          "frame": {
+            "x": 16.934407177631783,
+            "y": 56.49132458025679,
+            "width": 36.00000000000001,
+            "height": 18
+          },
+          "type": "text",
+          "text": "福利",
+          "style": {
+            "color": "#fff9ea",
+            "fontSize": 18.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "m5433c8x",
+          "parentId": "qveqmoau"
+        },
+        {
+          "name": "福利入口 2 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 84,
+            "width": 71,
+            "height": 74.49132458025679
+          },
+          "type": "container",
+          "id": "2cx8iqm2",
+          "parentId": "xtbegq3q"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 71,
+            "height": 71
+          },
+          "type": "container",
+          "id": "iqzg3zoz",
+          "parentId": "2cx8iqm2"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 71,
+            "height": 71
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "3y2246lg",
+          "parentId": "iqzg3zoz"
+        },
+        {
+          "name": "图标",
+          "frame": {
+            "x": 6,
+            "y": 0,
+            "width": 54,
+            "height": 55
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "lcc4qjyg",
+          "parentId": "iqzg3zoz"
+        },
+        {
+          "name": "按钮文案",
+          "frame": {
+            "x": 16.934407177631783,
+            "y": 56.49132458025679,
+            "width": 36.00000000000001,
+            "height": 18
+          },
+          "type": "text",
+          "text": "福利",
+          "style": {
+            "color": "#fff9ea",
+            "fontSize": 18.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "7sj12tqv",
+          "parentId": "2cx8iqm2"
+        },
+        {
+          "name": "福利入口 1 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 74,
+            "height": 76.49132458025679
+          },
+          "type": "container",
+          "id": "q5j6xp2o",
+          "parentId": "xtbegq3q"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 2,
+            "width": 71,
+            "height": 71
+          },
+          "type": "container",
+          "id": "8vkh0p0t",
+          "parentId": "q5j6xp2o"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 71,
+            "height": 71
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "rdwz7kq5",
+          "parentId": "8vkh0p0t"
+        },
+        {
+          "name": "图标",
+          "frame": {
+            "x": 6,
+            "y": 2,
+            "width": 54,
+            "height": 53
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "i3x1xeui",
+          "parentId": "8vkh0p0t"
+        },
+        {
+          "name": "按钮文案",
+          "frame": {
+            "x": 16.934407177631783,
+            "y": 58.49132458025679,
+            "width": 36.00000000000001,
+            "height": 18
+          },
+          "type": "text",
+          "text": "福利",
+          "style": {
+            "color": "#fff9ea",
+            "fontSize": 18.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "kbdujydp",
+          "parentId": "q5j6xp2o"
+        },
+        {
+          "name": "红点 (UIImage)",
+          "frame": {
+            "x": 50,
+            "y": 0,
+            "width": 24,
+            "height": 26
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "psd5ffgg",
+          "parentId": "q5j6xp2o"
+        },
+        {
+          "name": "地图领地标记",
+          "frame": {
+            "x": 25,
+            "y": 1134,
+            "width": 76,
+            "height": 85
+          },
+          "type": "container",
+          "id": "8qrebftk",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "标记底板",
+          "frame": {
+            "x": 1,
+            "y": 9,
+            "width": 71,
+            "height": 71
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "ohk6nje7",
+          "parentId": "8qrebftk"
+        },
+        {
+          "name": "领地图标",
+          "frame": {
+            "x": 15,
+            "y": 24,
+            "width": 44,
+            "height": 35
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "hvpvnm4g",
+          "parentId": "8qrebftk"
+        },
+        {
+          "name": "距离底板",
+          "frame": {
+            "x": 0,
+            "y": 66,
+            "width": 76,
+            "height": 19
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "97odtt8a",
+          "parentId": "8qrebftk"
+        },
+        {
+          "name": "距离数值",
+          "frame": {
+            "x": 12.53181928700814,
+            "y": 65.90239761788553,
+            "width": 49.805419921875014,
+            "height": 18
+          },
+          "type": "text",
+          "text": "722里",
+          "style": {
+            "color": "#f6f5e2",
+            "fontSize": 18.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "7rn6rex8",
+          "parentId": "8qrebftk"
+        },
+        {
+          "name": "指向箭头",
+          "frame": {
+            "x": 9,
+            "y": 0,
+            "width": 21,
+            "height": 26
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "trw4ph5a",
+          "parentId": "8qrebftk"
+        },
+        {
+          "name": "队伍队列",
+          "frame": {
+            "x": 664,
+            "y": 735,
+            "width": 78,
+            "height": 421
+          },
+          "type": "container",
+          "id": "28kkyhv9",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "锁定队伍槽 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 343,
+            "width": 78,
+            "height": 78
+          },
+          "type": "container",
+          "id": "0ud201k7",
+          "parentId": "28kkyhv9"
+        },
+        {
+          "name": "@disabled",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "container",
+          "id": "xzamxv05",
+          "parentId": "0ud201k7"
+        },
+        {
+          "name": "队列头像底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "enqhig6q",
+          "parentId": "xzamxv05"
+        },
+        {
+          "name": "锁定图标",
+          "frame": {
+            "x": 25,
+            "y": 23,
+            "width": 29,
+            "height": 33
+          },
+          "style": {
+            "opacity": 0.5019607843137255
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "w5hijs36",
+          "parentId": "xzamxv05"
+        },
+        {
+          "name": "添加队伍 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 259,
+            "width": 78,
+            "height": 78
+          },
+          "type": "container",
+          "id": "zqgwjqy7",
+          "parentId": "28kkyhv9"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "container",
+          "id": "jhgi19z2",
+          "parentId": "zqgwjqy7"
+        },
+        {
+          "name": "队列头像底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "f7d4wfn0",
+          "parentId": "jhgi19z2"
+        },
+        {
+          "name": "添加图标",
+          "frame": {
+            "x": 24,
+            "y": 24,
+            "width": 31,
+            "height": 31
+          },
+          "style": {
+            "opacity": 0.4
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "1nr6d0ba",
+          "parentId": "jhgi19z2"
+        },
+        {
+          "name": "队伍 3 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 175,
+            "width": 78,
+            "height": 78
+          },
+          "type": "container",
+          "id": "qq0j2hhz",
+          "parentId": "28kkyhv9"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "container",
+          "id": "b0z0vylu",
+          "parentId": "qq0j2hhz"
+        },
+        {
+          "name": "队列头像底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "yai8ljo5",
+          "parentId": "b0z0vylu"
+        },
+        {
+          "name": "队列头像",
+          "frame": {
+            "x": 4,
+            "y": 4,
+            "width": 69,
+            "height": 69
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "e9tdd0wz",
+          "parentId": "b0z0vylu"
+        },
+        {
+          "name": "队伍 2 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 87,
+            "width": 78,
+            "height": 78
+          },
+          "type": "container",
+          "id": "xhzfhlm8",
+          "parentId": "28kkyhv9"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "container",
+          "id": "8v31ezpb",
+          "parentId": "xhzfhlm8"
+        },
+        {
+          "name": "队列头像底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "wwxgdtgr",
+          "parentId": "8v31ezpb"
+        },
+        {
+          "name": "队列头像",
+          "frame": {
+            "x": 4,
+            "y": 4,
+            "width": 69,
+            "height": 69
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "hdfmpuyp",
+          "parentId": "8v31ezpb"
+        },
+        {
+          "name": "队伍 1 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "container",
+          "id": "mm0b9rmx",
+          "parentId": "28kkyhv9"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "container",
+          "id": "lzoi7hz4",
+          "parentId": "mm0b9rmx"
+        },
+        {
+          "name": "队列头像底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 78,
+            "height": 78
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "fu5r5215",
+          "parentId": "lzoi7hz4"
+        },
+        {
+          "name": "队列头像",
+          "frame": {
+            "x": 4,
+            "y": 4,
+            "width": 69,
+            "height": 69
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "y0asbptu",
+          "parentId": "lzoi7hz4"
+        },
+        {
+          "name": "小地图",
+          "frame": {
+            "x": 571,
+            "y": 511,
+            "width": 168,
+            "height": 179
+          },
+          "type": "container",
+          "id": "4kz387vn",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "地图视图",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 168,
+            "height": 168
+          },
+          "type": "container",
+          "id": "uyt8e2my",
+          "parentId": "4kz387vn"
+        },
+        {
+          "name": "小地图底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 168,
+            "height": 168
+          },
+          "style": {
+            "opacity": 0.30196078431372547
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "zh7wmecm",
+          "parentId": "uyt8e2my"
+        },
+        {
+          "name": "小地图图像",
+          "frame": {
+            "x": 4,
+            "y": 4,
+            "width": 160,
+            "height": 160
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "ms2x6ah6",
+          "parentId": "uyt8e2my"
+        },
+        {
+          "name": "小地图边框",
+          "frame": {
+            "x": 7,
+            "y": 7,
+            "width": 154,
+            "height": 154
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "53hmjau5",
+          "parentId": "uyt8e2my"
+        },
+        {
+          "name": "当前位置指针",
+          "frame": {
+            "x": 77,
+            "y": 70,
+            "width": 23,
+            "height": 21
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "shb9cbjl",
+          "parentId": "uyt8e2my"
+        },
+        {
+          "name": "地图坐标",
+          "frame": {
+            "x": 11,
+            "y": 150,
+            "width": 156,
+            "height": 29
+          },
+          "type": "container",
+          "id": "qm0771vj",
+          "parentId": "4kz387vn"
+        },
+        {
+          "name": "坐标底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 156,
+            "height": 29
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "zg72ny90",
+          "parentId": "qm0771vj"
+        },
+        {
+          "name": "定位图标",
+          "frame": {
+            "x": 13,
+            "y": 5,
+            "width": 18,
+            "height": 21
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "guo9fajy",
+          "parentId": "qm0771vj"
+        },
+        {
+          "name": "坐标值",
+          "frame": {
+            "x": 39.09472656250091,
+            "y": 5.407919584969022,
+            "width": 101.373046875,
+            "height": 18
+          },
+          "type": "text",
+          "text": "220:11:140",
+          "style": {
+            "color": "#fffcec",
+            "fontSize": 18,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "v4fv7llc",
+          "parentId": "qm0771vj"
+        },
+        {
+          "name": "玩家信息",
+          "frame": {
+            "x": 9,
+            "y": 501,
+            "width": 257,
+            "height": 128
+          },
+          "type": "container",
+          "id": "b56a0am4",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "玩家名片",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 257,
+            "height": 94
+          },
+          "type": "container",
+          "id": "1c7ralfa",
+          "parentId": "b56a0am4"
+        },
+        {
+          "name": "名称与战力底板",
+          "frame": {
+            "x": 66,
+            "y": 14,
+            "width": 191,
+            "height": 73
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "iyrmybxt",
+          "parentId": "1c7ralfa"
+        },
+        {
+          "name": "玩家名称",
+          "frame": {
+            "x": 101.28627485341302,
+            "y": 21.971305049006787,
+            "width": 132.00000000000003,
+            "height": 22
+          },
+          "type": "text",
+          "text": "快乐小狗快乐",
+          "style": {
+            "color": "#f7f7f7",
+            "fontSize": 22.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "2kjpl0ou",
+          "parentId": "1c7ralfa"
+        },
+        {
+          "name": "战力数值",
+          "frame": {
+            "x": 135.34259605694888,
+            "y": 55.41638422625692,
+            "width": 83.77462768554689,
+            "height": 22
+          },
+          "type": "text",
+          "text": "11101w",
+          "style": {
+            "color": "#fff4cb",
+            "fontSize": 22.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "wjnpkubh",
+          "parentId": "1c7ralfa"
+        },
+        {
+          "name": "战力图标",
+          "frame": {
+            "x": 99,
+            "y": 54,
+            "width": 24,
+            "height": 27
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "f79tsixy",
+          "parentId": "1c7ralfa"
+        },
+        {
+          "name": "玩家头像 (UIButton)",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 95,
+            "height": 94
+          },
+          "type": "container",
+          "id": "td8rz4ed",
+          "parentId": "1c7ralfa"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 7,
+            "y": 6,
+            "width": 88,
+            "height": 88
+          },
+          "type": "container",
+          "id": "oqcmjvx6",
+          "parentId": "td8rz4ed"
+        },
+        {
+          "name": "头像框",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 88,
+            "height": 88
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "giqadda1",
+          "parentId": "oqcmjvx6"
+        },
+        {
+          "name": "头像图像",
+          "frame": {
+            "x": 7,
+            "y": 6,
+            "width": 76,
+            "height": 76
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "4e4o8wfg",
+          "parentId": "oqcmjvx6"
+        },
+        {
+          "name": "玩家等级",
+          "frame": {
+            "x": 0,
+            "y": 4,
+            "width": 32,
+            "height": 32
+          },
+          "type": "container",
+          "id": "javggqws",
+          "parentId": "td8rz4ed"
+        },
+        {
+          "name": "等级底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 32,
+            "height": 32
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "x6s3x68a",
+          "parentId": "javggqws"
+        },
+        {
+          "name": "等级数值",
+          "frame": {
+            "x": 3.450017931948649,
+            "y": 4.176393991881923,
+            "width": 23.559570312500004,
+            "height": 20
+          },
+          "type": "text",
+          "text": "66",
+          "style": {
+            "color": "#f7f7f7",
+            "fontSize": 20.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "dsvitp13",
+          "parentId": "javggqws"
+        },
+        {
+          "name": "红点 (UIImage)",
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 24,
+            "height": 26
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "8sqp3hml",
+          "parentId": "td8rz4ed"
+        },
+        {
+          "name": "兵力",
+          "frame": {
+            "x": 10,
+            "y": 102,
+            "width": 158,
+            "height": 26
+          },
+          "type": "container",
+          "id": "ogf9tgcd",
+          "parentId": "b56a0am4"
+        },
+        {
+          "name": "兵力底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 158,
+            "height": 26
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "infbgtgd",
+          "parentId": "ogf9tgcd"
+        },
+        {
+          "name": "兵力图标",
+          "frame": {
+            "x": 9,
+            "y": 1,
+            "width": 20,
+            "height": 24
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "2zy7665u",
+          "parentId": "ogf9tgcd"
+        },
+        {
+          "name": "兵力数值",
+          "frame": {
+            "x": 35.067280712788026,
+            "y": 2.731314814631787,
+            "width": 78.43841552734376,
+            "height": 21.23992919921875
+          },
+          "type": "text",
+          "text": "100/100",
+          "style": {
+            "color": "#f7f7f7",
+            "fontSize": 20.000000000000004,
+            "fontWeight": 700,
+            "italic": false,
+            "textAlign": "center"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "cjbagzns",
+          "parentId": "ogf9tgcd"
+        },
+        {
+          "name": "补充兵力 (UIButton)",
+          "frame": {
+            "x": 125,
+            "y": 3,
+            "width": 18,
+            "height": 18
+          },
+          "type": "container",
+          "id": "4e5xd2gf",
+          "parentId": "ogf9tgcd"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 18,
+            "height": 18
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "7jhzziyj",
+          "parentId": "4e5xd2gf"
+        },
+        {
+          "name": "系统胶囊",
+          "frame": {
+            "x": 564,
+            "y": 435,
+            "width": 169,
+            "height": 61
+          },
+          "type": "container",
+          "id": "8gc8hg9c",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "右上角系统胶囊",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 169,
+            "height": 61
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "uw5ak94m",
+          "parentId": "8gc8hg9c"
+        },
+        {
+          "name": "顶部资源栏",
+          "frame": {
+            "x": 17,
+            "y": 456,
+            "width": 367,
+            "height": 56.9377081350367
+          },
+          "type": "container",
+          "id": "nvny49t5",
+          "parentId": "cmz0l2zv"
+        },
+        {
+          "name": "体力",
+          "frame": {
+            "x": 248,
+            "y": 0,
+            "width": 119,
+            "height": 56.9377081350367
+          },
+          "type": "container",
+          "id": "xhv6pp2a",
+          "parentId": "nvny49t5"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 119,
+            "height": 33
+          },
+          "style": {
+            "opacity": 0.9019607843137255
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "ngn4ubpd",
+          "parentId": "xhv6pp2a"
+        },
+        {
+          "name": "数量",
+          "frame": {
+            "x": 39.157198546221025,
+            "y": 7.437708135036701,
+            "width": 48.20399856567383,
+            "height": 49.5
+          },
+          "type": "text",
+          "text": "256W\u0003",
+          "style": {
+            "color": "#e1e1e1",
+            "fontSize": 18,
+            "fontWeight": 700,
+            "italic": false,
+            "underline": false,
+            "strikethrough": false,
+            "textAlign": "left"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "3poafiqm",
+          "parentId": "xhv6pp2a"
+        },
+        {
+          "name": "资源图标",
+          "frame": {
+            "x": 4,
+            "y": 3,
+            "width": 30,
+            "height": 27
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "vmpiby3m",
+          "parentId": "xhv6pp2a"
+        },
+        {
+          "name": "购买体力 (UIButton)",
+          "frame": {
+            "x": 93,
+            "y": 7,
+            "width": 18,
+            "height": 18
+          },
+          "type": "container",
+          "id": "jekefxrm",
+          "parentId": "xhv6pp2a"
+        },
+        {
+          "name": "@normal",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 18,
+            "height": 18
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "brczwrn9",
+          "parentId": "jekefxrm"
+        },
+        {
+          "name": "钻石",
+          "frame": {
+            "x": 124,
+            "y": 0,
+            "width": 119,
+            "height": 56.9377081350367
+          },
+          "type": "container",
+          "id": "cc8k01p5",
+          "parentId": "nvny49t5"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 119,
+            "height": 33
+          },
+          "style": {
+            "opacity": 0.9019607843137255
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "rsspph3h",
+          "parentId": "cc8k01p5"
+        },
+        {
+          "name": "数量",
+          "frame": {
+            "x": 39.157198546221025,
+            "y": 7.437708135036701,
+            "width": 48.20399856567383,
+            "height": 49.5
+          },
+          "type": "text",
+          "text": "256W\u0003",
+          "style": {
+            "color": "#e1e1e1",
+            "fontSize": 18,
+            "fontWeight": 700,
+            "italic": false,
+            "underline": false,
+            "strikethrough": false,
+            "textAlign": "left"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "6ikmfu7s",
+          "parentId": "cc8k01p5"
+        },
+        {
+          "name": "资源图标",
+          "frame": {
+            "x": 5,
+            "y": 3,
+            "width": 29,
+            "height": 26
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "6rk9er0s",
+          "parentId": "cc8k01p5"
+        },
+        {
+          "name": "货币",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 119,
+            "height": 56.9377081350367
+          },
+          "type": "container",
+          "id": "vlyav0lz",
+          "parentId": "nvny49t5"
+        },
+        {
+          "name": "底板",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 119,
+            "height": 33
+          },
+          "style": {
+            "opacity": 0.9019607843137255
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "unx2sj8q",
+          "parentId": "vlyav0lz"
+        },
+        {
+          "name": "数量",
+          "frame": {
+            "x": 39.157198546221025,
+            "y": 7.437708135036701,
+            "width": 48.20399856567383,
+            "height": 49.5
+          },
+          "type": "text",
+          "text": "256W\u0003",
+          "style": {
+            "color": "#e1e1e1",
+            "fontSize": 18,
+            "fontWeight": 700,
+            "italic": false,
+            "underline": false,
+            "strikethrough": false,
+            "textAlign": "left"
+          },
+          "widget": {
+            "wordWrap": false,
+            "overflow": "visible",
+            "valign": "middle"
+          },
+          "id": "pzzxzyye",
+          "parentId": "vlyav0lz"
+        },
+        {
+          "name": "资源图标",
+          "frame": {
+            "x": 6,
+            "y": 3,
+            "width": 28,
+            "height": 27
+          },
+          "type": "image",
+          "image": {
+            "builtin": "image/default"
+          },
+          "id": "ywbzkijg",
+          "parentId": "vlyav0lz"
+        }
+      ],
+      "artPsd": {
+        "source": "主界面2-原型导入.psd",
+        "documentId": "a57d35fd-24bc-4a62-8009-b419d3f6c234"
       }
     }
   ],

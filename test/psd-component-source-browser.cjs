@@ -47,8 +47,8 @@ async function main() {
     const generated = [];
     const collect = download => generated.push(download);
     page.on("download", collect);
-    await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
-    await page.waitForFunction(() => document.querySelectorAll('[data-art-state="error"]').length === 2);
+    await page.getByRole("button", { name: "原型资源", exact: true }).click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-preview-ready="true"]').length === 2);
     await menu("生成 PSD");
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).pages[0].psdSync, storageKey);
     await page.waitForFunction(() => document.querySelectorAll("[data-art-state]").length === 0);

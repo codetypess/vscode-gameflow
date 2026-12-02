@@ -2,7 +2,7 @@
   "name": "vscode-gameflow",
   "displayName": "原型工作台",
   "description": "在 VS Code 中分析策划需求并组织游戏 UI 页面画布。",
-  "version": "0.1.21",
+  "version": "0.1.25",
   "publisher": "codetypess",
   "license": "MIT",
   "icon": "assets/extension-icon.png",

@@ -6,6 +6,8 @@ import { paintSlice } from "./paint-slice";
 export type RuntimeResource = SliceResourceState<HTMLCanvasElement | HTMLImageElement>;
 export interface Resources {
   mode?: ResourceMode;
+  /** In-memory artwork and measured embedded images, independent of disk-export loading. */
+  artworkState?: object;
   forPage?(page: import("../../shared/model").GameFlowPage): Resources;
   memoryEntries?: ReadonlyMap<string, RuntimeResource>;
   diskEntries?: ReadonlyMap<string, RuntimeResource>;

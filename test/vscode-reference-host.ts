@@ -17,7 +17,7 @@ export class Uri {
     uri.fragment = change.fragment ?? this.fragment;
     return uri;
   }
-  static joinPath(uri: Uri, ...parts: string[]) { return new Uri(posix.join(uri.path, ...parts)); }
+  static joinPath(uri: Uri, ...parts: string[]) { return uri.with({ path: posix.join(uri.path, ...parts) }); }
   static parse(value: string) {
     const url = new URL(value);
     const uri = new Uri(decodeURIComponent(url.pathname));

@@ -5,7 +5,7 @@ import { canvasPropertyLabel } from "./editor/override-properties";
 import type { CanvasOverrideGroup, CanvasOverrideManager } from "./editor/override-panel";
 import { sliderOwner } from "../shared/ui-parts";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ArrowLeft, Box, Check, ChevronDown, ChevronRight, Focus, FileImage, FileInput, GitMerge, Layers3, LayoutDashboard, LayoutPanelTop, Link2, Minus, MousePointerClick, Plus, Redo2, Save, Scissors, SquareDashed, Undo2 } from "lucide-react";
+import { ArrowLeft, Box, Check, ChevronDown, ChevronRight, Focus, FileImage, FileInput, GitMerge, LayoutDashboard, LayoutPanelTop, Link2, Minus, MousePointerClick, Plus, Redo2, Save, Scissors, SquareDashed, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { CanvasReference, Frame, GameFlowNode, GameFlowPage, PageRootType } from "../shared/model";
 import type { PrototypeCamera as Camera, PrototypeReveal } from "../shared/prototype-navigation";
@@ -113,7 +113,8 @@ function IconTool({ label, active, disabled, onClick, children }: { label: strin
 export function App() {
   const extensionUpdate = useExtensionUpdate();
   const [mode, setMode] = useState<WorkspaceMode>("prototype");
-  const [resourceMode, setResourceMode] = useState<ResourceMode>("prototype");
+  // The editor's 原型 entry merges PSD artwork and prototype fallbacks.
+  const [resourceMode, setResourceMode] = useState<ResourceMode>("art");
   const psdEditor = usePsdEditor(() => switchMode("slice"));
   const openBrowserSlice = useRef<OpenBoundSlice>(null);
   const [openingSlice, setOpeningSlice] = useState(false);
@@ -263,9 +264,9 @@ export function App() {
   }, [compositions, livePageAssets, contentDocument, resourceMode]);
   const denseOverview = useMemo(() => resourcePages.reduce((count, item) => count + item.nodes.length, 0) >= 1000, [resourcePages]);
   const previewVersions = useMemo(() => pagePreviewVersions(contentDocument, sources, livePageAssets), [contentDocument, sources, livePageAssets]);
-  // At most 128 MiB of RGBA thumbnails across the three modes of this document.
+  // At most 128 MiB of RGBA thumbnails across the two modes of this document.
   const pageCapacity = 2 ** Math.ceil(Math.log2(Math.max(1, resourcePages.length)));
-  const previewPixels = Math.min(1536 ** 2, Math.floor(128 * 1024 ** 2 / (4 * 3 * pageCapacity)));
+  const previewPixels = Math.min(1536 ** 2, Math.floor(128 * 1024 ** 2 / (4 * 2 * pageCapacity)));
   const pagePsds = { ...loadedPsds, assets: livePageAssets, states: { ...loadedPsds.states, ...mappingErrors } };
   const canonicalPage = canvasDocument?.pages.find((item) => item.id === (editingId ?? selectedPageId)) ?? null;
   const projection = canonicalPage ? compositions.get(canonicalPage.id) : undefined;
@@ -932,7 +933,7 @@ export function App() {
         edit(() => candidate, null);
       }
       switchMode("prototype");
-      switchResourceMode("prototype");
+      switchResourceMode("art");
       enter(imported);
       setNotice([`已导入 ${nodes.length} 个图层`, imported.artPsd ? `已绑定 ${imported.artPsd.source}` : "",
         omitted ? `跳过 ${omitted} 个无可用像素的图层` : "", approximate ? "部分图层使用近似显示" : ""].filter(Boolean).join("，") + "。");
@@ -1107,16 +1108,17 @@ export function App() {
             const waiting = states.some(state => !state || state.status === "loading");
             const deferred = bindings.filter((_, i) => states[i]?.status === "deferred").map(([id]) => id);
             const stamps = states.flatMap(state => state?.fileStamp ? [state.fileStamp] : []);
-            const fastKey = deferPsd && !!plan?.complete && !!bindings.length && stamps.length === bindings.length;
+            const fastKey = deferPsd && !!plan?.complete && !!bindings.length && stamps.length === bindings.length && !states.some(state => state?.status === "error");
             const probe = deferPsd && (waiting || deferred.length > 0);
             const showArtStatus = artBlocked && (!probe || !item.artPsd || !!mappingErrors[item.id] || loadedPsds.states[item.id]?.status === "error");
             const status = showArtStatus ? <PageArtState page={item} actions={pagePsds} zoom={camera.zoom} /> : null;
-            const version = [previewVersions.get(item.id), previewIdentity(plan), ...stamps, frame.width, frame.height, resourceMode, resourceMode === "prototype" ? 0 : previewIdentity(runtimeResources),
+            const version = [previewVersions.get(item.id), previewIdentity(plan), ...stamps, frame.width, frame.height, resourceMode, previewIdentity(resourceMode === "prefab" ? runtimeResources : runtimeResources.artworkState),
               previewIdentity(colorPreview), showContainerOutlines, themeRevision, previewPixels].join("|");
             return <CanvasBoard key={previewGeneration + ":" + item.id} generation={previewGeneration} waiting={waiting || !deferPsd && deferred.length > 0}
               requestArtwork={deferred.length ? () => loadedPsds.requireArtwork(deferred) : undefined} id={item.id} frame={frame} prototype={outer && inner ? { ...outer, x: -inner.x, y: -inner.y } : undefined} editing={editing} queue={previewQueue} mode={resourceMode}
               version={version} pixels={previewPixels} zoom={camera.zoom} live={snapshotPage === item.id} foreground={foreground}
               digest={async foregroundKey => {
+                if (states.some(state => state?.status === "error") || mappingErrors[item.id]) return;
                 if (fastKey) {
                   const options: unknown[] = [resourceMode, designSize, frame.width, frame.height, showContainerOutlines, colorPreview];
                   if (foregroundKey) options.push(foregroundKey);
@@ -1170,7 +1172,7 @@ export function App() {
         <div className="canvas-toolbar floating-panel" onPointerDown={(event) => event.stopPropagation()}>
           <IconTool label="直选模式" active={directSelection} onClick={() => setDirectSelection(!directSelection)}><MousePointerClick size={19} /></IconTool>
           <IconTool label="虚线框" active={showContainerOutlines} onClick={() => setShowContainerOutlines(!showContainerOutlines)}><SquareDashed size={19} /></IconTool>
-          <Separator orientation="vertical" /><div className="resource-mode-tools" role="group" aria-label="资源显示模式">{([{ id: "prototype", label: "原型", icon: PrototypeIcon }, { id: "art", label: "美术 PSD", icon: Layers3 }, { id: "prefab", label: "预制体", icon: Box }] as const).map(({ id, label, icon: Icon }) => <IconTool key={id} label={label + "资源"} active={resourceMode === id} onClick={() => switchResourceMode(id)}><Icon size={17} /></IconTool>)}</div>
+          <Separator orientation="vertical" /><div className="resource-mode-tools" role="group" aria-label="资源显示模式">{([{ id: "art", label: "原型", icon: PrototypeIcon }, { id: "prefab", label: "预制体", icon: Box }] as const).map(({ id, label, icon: Icon }) => <IconTool key={id} label={label + "资源"} active={resourceMode === id} onClick={() => switchResourceMode(id)}><Icon size={17} /></IconTool>)}</div>
           <Separator orientation="vertical" /><Popover open={insertOpen} onOpenChange={setInsertOpen}><PopoverTrigger asChild><Button size="icon" variant="ghost" className="toolbar-button insert-trigger" aria-label="添加页面或控件"><Plus size={20} /><ChevronDown size={9} /></Button></PopoverTrigger><PopoverContent side="top" align="start" collisionPadding={12} className="insert-menu" aria-label="添加页面或控件菜单">
             <div className="menu-heading">添加到画布</div>
             <div className="insert-grid" role="group" aria-label="添加到画布">{PAGE_ROOT_TYPES.map((type) => { const Icon = type === "UIBox" ? LayoutDashboard : LayoutPanelTop; return <button key={type} onClick={() => addPage(type)}><Icon size={16} /><span>{PAGE_ROOTS[type].label} <small className="menu-class">({type})</small></span></button>; })}</div>

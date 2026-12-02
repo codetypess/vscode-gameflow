@@ -89,7 +89,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await send(fixture); await settle();
     await page.locator('.psd-workspace[aria-label="PSD 切图工作区"] .psd-tree-row').first().waitFor({ state: "attached" });
     await settle(); await expectMode("原型");
-    await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+    await page.getByRole("button", { name: "预制体资源", exact: true }).click();
     assert.equal(await page.locator('[data-art-state="unbound"]').count(), 1);
     assert.equal(await page.locator(".page-group").getByRole("button", { name: "生成 PSD", exact: true }).count(), 1);
     assert.equal(await page.locator(".page-group").getByRole("button", { name: "绑定 PSD", exact: true }).count(), 1);

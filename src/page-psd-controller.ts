@@ -34,6 +34,17 @@ function fileKey(uri: vscode.Uri) {
   const path = uri.scheme === "file" && /^\/[a-z]:\//i.test(uri.path) ? uri.path.toLowerCase() : uri.path;
   return JSON.stringify([uri.scheme, uri.authority, path]);
 }
+/** Only an unambiguous whole-file binding can identify a restored parent PSD. */
+export function boundPagePsdId(document: GameFlowDocument, owner: vscode.Uri, target: vscode.Uri): string | undefined {
+  const ids = new Set<string>();
+  const targetKey = fileKey(target);
+  for (const { artPsd } of document.pages) {
+    if (!artPsd) continue;
+    const { file, layerPath } = splitPsdBindingSource(artPsd.source);
+    if (!layerPath && fileKey(vscode.Uri.joinPath(owner, "..", file)) === targetKey) ids.add(artPsd.documentId);
+  }
+  return ids.size === 1 ? ids.values().next().value : undefined;
+}
 function relativeSource(owner: vscode.Uri, target: vscode.Uri) {
   if (owner.scheme !== target.scheme || owner.authority !== target.authority) throw new Error("PSD 与 GameFlow 必须位于同一文件系统。");
   const windowsFiles = owner.scheme === "file" && /^\/[a-z]:\//i.test(owner.path) && /^\/[a-z]:\//i.test(target.path);
@@ -565,7 +576,8 @@ export class PagePsdController {
         if (componentBindings.length) replaced = { uri, hash: bytesHash(bytes), previous };
       }
       const existing = doc.psds.get(uri.toString());
-      const previewId = request.action === "load" ? page.artPsd!.documentId : undefined;
+      const previewId = request.action === "load" ? page.artPsd!.documentId
+        : request.action === "slice" ? boundPagePsdId(parseGameFlowDocument(doc.getText()), doc.uri, uri) : undefined;
       const joinedLoad = this.pending.has(useKey);
       const psd = await this.ensure(doc, uri, request.action, previewId);
       if (request.action === "slice") {

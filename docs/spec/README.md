@@ -11,7 +11,7 @@ The complete workflow is defined in [../spec-driven-development.md](../spec-driv
 
 ## Current Baseline
 
-The repository now includes a runnable VS Code extension scaffold, a game UI prototype editor, PSD slice/nine-grid configuration, PNG/provenance export, three image resource modes, prototype PSD generation and current-page Prefab export. The baseline records document authority, the host/Webview boundary, canvas and layer editing, PSD metadata output and VS Code-themed controls; Agent integration, automatic planning-document analysis, complete PSD merging and full target-engine integration remain future work.
+The repository now includes a runnable VS Code extension scaffold, a game UI prototype editor, PSD slice/nine-grid configuration, PNG/provenance export, merged prototype/PSD and prefab image resource modes, prototype PSD generation and current-page Prefab export. The baseline records document authority, the host/Webview boundary, canvas and layer editing, PSD metadata output and VS Code-themed controls; Agent integration, automatic planning-document analysis, complete PSD merging and full target-engine integration remain future work.
 
 When the first non-trivial work item establishes a lasting rule, create the smallest relevant numbered baseline spec and add it to the baseline map below. Suggested numbers are conventions, not requirements:
 
@@ -33,6 +33,8 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 | [12-internal-extension-distribution.md](12-internal-extension-distribution.md) | Internal VSIX publication, per-plugin metadata and embedded self-updates |
 
 ## Active Work Items
+
+- [合并原型与 PSD 预览](merged-prototype-psd-preview.md) — PSD 图层优先，未匹配及不可用时逐控件保留原型图片。
 
 - [更新检查遇到全零 JSON](self-update-json-errors.md) — 验签后自动重建损坏的本地状态，保留可恢复的修订号和待生效版本。
 

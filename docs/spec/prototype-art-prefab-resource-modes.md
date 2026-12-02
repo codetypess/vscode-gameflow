@@ -1,6 +1,8 @@
 # 原型、美术 PSD 与预制体资源模式重设计
 
 Status: Verifying
+
+工具栏与预览回退规则已由 [合并原型与 PSD 预览](merged-prototype-psd-preview.md) 更新：对外仅原型/预制体两个入口，纯 prototype 内部语义继续用于生成原型 PSD。
 Date: 2026-11-18
 Scope: 原型画布的三种资源显示模式、内置占位资源、UIButton 三态图片、UIBox 背景图片、Radio/Checkbox 与 Slider 图片、ProgressBar 横向/圆形模式及 PSD/Prefab 资源映射与输出。
 

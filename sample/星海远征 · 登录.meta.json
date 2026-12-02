@@ -353,7 +353,8 @@
       "config": {
         "enabled": true,
         "name": "@normal",
-        "nineGrid": null
+        "nineGrid": null,
+        "composite": true
       },
       "metadata": {
         "namespace": "com.codetypes.gameflow",
@@ -363,7 +364,8 @@
         "slicing": {
           "enabled": true,
           "name": "@normal",
-          "nineGrid": null
+          "nineGrid": null,
+          "composite": true
         }
       }
     },
@@ -395,7 +397,7 @@
       "nativeId": 12,
       "name": "@normal",
       "config": {
-        "enabled": true,
+        "enabled": false,
         "name": "@normal",
         "nineGrid": {
           "left": 14,
@@ -417,7 +419,7 @@
           "slot": "normalSkin"
         },
         "slicing": {
-          "enabled": true,
+          "enabled": false,
           "name": "@normal",
           "nineGrid": {
             "left": 14,

@@ -108,14 +108,18 @@ async function main() {
       const count = bindings.length;
       const waitMode = async mode => {
         const pictures = frame.locator(`[data-preview-mode="${mode}"][data-preview-ready="true"] > :is(canvas,img)`);
-        await until(async () => (await pictures.count()) === count, mode + " whole page previews");
+        await until(async () => (await pictures.count()) === count, mode + " whole page previews").catch(async error => {
+          console.error(await frame.locator(".page-group").evaluateAll(boards => boards.map(b => ({ id: b.dataset.pageId,
+            loading: b.dataset.previewAssetsLoading, ready: b.querySelector("[data-preview-ready]")?.outerHTML.slice(0, 180),
+            status: b.querySelector("[data-art-state]")?.textContent, fallback: !!b.querySelector(".page-surface"),
+            active: b.hasAttribute("data-preview-active"), stage: !!b.querySelector(".preview-stage"), importLoading: b.querySelector(".page-surface")?.dataset.previewLoading,
+            imagesPending: [...b.querySelectorAll("img")].filter(i => !i.complete).length,
+            pending: b.querySelectorAll('[data-resource-status="loading"]').length, errors: [...b.querySelectorAll('[data-resource-status="error"],.slice-resource-error')].map(n => n.textContent) }))));
+          throw error;
+        });
         return pictures.evaluateAll(nodes => nodes.map(n => n.dataset.previewSource));
       };
-      const art = async () => {
-        await waitMode("prototype");
-        await frame.getByRole("button", {name:"美术 PSD资源", exact:true}).click();
-        return waitMode("art");
-      };
+      const art = () => waitMode("art");
       const original = path.join(path.dirname(source), bindings[0]), copy = path.join(temp, bindings[0]);
       const reopen = async (i, update) => {
         fs.writeFileSync(file + ".switch" + i, "");
@@ -126,9 +130,11 @@ async function main() {
         frame = await findFrame();
       };
       const cold = await art();
-      assert.ok(cold.every(s => s === "render"));
+      // The profile starts empty. A dependency becoming ready can rehydrate a PNG
+      // already generated during this cold open, before all boards are ready.
+      assert.ok(cold.every(s => s === "render" || s === "disk"));
       const dir = path.join(user, "globalStorage/codetypess.vscode-gameflow/page-previews");
-      await until(() => fs.existsSync(dir) && fs.readdirSync(dir).filter(n => n.endsWith(".png")).length >= count * 2, "disk cache populated");
+      await until(() => fs.existsSync(dir) && fs.readdirSync(dir).filter(n => n.endsWith(".png")).length >= count, "disk cache populated");
       await reopen(1, () => {
         // An invalid PSD proves a hit needs neither the file contents nor a layer tree.
         fs.writeFileSync(copy, Buffer.alloc(fs.statSync(copy).size));
@@ -144,9 +150,16 @@ async function main() {
       assert.equal(configChanged[0], "render");
       // A same-size external save while the editor stays open must invalidate the live picture.
       const board = frame.locator(".page-group").first();
+      await frame.evaluate(() => window.addEventListener("message", ({data}) => {
+        if (data?.type === "pagePsdResult" && data.error) window.failedUpdatedPsd = true;
+      }));
+      const oldPreview = await board.locator('[data-preview-ready="true"] > :is(canvas,img)').evaluate(n => n instanceof HTMLCanvasElement ? n.toDataURL() : n.src);
       fs.writeFileSync(copy, Buffer.alloc(fs.statSync(copy).size));
-      await board.locator('[data-art-state="error"]').waitFor();
-      assert.equal(await board.locator('[data-preview-mode="art"]').count(), 0);
+      await until(() => frame.evaluate(() => window.failedUpdatedPsd), "invalid PSD detected");
+      await waitMode("art");
+      assert.equal(await board.locator('[data-art-state="error"]').count(), 0, "broken PSD falls back to prototype");
+      const fallbackPreview = await board.locator('[data-preview-ready="true"] > :is(canvas,img)').evaluate(n => n instanceof HTMLCanvasElement ? n.toDataURL() : n.src);
+      assert.notEqual(fallbackPreview, oldPreview, "broken PSD must replace old artwork with prototype fallback");
       const restored = fs.readFileSync(original);
       const expectedHash = require("node:crypto").createHash("sha256").update(restored).digest("hex");
       await frame.evaluate(hash => {
@@ -340,7 +353,7 @@ async function main() {
     if (process.env.GAMEFLOW_SWITCH_MODES) {
       const transform = await world.evaluate(el => el.style.transform);
       const results = [];
-      for (const mode of ["美术 PSD资源", "预制体资源", "原型资源", "美术 PSD资源", "预制体资源", "原型资源"]) {
+      for (const mode of ["预制体资源", "原型资源", "预制体资源", "原型资源"]) {
         const button = frame.getByRole("button", { name: mode, exact: true });
         await button.evaluate(el => el.addEventListener("click", () => {
           const start = performance.now();
