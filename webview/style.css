@@ -254,7 +254,6 @@ dialog.workbench-dialog::backdrop, .canvas-reference-backdrop, .canvas-apply-bac
 .psd-binding-scroll .ui-scroll-area-viewport p { padding: 8px 10px; }
 .psd-binding-row { display: flex; align-items: center; gap: 5px; min-height: 26px; padding-right: 8px; cursor: pointer; }
 .psd-binding-row:hover { background: var(--vscode-list-hoverBackground, var(--muted)); }
-.psd-binding-row[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, var(--accent)); color: var(--vscode-list-activeSelectionForeground, var(--accent-foreground)); }
 .psd-binding-row > svg { flex: none; }
 .psd-binding-toggle { display: grid; place-items: center; flex: 0 0 16px; width: 16px; height: 22px; padding: 0; border: 0; background: transparent; color: inherit; }
 .psd-binding-layer-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -407,7 +406,6 @@ label.dialog-body > input { margin-top: 0; }
 .tree-root { display: flex; align-items: center; gap: 7px; width: 100%; height: var(--tree-row-height); padding: 0 10px; }
 .tree-root strong { flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: left; white-space: nowrap; font-weight: 500; }
 .tree-root small { color: var(--muted-foreground); }
-.is-selected { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
 .layer-tree-scroll { flex: 1; }
 .sticky-layer-scroll > .ui-scroll-area-viewport { isolation: isolate; }
 .layer-tree { padding: 4px 0 8px; }
@@ -424,14 +422,16 @@ label.dialog-body > input { margin-top: 0; }
   outline: 1px dashed var(--vscode-contrastActiveBorder, transparent);
   outline-offset: -1px;
 }
-:is(.layer-panel, .psd-tree-panel, .sync-layout nav):not(:focus-within) .is-selected {
-  background: var(--vscode-list-inactiveSelectionBackground, #37373d);
-  color: var(--vscode-list-inactiveSelectionForeground, inherit);
-}
-:is(.layer-row, .tree-root, .psd-tree-row).is-selected {
+:is(.layer-row, .tree-root, .psd-tree-row).is-selected,
+.psd-binding-row[aria-selected="true"],
+.psd-sync-layer-row:has(> .psd-sync-layer-name[aria-pressed="true"]) {
+  background: #238636;
+  color: #fff;
   outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
   outline-offset: -1px;
 }
+.layer-tree .layer-row.is-selected :is(.layer-name, .layer-variable, .layer-action),
+.tree-root.is-selected small { color: inherit; }
 .tree-chevron { width: 12px; flex-shrink: 0; }.tree-chevron:disabled { visibility: hidden; }
 .layer-name { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; height: 100%; text-align: left; }
 .layer-name > svg { flex-shrink: 0; }

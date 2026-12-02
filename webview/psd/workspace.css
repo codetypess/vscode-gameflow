@@ -40,7 +40,8 @@
 .psd-visibility-toggle:hover, .psd-visibility-toggle:focus-visible { background: var(--vscode-toolbar-hoverBackground, #ffffff18); color: var(--foreground); }
 .psd-visibility-toggle:focus-visible { outline: 1px solid var(--vscode-focusBorder, var(--selection)); }
 .psd-visibility-toggle:disabled { opacity: .45; cursor: default; }
-.psd-tree-row:has(> .psd-visibility-toggle[aria-pressed="false"]) > .psd-tree-label { color: var(--muted-foreground); }
+.psd-tree-row:not(.is-selected):has(> .psd-visibility-toggle[aria-pressed="false"]) > .psd-tree-label { color: var(--muted-foreground); }
+.psd-tree-row.is-selected > .psd-visibility-toggle { color: inherit; }
 .psd-tree-label span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .psd-document-preview { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; background-image: radial-gradient(circle, var(--canvas-grid) .7px, transparent .9px); background-size: 24px 24px; }
 .psd-page-preview { position: relative; box-shadow: 0 2px 16px #0005; }

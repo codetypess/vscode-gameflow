@@ -132,7 +132,7 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 - [canvas-prefab-action.md](canvas-prefab-action.md) — Done：移除独立运行预览，当时采用“更多”左侧的状态图标，现行入口见 [画布同步菜单](canvas-sync-menu.md)；376 项共享测试、生产构建及三组 Edge 回归通过。
 
 - [workbench-dialog-layout.md](workbench-dialog-layout.md) — 工作台弹窗统一采用页面属性的布局与主题。
-- [workbench-panel-theme.md](workbench-panel-theme.md) — 图层与属性面板共用编辑器底色，控件和列表状态跟随 VS Code 主题。
+- [workbench-panel-theme.md](workbench-panel-theme.md) — 图层与属性面板共用编辑器底色，图层列表共用绿色选中样式。
 
 - [laya-export-metadata.md](laya-export-metadata.md) — 生成预制体和切图时，按字段合并 Laya UUID 与九宫格。
 

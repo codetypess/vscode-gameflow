@@ -26,6 +26,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       }, values);
     }
     const background = (element, pseudo) => element.evaluate((el, part) => getComputedStyle(el, part).backgroundColor, pseudo);
+    const selectedGreen = "rgb(35, 134, 54)";
     await setTheme({
       "sideBar-background": "#010409", "editor-background": "#0d1117", "editorWidget-background": "#161b22",
       "sideBarSectionHeader-background": "#383838",
@@ -39,9 +40,18 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.equal(await background(select), "rgb(36, 37, 38)");
     assert.equal((await row.boundingBox()).height, 26);
     await root.click();
-    assert.equal(await background(root), "rgb(49, 50, 51)");
+    assert.equal(await background(root), selectedGreen);
     await input.focus();
-    assert.equal(await background(root), "rgb(65, 66, 67)");
+    assert.equal(await background(root), selectedGreen);
+
+    await row.locator(".layer-name").click();
+    assert.equal(await row.getAttribute("aria-selected"), "true");
+    assert.ok(await tree.evaluate(el => el.matches(":focus-within")));
+    assert.equal(await background(row), selectedGreen);
+    await page.getByRole("button", { name: /^工作台模式/ }).focus();
+    assert.ok(await tree.evaluate(el => !el.matches(":focus-within")));
+    assert.equal(await background(row), selectedGreen);
+    await root.click();
 
     // Updating live host tokens must restyle the same open panel.
     await setTheme({ "sideBar-background": "#fafafa", "editor-background": "#ffffff", "dropdown-background": "#eeeeee" });
@@ -67,6 +77,14 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await psdTree.waitFor();
     assert.equal(await background(psdTree), await background(psdProperties));
     assert.equal(await background(psdTree.locator(".floating-heading")), await background(psdProperties.locator(".floating-heading")));
+    const psdRow = psdTree.locator(".psd-tree-row[data-layer-key]").first();
+    await psdRow.locator(".psd-tree-label").click();
+    assert.equal(await psdRow.getAttribute("aria-selected"), "true");
+    assert.ok(await psdTree.evaluate(el => el.matches(":focus-within")));
+    assert.equal(await background(psdRow), selectedGreen);
+    await page.getByRole("button", { name: /^工作台模式/ }).focus();
+    assert.ok(await psdTree.evaluate(el => !el.matches(":focus-within")));
+    assert.equal(await background(psdRow), selectedGreen);
     console.log("PASS prototype and PSD panel themes, tree density and focus, native dropdown selection and cancellation");
   } finally {
     await browser.close();

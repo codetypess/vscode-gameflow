@@ -20,9 +20,10 @@
 .sync-main button, .sync-detail button, .page-sync-dialog footer > button:not([class]) {
   padding: 3px 7px; min-height: 24px; border-radius: 3px;
 }
-.sync-main button:hover:enabled, .sync-detail button:hover:enabled { background: var(--accent); }
+.sync-main button:hover:enabled,
+.sync-detail button:hover:enabled:not(.psd-sync-layer-name[aria-pressed=true]) { background: var(--accent); }
 .sync-main button:disabled, .sync-detail button:disabled { opacity: .5; }
-.sync-main button[aria-pressed=true], .sync-detail button[aria-pressed=true] {
+.sync-main button[aria-pressed=true] {
   background: var(--vscode-list-activeSelectionBackground, #094771);
   color: var(--vscode-list-activeSelectionForeground, #fff);
 }

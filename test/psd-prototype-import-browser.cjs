@@ -121,7 +121,15 @@ async function run() {
     const image = page.locator(`[data-node-id="${foreground.id}"] [data-resource-path="builtin/image/_builtin_default.png"]`);
     await image.waitFor();
     assert.equal(await page.locator(`[data-node-id="${icon.id}"] [role="img"]`).count(), 0);
-    await page.getByRole("button", { name: "总览", exact: true }).click();
+    const importedRow = page.locator(`[data-layer-id="${foreground.id}"]`);
+    const overview = page.getByRole("button", { name: "总览", exact: true });
+    const importedRowBackground = () => importedRow.evaluate(el => getComputedStyle(el).backgroundColor);
+    await importedRow.locator(".layer-name").click();
+    assert.equal(await importedRow.getAttribute("aria-selected"), "true");
+    assert.equal(await importedRowBackground(), "rgb(35, 134, 54)");
+    await overview.focus();
+    assert.equal(await importedRowBackground(), "rgb(35, 134, 54)");
+    await overview.click();
     await page.getByRole("button", { name: "撤销 (Ctrl+Z)", exact: true }).click();
     await page.locator(`[data-page-id="${imported.id}"]`).waitFor({ state: "detached" });
     assert.deepEqual(await snapshot(), initial);
