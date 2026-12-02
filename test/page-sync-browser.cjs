@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
+const confirmWholePsd = require("./confirm-whole-psd.cjs");
 
 (async () => {
   const browser = await chromium.launch({ channel:process.env.GAMEFLOW_BROWSER_CHANNEL || "msedge", headless:true });
@@ -41,6 +42,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const chooser=page.waitForEvent("filechooser");
     await menu("重新绑定 PSD");
     await (await chooser).setFiles({name:"login.psd",mimeType:"image/vnd.adobe.photoshop",buffer:Buffer.from(psd,"base64")});
+    await confirmWholePsd(page);
     await menu("PSD 同步");
     const dialog=page.getByRole("dialog",{name:"PSD 同步"});
     const tree=dialog.getByRole("navigation"), button=(name)=>dialog.getByRole("button",{name,exact:true});

@@ -72,7 +72,7 @@ export function PsdBindingPicker({ name, bytes, finish }: NonNullable<PagePsdAct
     minHeight: 300,
     viewportMargin: 24,
   });
-  const [path, setPath] = useState<string>();
+  const [path, setPath] = useState("");
   const [root, setRoot] = useState<PsdAsset>();
   const [error, setError] = useState("");
   const [toggled, setToggled] = useState<Set<string>>(new Set());

@@ -12,7 +12,7 @@ import type { CanvasSources } from "../../shared/canvas-references";
 import { allocateElementId, reserveDocumentElementIds } from "../../shared/element-id";
 import { prepareComponentPsdGeneration } from "./component-psd";
 import { splitPsdBindingSource } from "../../shared/psd-binding-source";
-import { embeddedPsdAsset, generatedComponentObjects, hasEmbeddedPsd, readEmbeddedPsd, regeneratedComponentObjects } from "../../shared/psd-smart-object-binding";
+import { embeddedPsdAsset, generatedComponentObjects, readEmbeddedPsd, regeneratedComponentObjects } from "../../shared/psd-smart-object-binding";
 import { psdContentHash } from "./psd-smart-object";
 export type PagePsdState = { key: string; status: "loading" | "ready" | "error"; error?: string };
 export interface PagePsdActions {
@@ -100,7 +100,7 @@ export async function requestPsd(request: Omit<PagePsdRequest, "type" | "request
       if (!file) return;
       if (file.size > 32 * 1024 * 1024) throw new Error("当前支持不超过 32 MB 的 PSD。");
       const contents = new Uint8Array(await file.arrayBuffer());
-      const path = chooseBinding && hasEmbeddedPsd(contents) ? await chooseBinding(file.name, contents) : "";
+      const path = await chooseBinding?.(file.name, contents);
       if (path === undefined) return;
       source = file.name;
       asset = await read(source, contents);

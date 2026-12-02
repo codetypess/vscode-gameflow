@@ -3,6 +3,7 @@ const { readFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 const { readPsd } = require("ag-psd");
 const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
+const confirmWholePsd = require("./confirm-whole-psd.cjs");
 
 const readOptions = { skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true };
 const flatten = (layers = []) => layers.flatMap(layer => [layer, ...flatten(layer.children)]);
@@ -81,6 +82,7 @@ async function main() {
     const chooser = page.waitForEvent("filechooser");
     await menu("重新绑定 PSD");
     await (await chooser).setFiles({ name: "legacy.psd", mimeType: "image/vnd.adobe.photoshop", buffer: Buffer.from(files.legacy,"base64") });
+    await confirmWholePsd(page);
     await menu("PSD 同步");
     const dialog = page.getByRole("dialog", { name: "PSD 同步" });
     await dialog.getByRole("radio", { name: /转换为智能对象/ }).waitFor();
@@ -115,6 +117,7 @@ async function main() {
     const reassociate = page.waitForEvent("filechooser");
     await menu("重新绑定 PSD");
     await (await reassociate).setFiles({ name: convertedDownload.suggestedFilename(), mimeType: "image/vnd.adobe.photoshop", buffer: output });
+    await confirmWholePsd(page);
     await menu("PSD 同步");
     await dialog.getByRole("button", { name: "预演应用", exact: true }).click();
     const nextDownload = page.waitForEvent("download");
@@ -156,6 +159,7 @@ async function main() {
     const reopen = page.waitForEvent("filechooser");
     await menu("重新绑定 PSD");
     await (await reopen).setFiles({ name: rewrittenDownload.suggestedFilename(), mimeType: "image/vnd.adobe.photoshop", buffer: nextBytes });
+    await confirmWholePsd(page);
     await menu("PSD 同步");
     await dialog.locator(".layer-name").filter({ hasText: /^服务器列表项/ }).first().click();
     await dialog.getByRole("radio", { name: /补入智能对象/ }).waitFor();

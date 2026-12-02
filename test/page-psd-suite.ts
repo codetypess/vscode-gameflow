@@ -16,7 +16,7 @@ import { parsePsdBinary, patchPsdMetadata } from "../shared/psd-binary";
 import { makeSidecar, sidecarName } from "../shared/psd-meta";
 import { pagePsdFixture } from "./page-psd-fixture";
 import { writePsdUint8Array, type Layer } from "ag-psd";
-import { hasEmbeddedPsd, readEmbeddedPsd } from "../shared/psd-smart-object-binding";
+import { readEmbeddedPsd } from "../shared/psd-smart-object-binding";
 const tests: { name: string; run: () => void | Promise<void> }[] = [];
 const test = (name: string, run: () => void | Promise<void>) => tests.push({ name, run });
 export const pagePsdTests = tests;
@@ -372,8 +372,6 @@ test("manual PSD binding chooses actual nested smart objects and loads stable co
   const nested = smartObjectFixture(plain, "列表#项", linked(1));
   const outer = smartObjectFixture(nested, "窗口", linked(2), 1, { name: "窗口", imageData: pixel });
   const path = "界面%2F组/窗口/界面%2F组/列表%23项";
-  assert.equal(hasEmbeddedPsd(outer), true);
-  assert.equal(hasEmbeddedPsd(plain), false);
   assert.deepEqual(readEmbeddedPsd(outer, path).bytes, plain);
   referenceHost.picked = new Uri("/workspace/art/main.psd");
   referenceHost.files.set(referenceHost.picked.path, outer);
@@ -577,12 +575,29 @@ test("save as rebases every page PSD while preserving source file identity", () 
   assert.notEqual(pagePsdKey(rebased.pages[0].artPsd), pagePsdKey(f.page.artPsd)); assert.equal(f.page.artPsd.source, "../art/login.psd");
 });
 
-test("host choice and generation return the selected file for the captured page", async () => {
+test("host choice previews plain PSDs before binding and generation returns the saved file", async () => {
   for (const action of ["choose", "generate"] as const) {
     const f = hostFixture(); referenceHost.picked = new Uri("/workspace/art/chosen.psd");
     const fixture = pagePsdFixture().bytes;
-    if (action === "choose") referenceHost.files.set(referenceHost.picked.path, fixture);
-    const result = await f.controller.handle(f.doc, { type: "pagePsd", requestId: action, pageId: "page", action, name: "chosen.psd", base64: "YWJj" });
+    if (action === "choose") {
+      referenceHost.files.set(referenceHost.picked.path, fixture);
+      f.asset.sourceHash = bytesHash(fixture);
+    }
+    const request = { type: "pagePsd" as const, requestId: action, pageId: "page", action, name: "chosen.psd", base64: "YWJj" };
+    let result = await f.controller.handle(f.doc, request);
+    if (action === "choose") {
+      assert.ok(result.selectionId, "a plain PSD must wait for the binding target to be confirmed");
+      assert.equal(result.base64, Buffer.from(fixture).toString("base64"));
+      assert.equal(result.draft, undefined);
+      assert.equal(f.opens, 0);
+      const confirm = { ...request, action: "chooseLayer" as const, selectionId: result.selectionId, wholeFile: true as const };
+      referenceHost.files.set(referenceHost.picked.path, "changed PSD");
+      assert.match((await f.controller.handle(f.doc, confirm)).error!, /文件已变化/);
+      referenceHost.files.set(referenceHost.picked.path, fixture);
+      const preview = await f.controller.handle(f.doc, request);
+      assert.ok(preview.selectionId);
+      result = await f.controller.handle(f.doc, { ...confirm, selectionId: preview.selectionId });
+    }
     assert.equal(result.error, undefined); assert.equal(result.source, "../art/chosen.psd"); assert.equal(result.draft?.documentId, "art");
     assert.equal(f.opens, 1); assert.equal(parseGameFlowDocument(f.doc.getText()).pages[0].artPsd, undefined);
     assert.deepEqual(referenceHost.files.get("/workspace/art/chosen.psd"), action === "generate" ? Buffer.from("abc") : fixture);
@@ -720,8 +735,16 @@ test("Windows page PSD choice and generation ignore drive and common directory c
     const f = hostFixture(new Uri("/d:/Users/Bite/Project/layouts/main.gameflow.json"));
     referenceHost.picked = new Uri("/D:/users/bite/project/Art/登录.PSD");
     const fixture = pagePsdFixture().bytes;
-    if (action === "choose") referenceHost.files.set(referenceHost.picked.path, fixture);
-    const result = await f.controller.handle(f.doc, { type: "pagePsd", requestId: action, pageId: "page", action, name: "登录.PSD", base64: "YWJj" });
+    if (action === "choose") {
+      referenceHost.files.set(referenceHost.picked.path, fixture);
+      f.asset.sourceHash = bytesHash(fixture);
+    }
+    const request = { type: "pagePsd" as const, requestId: action, pageId: "page", action, name: "登录.PSD", base64: "YWJj" };
+    let result = await f.controller.handle(f.doc, request);
+    if (action === "choose") {
+      assert.ok(result.selectionId);
+      result = await f.controller.handle(f.doc, { ...request, action: "chooseLayer", selectionId: result.selectionId, wholeFile: true });
+    }
     assert.equal(result.error, undefined); assert.equal(result.source, "../Art/登录.PSD");
     assert.equal(f.opens, 1); assert.equal(parseGameFlowDocument(f.doc.getText()).pages[0].artPsd, undefined);
     assert.deepEqual(referenceHost.files.get(referenceHost.picked.path), action === "generate" ? Buffer.from("abc") : fixture);
@@ -747,7 +770,12 @@ test("remote POSIX page PSD paths preserve case-sensitive directory identity", a
   const owner = new Uri("/workspace/Layouts/main.gameflow.json"), target = new Uri("/workspace/layouts/Art/login.PSD");
   owner.scheme = target.scheme = "vscode-remote"; owner.authority = target.authority = "ssh-remote+test";
   const f = hostFixture(owner); referenceHost.picked = target;
-  referenceHost.files.set(target.path, pagePsdFixture().bytes);
-  const result = await f.controller.handle(f.doc, { type: "pagePsd", requestId: "remote", pageId: "page", action: "choose" });
+  const bytes = pagePsdFixture().bytes;
+  referenceHost.files.set(target.path, bytes);
+  f.asset.sourceHash = bytesHash(bytes);
+  const request = { type: "pagePsd" as const, requestId: "remote", pageId: "page" };
+  const preview = await f.controller.handle(f.doc, { ...request, action: "choose" });
+  assert.ok(preview.selectionId);
+  const result = await f.controller.handle(f.doc, { ...request, action: "chooseLayer", selectionId: preview.selectionId, wholeFile: true });
   assert.equal(result.error, undefined); assert.equal(result.source, "../layouts/Art/login.PSD");
 });

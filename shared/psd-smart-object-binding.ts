@@ -56,12 +56,6 @@ function walkEmbeddedPsds(bytes: Uint8Array, visit: (entry: EmbeddedPsd) => bool
   walk(psd.children ?? [], prefix, match);
 }
 
-export function hasEmbeddedPsd(bytes: Uint8Array) {
-  let found = false;
-  walkEmbeddedPsds(bytes, () => { found = true; return false; }, { continueScan: () => !found });
-  return found;
-}
-
 export function readEmbeddedPsd(bytes: Uint8Array, layerPath: string) {
   let found: EmbeddedPsd | undefined;
   const match = layerPath.split("/").map(part => part.replace(/%[0-9a-f]{2}/gi, escape => escape.toUpperCase()));

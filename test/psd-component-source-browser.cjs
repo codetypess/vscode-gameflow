@@ -3,6 +3,7 @@ const { readFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 const { readPsd } = require("ag-psd");
 const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
+const confirmWholePsd = require("./confirm-whole-psd.cjs");
 
 const options = { skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true };
 const flatten = (layers = []) => layers.flatMap(layer => [layer, ...flatten(layer.children)]);
@@ -111,13 +112,9 @@ async function main() {
       const chooser = page.waitForEvent("filechooser");
       await menu("重新绑定 PSD");
       await (await chooser).setFiles({ name, mimeType, buffer: bytes });
-      if (index === 0) {
-        const picker = page.getByRole("dialog", { name: "选择 PSD 绑定目标" });
-        await picker.getByRole("treeitem", { name: "整个 PSD", exact: true }).click();
-        await picker.getByRole("button", { name: "绑定", exact: true }).click();
-        await page.waitForFunction(({ key, name }) => JSON.parse(localStorage.getItem(key)).pages[0].artPsd?.source === name,
-          { key: storageKey, name });
-      }
+      await confirmWholePsd(page);
+      await page.waitForFunction(({ key, index, name }) => JSON.parse(localStorage.getItem(key)).pages[index].artPsd?.source === name,
+        { key: storageKey, index, name });
     };
     const open = async () => { await captions.first().click(); await menu("PSD 同步"); };
     const apply = async () => {
@@ -281,9 +278,10 @@ async function main() {
     await menu("重新绑定 PSD");
     await (await reloadedChooser).setFiles({ name: "另选素材.psd", mimeType, buffer: embeddedParent });
     assert.deepEqual(await pickerSize(), expectedSize);
-    assert.equal(await bindLayer.isDisabled(), true);
     const wholeFile = layerTree.getByRole("treeitem", { name: "整个 PSD", exact: true });
-    await wholeFile.click();
+    await wholeFile.waitFor();
+    assert.equal(await wholeFile.getAttribute("aria-selected"), "true");
+    assert.equal(await bindLayer.isEnabled(), true);
     assert.equal(await wholeFile.getAttribute("aria-expanded"), "true");
     const firstLayer = layerTree.getByRole("treeitem").nth(1);
     assert.equal(await firstLayer.getAttribute("aria-level"), "2");

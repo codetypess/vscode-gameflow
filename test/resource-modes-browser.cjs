@@ -4,6 +4,7 @@ const path = require("node:path");
 const os = require("node:os");
 const ag = require("ag-psd");
 const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
+const confirmWholePsd = require("./confirm-whole-psd.cjs");
 const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).split(path.sep).join("/");
 (async()=>{
   const browser=await chromium.launch({channel:process.env.GAMEFLOW_BROWSER_CHANNEL || "msedge",headless:true});
@@ -174,6 +175,7 @@ const sharedUrl = file => "/@fs/" + path.resolve(__dirname, "../shared", file).s
     const bindFile = async (button, name, bytes) => {
       const chooser = page.waitForEvent("filechooser"); await button.click();
       await (await chooser).setFiles({name,mimeType:"image/vnd.adobe.photoshop",buffer:bytes});
+      await confirmWholePsd(page);
     };
     await page.getByRole("button",{name:"美术 PSD资源",exact:true}).click();
     await bindFile(page.getByRole("button",{name:"绑定 PSD",exact:true}),"login.psd",artFile());

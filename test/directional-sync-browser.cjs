@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
+const confirmWholePsd = require("./confirm-whole-psd.cjs");
 
 (async () => {
   const browser = await chromium.launch({channel:process.env.GAMEFLOW_BROWSER_CHANNEL || "msedge",headless:true});
@@ -119,6 +120,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const choose=page.waitForEvent("filechooser");
     await item("绑定 PSD").click();
     await (await choose).setFiles({name:"art.psd",mimeType:"image/vnd.adobe.photoshop",buffer:Buffer.from(art)});
+    await confirmWholePsd(page);
     await page.waitForFunction(()=>window.readPrototype().pages[0].artPsd);
     assert.deepEqual(await captionIcons.evaluateAll(icons=>icons.map(icon=>icon.title)),["已绑定 PSD · art.psd","已同步预制体 · ui/登录.lh"]);
     await button("PSD 同步").click();
@@ -150,6 +152,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const rebind=page.waitForEvent("filechooser");
     await item("重新绑定 PSD").click();
     await (await rebind).setFiles({name:"art.psd",mimeType:"image/vnd.adobe.photoshop",buffer:Buffer.from(art)});
+    await confirmWholePsd(page);
     await page.waitForFunction(()=>window.readPrototype().pages[0].artPsd.source==="art.psd");
     const beforeArt=await page.evaluate(()=>window.readPrototype());
     await run(3);
@@ -187,6 +190,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     const chooseSize=page.waitForEvent("filechooser");
     await item("重新绑定 PSD").click();
     await (await chooseSize).setFiles({name:"resized.psd",mimeType:"image/vnd.adobe.photoshop",buffer:Buffer.from(resized)});
+    await confirmWholePsd(page);
     await page.waitForFunction(()=>window.readPrototype().pages[0].artPsd.source==="resized.psd");
     await run(3);
     await pull.getByText("1 项差异",{exact:false}).waitFor();

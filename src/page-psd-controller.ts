@@ -15,7 +15,7 @@ import type { HostToWebviewMessage } from "../shared/protocol";
 import { atomicWrite } from "./psd-file-io";
 import type { PsdDocument, PsdEditorProvider } from "./psd-editor-provider";
 import { isPsdLayerPath, splitPsdBindingSource } from "../shared/psd-binding-source";
-import { embeddedPsdAsset, generatedComponentObjects, hasEmbeddedPsd, readEmbeddedPsd, regeneratedComponentObjects } from "../shared/psd-smart-object-binding";
+import { embeddedPsdAsset, generatedComponentObjects, readEmbeddedPsd, regeneratedComponentObjects } from "../shared/psd-smart-object-binding";
 type ComponentAccess = CanvasDocumentAccess & { openSource(source: string): Promise<CanvasText> };
 async function readIfPresent(uri: vscode.Uri) {
   try { return await vscode.workspace.fs.readFile(uri); }
@@ -433,7 +433,8 @@ export class PagePsdController {
         const container = await vscode.workspace.fs.readFile(uri);
         currentPage();
         if (selectionHash && bytesHash(container) !== selectionHash) throw new Error("PSD 文件已变化，请重新选择绑定。");
-        if (request.action === "choose" && hasEmbeddedPsd(container)) {
+        if (request.action === "choose") {
+          if (container.length > 32 * 1024 * 1024) throw new Error("当前支持不超过 32 MB 的 PSD。");
           const id = crypto.randomUUID();
           this.bindSelections.set(view, { id, pageId: page.id, expected: pagePsdKey(request.expected), uri, hash: bytesHash(container) });
           return { ...result, selectionId: id, name: posix.basename(uri.path), base64: Buffer.from(container).toString("base64") };

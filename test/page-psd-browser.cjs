@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), os = require("node:os");
 const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwright");
+const confirmWholePsd = require("./confirm-whole-psd.cjs");
 (async () => {
   const browser = await chromium.launch({ channel: process.env.GAMEFLOW_BROWSER_CHANNEL || "msedge", headless: true });
   const context = await browser.newContext({ viewport: { width: 1400, height: 950 }, acceptDownloads: true });
@@ -203,6 +204,22 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
       const chooser = await choose;
       if (index === 0) await page.locator('[data-page-id="pageb001"] .page-caption').click();
       await chooser.setFiles(file);
+      if (index === 0) {
+        const picker = page.getByRole("dialog", { name: "选择 PSD 绑定目标", exact: true });
+        await picker.getByRole("treeitem", { name: "确认按钮", exact: true }).click();
+        await picker.getByRole("region", { name: "图层预览" }).getByRole("img", { name: "确认按钮" }).waitFor();
+        assert.equal(await picker.getByRole("button", { name: "绑定", exact: true }).isDisabled(), true);
+        assert.equal(await page.locator(".page-caption .psd-bound").count(), 0);
+        await picker.getByRole("button", { name: "取消", exact: true }).click();
+        const retry = page.waitForEvent("filechooser");
+        await page.locator('[data-page-id="pagea001"]').getByRole("button", { name: "绑定 PSD", exact: true }).click();
+        assert.equal(await page.locator(".page-caption .psd-bound").count(), 0);
+        await (await retry).setFiles(file);
+        await picker.getByRole("region", { name: "图层预览" }).getByRole("img", { name: "整个 PSD" }).waitFor();
+        assert.equal(await picker.getByRole("treeitem", { name: "整个 PSD", exact: true }).getAttribute("aria-selected"), "true");
+        assert.equal(await page.locator(".page-caption .psd-bound").count(), 0);
+        await picker.getByRole("button", { name: "绑定", exact: true }).click();
+      } else await confirmWholePsd(page);
       await page.locator('[data-page-id="' + id + '"] [data-preview-mode="art"][data-preview-ready="true"] canvas').waitFor();
     }
     await page.getByRole("button", { name: "撤销 (Ctrl+Z)", exact: true }).click();
@@ -309,6 +326,7 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     await openBoardMenu("pagea001");
     const choose = page.waitForEvent("filechooser"); await boardAction("重新绑定 PSD").click();
     await (await choose).setFiles(path.join(output, "pagea001.psd"));
+    await confirmWholePsd(page);
     await page.locator('[data-page-id="pagea001"] [data-preview-mode="art"][data-preview-ready="true"] canvas').waitFor();
     assert.equal(await page.locator('[data-art-state="error"]').count(), 1);
     await page.getByRole("button", { name: "原型资源", exact: true }).click();
