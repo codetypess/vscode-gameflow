@@ -74,6 +74,7 @@ import { sliceGenerationStamp } from "./psd/slice-render";
 import { useRuntimeResources } from "./runtime/resources";
 import { SliceResourcesProvider } from "./runtime/resource-context";
 import { bindPrototypePsd } from "../shared/psd-prototype";
+import type { ResourceMode } from "../shared/image-slots";
 import { pageImageFileName, pagePsdKey, unbindPagePsd } from "../shared/page-psd";
 import { requestPsd, sourceBytes, usePagePsds } from "./runtime/page-psd";
 import { PsdBindingPicker } from "./editor/psd-binding-picker";
@@ -111,7 +112,7 @@ function IconTool({ label, active, disabled, onClick, children }: { label: strin
 export function App() {
   const extensionUpdate = useExtensionUpdate();
   const [mode, setMode] = useState<WorkspaceMode>("prototype");
-  const [resourceMode, setResourceMode] = useToolbarChoice("resourceMode", ["prototype", "art", "prefab"]);
+  const [resourceMode, setResourceMode] = useState<ResourceMode>("prototype");
   const psdEditor = usePsdEditor(() => switchMode("slice"));
   const openBrowserSlice = useRef<OpenBoundSlice>(null);
   const [openingSlice, setOpeningSlice] = useState(false);
@@ -866,7 +867,7 @@ export function App() {
   const selectionAnchor = selectedGeometry ? mapPoint(selectedGeometry.matrix, { x: (renderedNode?.transform?.anchorX ?? 0)*selectedGeometry.local.width, y: (renderedNode?.transform?.anchorY ?? 0)*selectedGeometry.local.height }) : null;
   const unlocked = renderPage && renderedNode && !inheritedFlag(renderPage, renderedNode, "locked");
   const zoomAtCenter = (value: number, mode: "relative" | "absolute" = "relative") => { const rect = viewport.current?.getBoundingClientRect(); if (!rect) return; setCamera((previous) => { const zoom = clampZoom(mode === "absolute" ? value : previous.zoom * value), x = rect.width / 2, y = rect.height / 2; return { x: x - (x - previous.x) / previous.zoom * zoom, y: y - (y - previous.y) / previous.zoom * zoom, zoom }; }); };
-  const switchResourceMode = (next: import("../shared/image-slots").ResourceMode) => {
+  const switchResourceMode = (next: ResourceMode) => {
     if (next === resourceMode) { runtimeResources.refresh(); return; }
     // Exported files may also have been changed outside GameFlow.
     if (next === "prefab" && resourcePages.some(page => page.artPsd)) runtimeResources.refresh("disk");

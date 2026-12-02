@@ -120,7 +120,7 @@ PSD 切图配置、九宫格、同名配置及 PSD 元数据副本输出、资�
 
 ## 原型、美术与预制体资源
 
-原型画布使用同一控件树，通过原型 / 美术 PSD / 预制体三个按钮切换图片来源。UIBox 外观由普通 UIImage 提供，UIButton 提供三态图片，ProgressBar 支持横向与圆形，Radio/Checkbox 使用底框与标记图片。内置资源可直接生成原型 PSD 并导出 Prefab；坏掉的美术引用在导出前列明，由用户选择取消或保留坏引用继续。规则见 [图片资源模式](prototype-art-prefab-resource-modes.md) 与 [UI 布局基线](11-prototype-ui-layout.md)。
+原型画布使用同一控件树，通过原型 / 美术 PSD / 预制体三个按钮切换图片来源。资源模式选择只在当前编辑器会话中生效，打开或重新加载编辑器时默认进入原型模式。UIBox 外观由普通 UIImage 提供，UIButton 提供三态图片，ProgressBar 支持横向与圆形，Radio/Checkbox 使用底框与标记图片。内置资源可直接生成原型 PSD 并导出 Prefab；坏掉的美术引用在导出前列明，由用户选择取消或保留坏引用继续。规则见 [图片资源模式](prototype-art-prefab-resource-modes.md) 与 [UI 布局基线](11-prototype-ui-layout.md)。
 
 已绑定页面通过「更多 → PSD 同步」比较完整控件树。页面根层及可容纳子控件的已识别组中，直接新增的可编辑 PSD 文字层可作为 UILabel 采纳到原型。可逐项采纳 PSD 字号到原型，或通过「PSD → 原型」统一应用。绿色 +、红色 −、黄色 ~ 对应新增、删除、修改。原型侧使用内置资源。右栏按差异逐项显示两侧现值、可展开的上次同步值和单选方向。未匹配的原型控件可通过独立图层树选择已有图层并确认关联。同步窗可从右下角拖动调整并记住尺寸，内容变化在窗内滚动。[页面同步](page-psd-sync.md)
 

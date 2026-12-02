@@ -37,7 +37,7 @@ GameFlow 当前 `WidgetProps` 只有横向/纵向 direction，没有 ProgressBar
 ### 4.1 三种资源模式
 
 - **原型**：所有图片槽位仅使用 GameFlow 内置图片资源；即使已绑定 PSD 或存在已导出的磁盘图片，也不改变此模式的图片来源。
-- 打开原型文件时，默认进入“原型”模式。
+- 每次打开或重新加载原型编辑器时，默认进入“原型”模式。工具栏的资源模式选择只在当前编辑器会话中生效，历史本机偏好不参与初始化。
 - 用户主动清空的图片槽位保持为空，不因进入原型模式而自动补图；未配置的 UIButton selected/disabled 状态仍按三态规则回退到 normal。
 - **美术 PSD**：使用各页面明确绑定的 PSD 生成的内存资源。未绑定页面显示生成/绑定入口，详见 [页面级 PSD 绑定](page-psd-binding.md)。
 - **预制体**：页面需先绑定并成功加载 PSD，再使用原型结构装载已经导出到磁盘的资源；不宣称验证真实 Prefab 结构。
@@ -189,6 +189,7 @@ GameFlow 当前 `WidgetProps` 只有横向/纵向 direction，没有 ProgressBar
 - 直接更新后的自带示例通过文档校验、布局检查和打开预览验收；配套副本、生成脚本及资源映射与新结构一致，不依赖旧文档自动转换。
 - 预览测试覆盖 normal/selected/disabled 优先级及缺图回退。
 - 资源模式测试覆盖打开文件默认进入原型模式、原型图片来源不受 PSD 绑定及磁盘导出资源影响，以及主动留空的槽位不自动补图。
+- `test/resource-mode-session-browser.cjs` 覆盖三种模式切换、本机存储无新增记录、重新加载后回到原型模式，以及忽略旧的本机偏好。
 - PSD 测试覆盖三个保留槽位、组内合成、隐藏状态和稳定身份。
 - 无 PSD 导出验证内置资源实际落盘并可由预制体模式读取；真实 VS Code 宿主检查独立根目录的 PNG、导入元数据、来源清单和 Prefab 文件，以及 dirty 目标拒绝覆盖。
 - 有 PSD 导出验证三态图片路径与 Prefab 的三个皮肤属性一致。
@@ -269,6 +270,12 @@ GameFlow 当前 `WidgetProps` 只有横向/纵向 direction，没有 ProgressBar
 - 窄面板验收发现既有 Radix 滚动容器使用自动表格布局，视口仅 188px 时内容被撑到 244px；隐藏新图片字段后仍为 244px，排除新字段本身为来源。将属性面板的表格包装限定为 100% 宽与 fixed 布局，实测内容回到 188px、资源框为 97px，选择图标留在面板内；仅约束属性面板，不修改通用滚动组件。
 - 验证通过：类型检查、生产构建及 14 组资源模式浏览器检查通过；临时交互验收实际执行图片清空、重选恢复、锁定禁用与解锁恢复。常规字段及 420px 视口 / 190px 属性面板截图已目视确认，资源选择图标完整可见，长名称省略，悬停可查看完整名称。窄面板裁切问题已加入既有浏览器回归，其它纯呈现细节不新增镜像 CSS / JSX 的测试。
 - 验收截图：`C:/Users/bite/AppData/Local/Temp/gameflow-resource-modes-O8VnID/laya-image-fields.png`、`C:/Users/bite/AppData/Local/Temp/gameflow-resource-modes-O8VnID/laya-image-fields-narrow.png`。
+
+### 10.8 资源模式只在编辑器会话中生效（2026-12-02）
+
+- 原型编辑器此前通过 `useToolbarChoice` 读取并写入 `gameflow.toolbar.resourceMode`，使重新打开的画布恢复了上次选择。
+- 资源模式使用原型 Webview 的 React 状态，每次挂载以原型模式初始化。
+- Edge 专项测试在旧实现复现切换时写入偏好，修改后通过全部检查。生产构建通过。小画板布局测试的「生成 PSD」尺寸断言在修改前后均失败。
 
 ## 11. Risks and Rollback
 
