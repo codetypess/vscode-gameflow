@@ -1,4 +1,4 @@
-import { DESIGN_SIZE_KEY, isDesignSize, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsRequest, type WorkbenchSettingsResult } from "../shared/workbench-settings";
+import { DESIGN_SIZE_KEY, FOREGROUND_IMAGE_KEY, isDesignSize, isForegroundImage, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsRequest, type WorkbenchSettingsResult } from "../shared/workbench-settings";
 import { customImageMime, isCustomImagePath, listCustomImages, MAX_CUSTOM_IMAGE_BYTES, type CustomImageReader } from "../shared/custom-images";
 
 export interface BrowserFile {
@@ -19,7 +19,13 @@ function browserDesignSize() {
     if (isDesignSize(value)) return value;
   } catch { /* Use the default when storage is unavailable or invalid. */ }
 }
-const snapshot = (): WorkbenchSettings => ({ designSize: browserDesignSize(), resourceDirectory: directories.resources?.name, prefabDirectory: directories.prefabs?.name, customImageDirectory: directories.customImages?.name });
+function browserForegroundImage() {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(FOREGROUND_IMAGE_KEY) ?? "null");
+    if (isForegroundImage(value)) return value;
+  } catch { /* Keep the canvas usable when storage is unavailable or invalid. */ }
+}
+const snapshot = (): WorkbenchSettings => ({ designSize: browserDesignSize(), foregroundImage: browserForegroundImage(), resourceDirectory: directories.resources?.name, prefabDirectory: directories.prefabs?.name, customImageDirectory: directories.customImages?.name });
 function imageReader(): CustomImageReader {
   const root = directories.customImages;
   if (!root) throw new Error("请先在设置中选择自定义图片目录。");
@@ -54,6 +60,10 @@ export async function browserSettings(request: WorkbenchSettingsRequest): Promis
     if (request.action === "clearPreviews") window.dispatchEvent(new MessageEvent("message", {data: {type: "previewCacheCleared", generation: crypto.randomUUID()}}));
     if (request.action === "clear") delete directories[request.directory];
     else if (request.action === "setDesignSize") localStorage.setItem(DESIGN_SIZE_KEY, JSON.stringify(request.designSize));
+    else if (request.action === "setForegroundImage") {
+      if (request.image) localStorage.setItem(FOREGROUND_IMAGE_KEY, JSON.stringify(request.image));
+      else localStorage.removeItem(FOREGROUND_IMAGE_KEY);
+    }
     else if (request.action === "choose") {
       const picker = (window as unknown as { showDirectoryPicker?: (options: { mode: "readwrite" | "read" }) => Promise<BrowserDirectory> }).showDirectoryPicker;
       if (!picker) throw new Error("当前浏览器不支持选择本地目录，请在 VS Code 中设置导出目录。");

@@ -1,8 +1,9 @@
 import * as vscode from "vscode";
+import { posix } from "node:path";
 import { isPanelWidthMessage, panelMinimum, panelWidthKey, type PanelMode, type PanelSide } from "../shared/panel-width";
-import { DESIGN_SIZE_KEY, EXPORT_SETTINGS_KEY, LEGACY_RESOURCE_DIRECTORY_KEY, isDesignSize, isWorkbenchSettingsRequest, readExportSettings, type DesignSize, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsResult } from "../shared/workbench-settings";
+import { DESIGN_SIZE_KEY, EXPORT_SETTINGS_KEY, FOREGROUND_IMAGE_KEY, LEGACY_RESOURCE_DIRECTORY_KEY, MAX_FOREGROUND_IMAGE_BYTES, isDesignSize, isForegroundImage, isWorkbenchSettingsRequest, readExportSettings, type DesignSize, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsResult } from "../shared/workbench-settings";
 import { readProject, relativeRoot, resolveRoot, WORKSPACE_SUFFIX, workspaceFilters, writeProject, type ProjectSettings } from "./gameflow-workspace";
-import { CUSTOM_IMAGE_DIRECTORY_KEY, customImageMime, listCustomImages } from "../shared/custom-images";
+import { CUSTOM_IMAGE_DIRECTORY_KEY, customImageMime, isCustomImagePath, listCustomImages } from "../shared/custom-images";
 import { customImageReader } from "./custom-image-directory";
 import type { GameFlowPage } from "../shared/model";
 import type { RevealPageBindingRequest } from "../shared/protocol";
@@ -24,6 +25,8 @@ export class WorkbenchSettingsController implements vscode.Disposable {
   private readonly cleared = new vscode.EventEmitter<string>();
   private readonly changes = new vscode.EventEmitter<WorkbenchSettings>();
   private operations: Promise<unknown> = Promise.resolve();
+  private foregroundWatch?: { source: string; registration: vscode.Disposable };
+  private foregroundFile?: NonNullable<WorkbenchSettings["foregroundImage"]>;
   constructor(
     private readonly context: Pick<vscode.ExtensionContext, "workspaceState" | "globalState"> & Partial<Pick<vscode.ExtensionContext, "globalStorageUri">>,
     private readonly pickDirectory: typeof vscode.window.showOpenDialog = options => vscode.window.showOpenDialog(options),
@@ -65,6 +68,7 @@ export class WorkbenchSettingsController implements vscode.Disposable {
     };
     return {
       projectFile: project?.fsPath, designSize, resourceDirectory: resources?.fsPath, prefabDirectory: prefabs?.fsPath, customImageDirectory: this.customDirectory()?.fsPath,
+      ...await this.foregroundSettings(),
       panelWidths: { prototype: { left: width("prototype", "left"), right: width("prototype", "right") }, slice: { left: width("slice", "left"), right: width("slice", "right") } }
     };
   }
@@ -72,6 +76,58 @@ export class WorkbenchSettingsController implements vscode.Disposable {
     const operation = this.operations.then(task);
     this.operations = operation.catch(() => {});
     return operation;
+  }
+  private async readForegroundFile(uri: vscode.Uri) {
+    const name = posix.basename(uri.path), source = uri.toString();
+    if (!isCustomImagePath(name)) throw new Error("请选择 PNG、JPG、WebP 或 GIF 图片。");
+    const { size, mtime, type } = await vscode.workspace.fs.stat(uri);
+    if (!(type & vscode.FileType.File) || !size || size > MAX_FOREGROUND_IMAGE_BYTES) throw new Error("请选择不超过 3 MB 的非空图片。");
+    const cached = this.foregroundFile;
+    if (cached?.source === source && cached.size === size && cached.mtime === mtime) return cached;
+    const bytes = Buffer.from(await vscode.workspace.fs.readFile(uri));
+    const current = await vscode.workspace.fs.stat(uri);
+    if (bytes.length !== size || current.size !== size || current.mtime !== mtime) throw new Error("前景图正在修改，请稍后重试。");
+    const mime = customImageMime(name);
+    const header = bytes.toString("latin1", 0, 12);
+    const valid = mime === "image/png" ? header.startsWith("\x89PNG\r\n\x1a\n") : mime === "image/jpeg" ? header.startsWith("\xff\xd8\xff") :
+      mime === "image/gif" ? /^GIF8[79]a/.test(header) : header.startsWith("RIFF") && header.endsWith("WEBP");
+    if (!valid) throw new Error("前景图无法解码，请检查文件格式。");
+    return { name, source, size, mtime, dataUri: `data:${mime};base64,${bytes.toString("base64")}` };
+  }
+  private watchForeground(uri?: vscode.Uri) {
+    const source = uri?.toString();
+    if (this.foregroundWatch?.source === source) return;
+    this.foregroundWatch?.registration.dispose();
+    this.foregroundWatch = undefined;
+    if (!uri || !source) return;
+    const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.joinPath(uri, ".."), "*"));
+    const name = posix.basename(uri.path);
+    const changed = (file: vscode.Uri) => {
+      const filename = posix.basename(file.path);
+      if (filename !== name && !(process.platform === "win32" && file.scheme === "file" && filename.toLowerCase() === name.toLowerCase())) return;
+      void this.enqueue(async () => {
+        if (this.foregroundWatch?.source !== source) return;
+        this.changes.fire(await this.snapshot());
+      }).catch(() => {});
+    };
+    this.foregroundWatch = { source, registration: vscode.Disposable.from(watcher.onDidChange(changed), watcher.onDidCreate(changed), watcher.onDidDelete(changed), watcher) };
+  }
+  private async foregroundSettings(): Promise<Pick<WorkbenchSettings, "foregroundImage" | "foregroundImageError">> {
+    const stored = this.context.workspaceState.get(FOREGROUND_IMAGE_KEY);
+    if (typeof stored !== "string") {
+      this.watchForeground();
+      this.foregroundFile = undefined;
+      return { foregroundImage: isForegroundImage(stored) ? stored : undefined };
+    }
+    try {
+      const uri = vscode.Uri.parse(stored, true);
+      this.watchForeground(uri);
+      this.foregroundFile = await this.readForegroundFile(uri);
+      return { foregroundImage: this.foregroundFile };
+    } catch {
+      this.foregroundFile = undefined;
+      return { foregroundImageError: "无法读取默认前景图，请检查源文件或重新选择。" };
+    }
   }
   private async activateProject(project: vscode.Uri) {
     const settings = await this.snapshot(project);
@@ -214,6 +270,19 @@ export class WorkbenchSettingsController implements vscode.Disposable {
         else if (raw.action === "openProject") cancelled = !await this.openProject();
         else if (raw.action === "createProject") cancelled = !await this.createProject(source);
         else if (raw.action === "setDesignSize") await this.setDesignSize(raw.designSize, raw.projectFile);
+        else if (raw.action === "chooseForegroundImage") cancelled = !await this.enqueue(async () => {
+          const uri = (await vscode.window.showOpenDialog({ canSelectMany: false, openLabel: "选择默认前景图", filters: { "图片": ["png", "jpg", "jpeg", "webp", "gif"] } }))?.[0];
+          if (!uri) return false;
+          const image = await this.readForegroundFile(uri);
+          await this.context.workspaceState.update(FOREGROUND_IMAGE_KEY, uri.toString());
+          this.foregroundFile = image;
+          this.changes.fire(await this.snapshot());
+          return true;
+        });
+        else if (raw.action === "setForegroundImage") await this.enqueue(async () => {
+          await this.context.workspaceState.update(FOREGROUND_IMAGE_KEY, raw.image ?? undefined);
+          this.changes.fire(await this.snapshot());
+        });
         else if (raw.action === "clear") await this.set(raw.directory);
         else if (raw.action === "reveal") await this.reveal(raw.directory);
         else if (raw.action === "listCustomImages") images = await this.listImages();
@@ -227,5 +296,5 @@ export class WorkbenchSettingsController implements vscode.Disposable {
     const cleared = this.cleared.event(generation => { void panel.webview.postMessage({ type: "previewCacheCleared", generation }); });
     return vscode.Disposable.from(changes, requests, cleared);
   }
-  dispose() { this.cleared.dispose(); this.changes.dispose(); }
+  dispose() { this.watchForeground(); this.cleared.dispose(); this.changes.dispose(); }
 }

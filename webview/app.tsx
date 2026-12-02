@@ -37,6 +37,7 @@ import { LayerTree, NodeIcon } from "./editor/layer-tree";
 import { LayerMenu, type LayerMenuTarget } from "./editor/layer-menu";
 import { CanvasOverviewMenu, CanvasViewItems } from "./editor/canvas-menu";
 import { renderPageSnapshot, waitForPageArtwork } from "./editor/page-snapshot";
+import { stringFingerprint } from "../shared/string-fingerprint";
 import { PagePreviewQueue, pagePreviewVersions, previewIdentity } from "./editor/page-preview-queue";
 import { previewDigest, previewPageInputs, statPreviewDigest } from "./editor/page-preview-cache";
 import { flushSync } from "react-dom";
@@ -118,6 +119,12 @@ export function App() {
   const [openingSlice, setOpeningSlice] = useState(false);
   const settings = useWorkbenchSettings();
   const designSize = settings.settings.designSize ?? DEFAULT_DESIGN_SIZE;
+  const foregroundImage = settings.settings.foregroundImage;
+  const foreground = useMemo(() => foregroundImage && ({
+    src: foregroundImage.dataUri,
+    stamp: JSON.stringify([foregroundImage.source ?? foregroundImage.name, foregroundImage.size, foregroundImage.mtime,
+      foregroundImage.source ? undefined : stringFingerprint(foregroundImage.dataUri)])
+  }), [foregroundImage]);
   const [documentActions, setDocumentActions] = useState<HTMLDivElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const { document: canvasDocument, initialOverviewCamera, resourceName, dirty, pending, error, edit, read, history, availableHistory, save, applyCanvas } = useDocument(editingId);
@@ -979,7 +986,10 @@ export function App() {
       const surface = viewport.current?.querySelector<HTMLElement>(`[data-page-id="${CSS.escape(target.id)}"] > .page-surface`);
       if (!surface) throw new Error("未找到画板。");
       await waitForPageArtwork(surface);
-      const bytes = await renderPageSnapshot(surface, previewPage(target, designSize).frame);
+      const outer = prototypeFrame(target, designSize);
+      const frame = outer ? pageInPrototype(target, outer) : target.frame;
+      const layer = outer && foreground && { src: foreground.src, frame: { ...outer, x: -frame.x, y: -frame.y } };
+      const bytes = await renderPageSnapshot(surface, frame, layer);
       const name = pageImageFileName(target.name, "png");
       if (await saveOutput(name, "png", bytes)) setNotice(`已导出「${target.name}」的 PNG 快照。`);
     } catch (error) {
@@ -1105,8 +1115,15 @@ export function App() {
               previewIdentity(colorPreview), showContainerOutlines, themeRevision, previewPixels].join("|");
             return <CanvasBoard key={previewGeneration + ":" + item.id} generation={previewGeneration} waiting={waiting || !deferPsd && deferred.length > 0}
               requestArtwork={deferred.length ? () => loadedPsds.requireArtwork(deferred) : undefined} id={item.id} frame={frame} prototype={outer && inner ? { ...outer, x: -inner.x, y: -inner.y } : undefined} editing={editing} queue={previewQueue} mode={resourceMode}
-              version={version} pixels={previewPixels} zoom={camera.zoom} live={snapshotPage === item.id}
-              digest={() => fastKey ? statPreviewDigest(plan!.inputs, stamps, [resourceMode, designSize, frame.width, frame.height, showContainerOutlines, colorPreview]) : deferred.length ? Promise.resolve(undefined) : previewDigest(item, resourceMode, showContainerOutlines, runtimeResources, livePageAssets, listCells.resolve)}
+              version={version} pixels={previewPixels} zoom={camera.zoom} live={snapshotPage === item.id} foreground={foreground}
+              digest={async foregroundKey => {
+                if (fastKey) {
+                  const options: unknown[] = [resourceMode, designSize, frame.width, frame.height, showContainerOutlines, colorPreview];
+                  if (foregroundKey) options.push(foregroundKey);
+                  return statPreviewDigest(plan!.inputs, stamps, options);
+                }
+                if (!deferred.length) return previewDigest(item, resourceMode, showContainerOutlines, runtimeResources, livePageAssets, listCells.resolve, foregroundKey);
+              }}
               checkerboard={!!(item.psdImportPreview || loadedPsds.assets[item.id]?.importSignature) && (!item.background || item.background === "transparent") && resourceMode !== "prefab"}
               inactive={inactive || mode !== "prototype"} selected={!editingId && selectedPageId === item.id} status={status} caption={
               <div className="page-caption">

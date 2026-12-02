@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Frame } from "../../shared/model";
 import type { ResourceMode } from "../../shared/image-slots";
-import { bitmapSize, maxPreviewEdge, rasterizePage, waitForPageArtwork } from "./page-snapshot";
+import { bitmapSize, maxPreviewEdge, rasterizePage, snapshotBounds, waitForPageArtwork } from "./page-snapshot";
 import type { PagePreviewQueue } from "./page-preview-queue";
 import { encodePreview, readPreview, writePreview } from "./page-preview-cache";
 
@@ -10,6 +10,7 @@ interface BoardProps {
   id: string;
   frame: Frame;
   prototype?: Frame;
+  foreground?: { src: string; stamp: string };
   editing: boolean;
   selected: boolean;
   inactive: boolean;
@@ -22,14 +23,14 @@ interface BoardProps {
   generation: string;
   waiting?: boolean;
   requestArtwork?: () => void;
-  digest: () => Promise<string | undefined>;
+  digest: (foregroundKey?: string) => Promise<string | undefined>;
   checkerboard: boolean;
   caption: ReactNode;
   status: ReactNode;
   children: ReactNode;
 }
 
-interface Bitmap { version: string; canvas: HTMLCanvasElement; fullImage?: string; checkerboard: boolean }
+interface Bitmap { version: string; foregroundKey?: string; canvas: HTMLCanvasElement; fullImage?: string; checkerboard: boolean }
 
 function makeThumbnail(source: HTMLImageElement | HTMLCanvasElement, size: { width: number; height: number }) {
   if (source instanceof HTMLCanvasElement && source.width === size.width && source.height === size.height) return source;
@@ -41,18 +42,22 @@ function makeThumbnail(source: HTMLImageElement | HTMLCanvasElement, size: { wid
   return canvas;
 }
 
-export function CanvasBoard({ id, frame, prototype, editing, selected, inactive, live, queue, mode, version, pixels, zoom, generation, waiting, requestArtwork, digest, checkerboard, caption, status, children }: BoardProps) {
+export function CanvasBoard({ id, frame, prototype, foreground, editing, selected, inactive, live, queue, mode, version, pixels, zoom, generation, waiting, requestArtwork, digest, checkerboard, caption, status, children }: BoardProps) {
   const board = useRef<HTMLElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   const cache = useRef(new Map<ResourceMode, Bitmap>());
   const [rendering, setRendering] = useState<AbortSignal | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [, showCached] = useState(0);
-  const picture = cache.current.get(mode);
+  const layer = prototype && foreground && { frame: prototype, src: foreground.src };
+  const foregroundKey = prototype && foreground && JSON.stringify([foreground.stamp, prototype.x, prototype.y, prototype.width, prototype.height]);
+  const cachedPicture = cache.current.get(mode);
+  const picture = cachedPicture?.foregroundKey === foregroundKey ? cachedPicture : undefined;
   const enabled = !live && !inactive && !editing && !status;
   const ready = picture?.version === version;
   const fallback = failed === version;
   const { width, height } = frame;
+  const bounds = snapshotBounds(frame, layer?.frame);
 
   useLayoutEffect(() => {
     for (const [key, entry] of cache.current) {
@@ -64,17 +69,17 @@ export function CanvasBoard({ id, frame, prototype, editing, selected, inactive,
     if (!enabled || waiting || ready || fallback || !board.current) return;
     return queue.enqueue(board.current, async signal => {
       try {
-        const key = await digest();
+        const key = await digest(foregroundKey);
         signal.throwIfAborted();
-        const fullSize = bitmapSize({ width, height }, maxPreviewEdge ** 2);
-        const smallSize = bitmapSize({ width, height }, pixels);
+        const fullSize = bitmapSize(bounds, maxPreviewEdge ** 2);
+        const smallSize = bitmapSize(bounds, pixels);
         const needsFullImage = smallSize.width < fullSize.width || smallSize.height < fullSize.height;
         const cached = key ? await readPreview(key, fullSize, generation) : undefined;
         signal.throwIfAborted();
         if (cached) {
           const canvas = makeThumbnail(cached.image, smallSize);
           canvas.dataset.previewSource = "disk";
-          cache.current.set(mode, { canvas, fullImage: needsFullImage ? cached.image.src : undefined, version, checkerboard: cached.checkerboard ?? checkerboard });
+          cache.current.set(mode, { canvas, fullImage: needsFullImage ? cached.image.src : undefined, version, foregroundKey, checkerboard: cached.checkerboard ?? checkerboard });
           flushSync(() => showCached(n => n + 1));
           return;
         }
@@ -82,7 +87,7 @@ export function CanvasBoard({ id, frame, prototype, editing, selected, inactive,
         flushSync(() => setRendering(signal));
         const surface = board.current!.querySelector<HTMLElement>(".preview-stage > .page-surface")!;
         await waitForPageArtwork(surface, signal);
-        const original = await rasterizePage(surface, { width, height }, maxPreviewEdge ** 2);
+        const original = await rasterizePage(surface, { width, height }, maxPreviewEdge ** 2, layer);
         signal.throwIfAborted();
         const persist = key && !surface.querySelector('[data-resource-status="error"], .reference-error-label, .slice-resource-error');
         const src = needsFullImage || persist ? await encodePreview(original) : undefined;
@@ -90,7 +95,7 @@ export function CanvasBoard({ id, frame, prototype, editing, selected, inactive,
           const canvas = makeThumbnail(original, smallSize);
           canvas.dataset.previewSource = "render";
           const grid = surface.classList.contains("checkerboard");
-          cache.current.set(mode, { version, canvas, fullImage: needsFullImage ? src : undefined, checkerboard: grid });
+          cache.current.set(mode, { version, foregroundKey, canvas, fullImage: needsFullImage ? src : undefined, checkerboard: grid });
           if (key && persist && src) void writePreview(key, src, generation, grid).catch(() => {});
         }
       } catch {
@@ -99,10 +104,10 @@ export function CanvasBoard({ id, frame, prototype, editing, selected, inactive,
         if (!signal.aborted) flushSync(() => setRendering(null));
       }
     });
-  }, [queue, enabled, waiting, ready, fallback, version, width, height, mode, pixels, generation, !!requestArtwork]);
+  }, [queue, enabled, waiting, ready, fallback, version, foregroundKey, width, height, mode, pixels, generation, !!requestArtwork]);
 
   const displayScale = zoom * window.devicePixelRatio;
-  const showFullImage = picture?.fullImage && (width * displayScale > picture.canvas.width + 1 || height * displayScale > picture.canvas.height + 1);
+  const showFullImage = picture?.fullImage && (bounds.width * displayScale > picture.canvas.width + 1 || bounds.height * displayScale > picture.canvas.height + 1);
   useLayoutEffect(() => {
     const el = holder.current;
     if (!el || !picture) return;
@@ -135,10 +140,15 @@ export function CanvasBoard({ id, frame, prototype, editing, selected, inactive,
       {caption}
     </div> : caption}
     {!inactive && (editing || live || fallback ? children : enabled && <>
-      {picture && <div ref={holder} aria-hidden="true" data-preview-mode={mode} data-preview-ready={ready} className={"page-preview-image" + (picture.checkerboard ? " checkerboard" : "")} />}
+      {picture && layer && picture.checkerboard && <div className="page-preview-image checkerboard" aria-hidden="true" />}
+      {picture && <div ref={holder} aria-hidden="true" data-preview-mode={mode} data-preview-ready={ready}
+        className={"page-preview-image" + (picture.checkerboard && !layer ? " checkerboard" : "")}
+        style={layer ? { left: bounds.x, top: bounds.y, right: "auto", bottom: "auto", width: bounds.width, height: bounds.height } : undefined} />}
       {!ready && <div className={"page-preview-loading" + (picture ? " updating" : "")} role="img" aria-label={picture ? "正在更新画板预览" : "正在生成画板预览"} />}
       {drawing && <div className="preview-stage" aria-hidden="true">{children}</div>}
     </>)}
+    {!inactive && prototype && foreground && (!enabled || fallback || !picture) && <img className="prototype-foreground" src={foreground.src} alt="" draggable={false} decoding="async"
+      style={{ left: prototype.x, top: prototype.y, width: prototype.width, height: prototype.height }} />}
     {!inactive && status}
   </article>;
 }

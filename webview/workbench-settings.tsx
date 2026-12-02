@@ -1,7 +1,8 @@
 import { DialogHeading } from "./components/dialog-heading";
 import { useEffect, useRef, useState } from "react";
-import { FolderOpen, Settings } from "lucide-react";
-import { DEFAULT_DESIGN_SIZE, isDesignSize, type DesignSize, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsAction, type WorkbenchSettingsResult } from "../shared/workbench-settings";
+import { FolderOpen, ImagePlus, Settings } from "lucide-react";
+import { DEFAULT_DESIGN_SIZE, MAX_FOREGROUND_IMAGE_BYTES, isDesignSize, type DesignSize, type ForegroundImage, type SettingsDirectoryKind, type WorkbenchSettings, type WorkbenchSettingsAction, type WorkbenchSettingsResult } from "../shared/workbench-settings";
+import { MAX_CUSTOM_IMAGE_SIZE, customImageMime, isCustomImagePath } from "../shared/custom-images";
 import { isBrowserPreview, postHostMessage } from "./vscode-api";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
@@ -9,6 +10,26 @@ import "./workbench-settings.css";
 import { exportDestination, exportDirectoryError, normalizeExportDirectory } from "../shared/export-directory";
 
 interface FileExportSettings { directory?: string; name: string; change(directory: string | undefined): void }
+
+async function readForegroundImage(file: File): Promise<ForegroundImage> {
+  if (!isCustomImagePath(file.name)) throw new Error("请选择 PNG、JPG、WebP 或 GIF 图片。");
+  if (!file.size || file.size > MAX_FOREGROUND_IMAGE_BYTES) throw new Error("请选择不超过 3 MB 的非空图片。");
+  const mime = customImageMime(file.name);
+  const dataUri = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("读取前景图失败，请重新选择。"));
+    reader.readAsDataURL(new Blob([file], { type: mime }));
+  });
+  const image = new Image();
+  image.src = dataUri;
+  try { await image.decode(); }
+  catch { throw new Error("前景图无法解码，请检查文件格式。"); }
+  if (image.naturalWidth > MAX_CUSTOM_IMAGE_SIZE || image.naturalHeight > MAX_CUSTOM_IMAGE_SIZE) {
+    throw new Error("前景图的宽和高均不能超过 4096 px。");
+  }
+  return { name: file.name, dataUri, size: file.size, mtime: file.lastModified };
+}
 
 export function useWorkbenchSettings() {
   const [settings, setSettings] = useState<WorkbenchSettings>({});
@@ -31,10 +52,12 @@ export function useWorkbenchSettings() {
     window.addEventListener("message", listener); void request({ action: "read" });
     return () => { window.removeEventListener("message", listener); window.removeEventListener("gameflow:customImageSettings", showCustomImages); requests.current.clear(); };
   }, []);
-  async function perform(action: WorkbenchSettingsAction) {
+  async function perform(action: WorkbenchSettingsAction | (() => Promise<WorkbenchSettingsAction>)) {
     if (busy) return;
     setBusy(true); setError("");
-    try { return await request(action); } finally { setBusy(false); }
+    try { return await request(typeof action === "function" ? await action() : action); }
+    catch (error) { setError(error instanceof Error ? error.message : String(error)); }
+    finally { setBusy(false); }
   }
   return {
     settings, open, busy, error, focus,
@@ -44,6 +67,10 @@ export function useWorkbenchSettings() {
     choose: (directory: SettingsDirectoryKind) => perform({ action: "choose", directory }),
     clear: (directory: SettingsDirectoryKind) => perform({ action: "clear", directory }),
     setDesignSize: (designSize: DesignSize) => perform({ action: "setDesignSize", designSize, projectFile: settings.projectFile }),
+    chooseForegroundImage: (file?: File) => file
+      ? perform(async () => ({ action: "setForegroundImage", image: await readForegroundImage(file) }))
+      : perform({ action: "chooseForegroundImage" }),
+    clearForegroundImage: () => perform({ action: "setForegroundImage", image: null }),
     clearPreviews: () => perform({ action: "clearPreviews" }),
     project: (action: "createProject" | "openProject") => perform({ action })
   };
@@ -60,10 +87,11 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
   const dialog = useRef<HTMLDialogElement>(null);
   const resources = useRef<HTMLButtonElement>(null);
   const customImages = useRef<HTMLButtonElement>(null);
+  const foregroundPicker = useRef<HTMLInputElement>(null);
   const fileDirectory = useRef<HTMLInputElement>(null);
   const [directory, setDirectory] = useState(file?.directory ?? "");
   const [directoryError, setDirectoryError] = useState<string | null>(null);
-  const { projectFile } = settings.settings;
+  const { projectFile, foregroundImage, foregroundImageError } = settings.settings;
   const { width, height } = settings.settings.designSize ?? DEFAULT_DESIGN_SIZE;
   const [designWidth, setDesignWidth] = useState(String(width));
   const [designHeight, setDesignHeight] = useState(String(height));
@@ -127,6 +155,24 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
         </div>
         <small id="workbench-design-size-hint">用于新建游戏界面。</small>
         {designSizeError && <p className="psd-warning" role="alert">设计尺寸的宽和高须为正整数。</p>}
+      </div>
+      <div className="workbench-setting">
+        <label htmlFor="workbench-foreground-image">默认前景图</label>
+        <div className="workbench-directory">
+          <Input id="workbench-foreground-image" readOnly value={foregroundImage?.name ?? ""} placeholder="尚未设置" title={foregroundImage?.name} />
+          <input ref={foregroundPicker} hidden type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={event => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void settings.chooseForegroundImage(file);
+          }} />
+          <Button variant="secondary" size="sm" disabled={settings.busy} aria-label="选择默认前景图" onClick={() => {
+            if (isBrowserPreview) foregroundPicker.current?.click();
+            else void settings.chooseForegroundImage();
+          }}><ImagePlus size={14} />选择</Button>
+          <Button variant="ghost" size="sm" disabled={settings.busy || (!foregroundImage && !foregroundImageError)} aria-label="清空默认前景图" onClick={() => void settings.clearForegroundImage()}>清空</Button>
+        </div>
+        <small>铺在游戏界面的设计外框上，保留图片透明区域。</small>
+        {foregroundImageError && <p className="psd-warning" role="alert">{foregroundImageError}</p>}
       </div>
       {([{ kind: "resources", label: "资源导出根目录", path: settings.settings.resourceDirectory }, { kind: "prefabs", label: "预制体导出根目录", path: settings.settings.prefabDirectory }] as const).map(field => <div className="workbench-setting" key={field.kind}>
         <label htmlFor={`workbench-${field.kind}`}>{field.label}</label>

@@ -148,6 +148,7 @@ button svg { flex-shrink: 0; }
 .page-selected:not(.has-prototype-frame) { outline: 2px solid var(--selection); }
 .page-group.has-prototype-frame { isolation: isolate; }
 .prototype-frame { position: absolute; z-index: -1; background: color-mix(in srgb, var(--foreground) 4%, transparent); outline: 1px solid color-mix(in srgb, var(--foreground) 34%, transparent); }
+.prototype-foreground { position: absolute; z-index: 2; max-width: none; object-fit: fill; pointer-events: none; }
 .page-selected > .prototype-frame, .page-editing > .prototype-frame { outline-color: var(--selection); }
 .page-editing { cursor: default; }
 .page-caption { position: absolute; bottom: calc(100% + 10px); left: 0; right: 0; display: flex; align-items: center; gap: 6px; color: var(--foreground); font-size: 1.08em; white-space: nowrap; }

@@ -4,7 +4,7 @@ import type * as vscode from "vscode";
 import { readProject, relativeRoot, resolveRoot, writeProject } from "../src/gameflow-workspace";
 import { WorkbenchSettingsController } from "../src/workbench-settings-controller";
 import { FileSystemError, referenceHost, Uri, TestTextDocument, workspace } from "./vscode-reference-host";
-import { EXPORT_SETTINGS_KEY, isWorkbenchSettingsRequest, readExportSettings, type WorkbenchSettingsResult } from "../shared/workbench-settings";
+import { EXPORT_SETTINGS_KEY, MAX_FOREGROUND_IMAGE_BYTES, isWorkbenchSettingsRequest, readExportSettings, type WorkbenchSettingsResult } from "../shared/workbench-settings";
 import { isWebviewToHostMessage } from "../shared/protocol";
 import type { GameFlowPage } from "../shared/model";
 
@@ -199,6 +199,101 @@ export const workbenchSettingsTests = [
       reopened.dispose();
       registration.dispose();
       controller.dispose();
+    }
+  } },
+  { name: "default foreground settings persist and broadcast selection, independent file stamp changes and clearing", async run() {
+    referenceHost.reset();
+    const context = contextWith(new Map());
+    const controller = new WorkbenchSettingsController(context);
+    const reopened = new WorkbenchSettingsController(context);
+    function attach(path: string) {
+      const messages: WorkbenchSettingsResult[] = [];
+      let receive!: (message: unknown) => Promise<void>;
+      const panel = { webview: {
+        postMessage: async (message: WorkbenchSettingsResult) => { messages.push(message); },
+        onDidReceiveMessage: (listener: typeof receive) => { receive = listener; return { dispose() {} }; }
+      } } as unknown as vscode.WebviewPanel;
+      const registration = controller.attach(panel, uri(path));
+      return { messages, receive, registration };
+    }
+    const first = attach("/team/first.gameflow.json"), second = attach("/team/second.gameflow.json");
+    const request = { type: "workbenchSettings", requestId: "foreground", action: "setForegroundImage" };
+    const image = { name: "前景.png", dataUri: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=" };
+    const file = new Uri("/team/前景.png");
+    const originalBytes = Buffer.from(image.dataUri.split(",")[1], "base64");
+    let mtime = 1000;
+    const originalStat = workspace.fs.stat;
+    const stamps = mock.method(workspace.fs, "stat", async (source: Uri) => ({ ...await originalStat(source), mtime }));
+    try {
+      assert.equal((await controller.snapshot()).foregroundImage, undefined);
+      for (const invalid of [
+        undefined, { ...image, name: "../screen.png" }, { ...image, name: "screen.svg" },
+        { ...image, dataUri: "file:///screen.png" }, { ...image, dataUri: "data:image/png;base64,abc" },
+        { ...image, dataUri: "data:image/png;base64," + "a".repeat(MAX_FOREGROUND_IMAGE_BYTES / 3 * 4 + 4) }
+      ]) assert.equal(isWebviewToHostMessage({ ...request, image: invalid }), false);
+      assert.equal(isWebviewToHostMessage({ ...request, image, path: "file:///screen.png" }), false);
+      const choose = { ...request, action: "chooseForegroundImage" };
+      assert.equal(isWebviewToHostMessage({ ...choose, path: file.path }), false);
+
+      assert.ok(isWebviewToHostMessage({ ...request, image }));
+      await first.receive({ ...request, image });
+      assert.deepEqual(first.messages.at(-1)?.settings.foregroundImage, image);
+      assert.deepEqual(second.messages.at(-1)?.settings.foregroundImage, image);
+      assert.deepEqual((await reopened.snapshot()).foregroundImage, image);
+
+      await first.receive(choose);
+      assert.equal(first.messages.at(-1)?.cancelled, true);
+      assert.deepEqual(first.messages.at(-1)?.settings.foregroundImage, image);
+
+      referenceHost.files.set(file.path, originalBytes);
+      referenceHost.picked = file;
+      await first.receive(choose);
+      const expectImage = (bytes: Buffer) => {
+        const expected = { ...image, dataUri: `data:image/png;base64,${bytes.toString("base64")}`, source: file.toString(), size: bytes.length, mtime };
+        assert.deepEqual(first.messages.at(-1)?.settings.foregroundImage, expected);
+        assert.deepEqual(second.messages.at(-1)?.settings.foregroundImage, expected);
+      };
+      expectImage(originalBytes);
+      const watcher = referenceHost.watchers.at(-1)!;
+      const fireChange = async () => {
+        watcher.change.fire(file);
+        await new Promise<void>(resolve => setImmediate(resolve));
+      };
+      const reads = referenceHost.reads.length;
+      await fireChange();
+      assert.equal(referenceHost.reads.length, reads);
+      expectImage(originalBytes);
+      const messages = second.messages.length;
+
+      mtime++;
+      await fireChange();
+      expectImage(originalBytes);
+      assert.equal(second.messages.length, messages + 1);
+
+      const larger = Buffer.concat([originalBytes, Buffer.from([0])]);
+      referenceHost.files.set(file.path, larger);
+      await fireChange();
+      expectImage(larger);
+      assert.equal(second.messages.length, messages + 2);
+      assert.deepEqual((await reopened.snapshot()).foregroundImage, second.messages.at(-1)?.settings.foregroundImage);
+
+      referenceHost.files.delete(file.path);
+      watcher.delete.fire(file);
+      await new Promise<void>(resolve => setImmediate(resolve));
+      assert.match(second.messages.at(-1)?.settings.foregroundImageError ?? "", /无法读取默认前景图/);
+      referenceHost.files.set(file.path, larger);
+      watcher.create.fire(file);
+      await new Promise<void>(resolve => setImmediate(resolve));
+      expectImage(larger);
+
+      await second.receive({ ...request, image: null });
+      assert.equal(first.messages.at(-1)?.settings.foregroundImage, undefined);
+      assert.equal((await reopened.snapshot()).foregroundImage, undefined);
+      assert.equal(watcher.disposed, true);
+    } finally {
+      stamps.mock.restore();
+      first.registration.dispose(); second.registration.dispose();
+      controller.dispose(); reopened.dispose();
     }
   } },
   { name: "portable project roots round trip on Windows drives and UNC shares", run() {

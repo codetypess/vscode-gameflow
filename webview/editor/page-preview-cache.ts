@@ -47,12 +47,13 @@ export function statPreviewDigest(inputs: unknown[], stamps: string[], options: 
 }
 
 export async function previewDigest(page: GameFlowPage, mode: ResourceMode, outlines: boolean,
-  resources: Resources, assets: Record<string, PsdAsset>, resolveCell: (ref: CellReference) => GameFlowPage) {
+  resources: Resources, assets: Record<string, PsdAsset>, resolveCell: (ref: CellReference) => GameFlowPage, foregroundKey?: string) {
   const body = getComputedStyle(document.body);
   const theme = ["font-family", "font-size", "font-weight", "color", "--selection", "--vscode-inputValidation-errorForeground",
     "--vscode-editor-background", "--vscode-descriptionForeground"].map(name => body.getPropertyValue(name));
   const parts: unknown[] = ["whole-page-v1", document.querySelector<HTMLMetaElement>('meta[name="gameflow-extension-version"]')?.content,
     document.body.dataset.vscodeThemeId, theme, navigator.language, mode, bitmapSize(page.frame, maxPreviewEdge ** 2), outlines];
+  if (foregroundKey) parts.push(foregroundKey);
   const pages = [page], seen = new Set<string>();
   for (const current of pages) {
     const asset = assets[current.id];
@@ -79,8 +80,7 @@ export async function previewDigest(page: GameFlowPage, mode: ResourceMode, outl
       try { pages.push(resolveCell(node.cellPrefab)); } catch { return; }
     }
   }
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(parts)));
-  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+  return hashInputs(parts);
 }
 
 function request(digest: string, generation: string, png?: string, checkerboard?: boolean) {

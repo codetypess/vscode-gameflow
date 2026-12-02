@@ -55,6 +55,7 @@ When the first non-trivial work item establishes a lasting rule, create the smal
 - [GameFlow 项目文件](gameflow-workspace.md) — 创建与打开项目，使用项目文件的相对路径共享导出根目录。
 
 - [工作台设计尺寸](workbench-design-size.md) — 配置新建游戏界面的默认宽高。
+- [工作台默认前景图](workbench-prototype-foreground.md) — 选择叠加到游戏界面设计外框的本地图。
 - [原型设计外框](prototype-design-frame.md) — 在设计视口内查看页面根布局，支持继承和逐页自定义尺寸。
 
 - [插件产物 CLI](artifact-cli.md) — 让 Agent 从终端生成、绑定、比较和同步工作台产物。

@@ -27,6 +27,7 @@ The repository workspace disables the JavaScript debugger's experimental network
 
 - Optional top-level `exportDirectory` stores a portable relative directory per GameFlow file, independently of per-page `exportName`. Empty input removes it. Outbound prefab operations require the current document to have this directory. The workbench checks before target selection and the host checks its authoritative document before writing. Read-only pulls can use existing targets. Shared validation and JSON Schema reject absolute paths, traversal, empty segments and nonportable filenames. Both export roots are relative to the active .gameflow-workspace file. PSD images use the resource-root category/atlas policy in embedded and standalone sessions. See [file-export-directory.md](file-export-directory.md) and [PSD resource directories](psd-independent-directory.md).
 - The active `.gameflow-workspace` file can store an optional `designSize` with positive integer `width` and `height`. Without an active project, the extension uses the VS Code workspace's local setting. `setDesignSize` validates the selected project and uses the same serialized, atomic project writes and Webview broadcasts as the export settings. Each canvas page stores its own frame. [Workbench design size](workbench-design-size.md)
+- VS Code `workspaceState` stores the default prototype foreground's source URI. The settings controller watches the source and broadcasts changes to open workbenches. Byte size and modification time identify the revision used by the preview cache. Browser preview persists the selected image and metadata in site storage. [Default foreground image](workbench-prototype-foreground.md)
 - A v5 page can store a `prototype` frame with canvas coordinates and optional custom dimensions. Its authored page `frame` uses coordinates relative to the outer frame. Legacy pages without `prototype` keep their world coordinates until a frame property is edited. The canvas computes inherited dimensions and relative layout from the current settings. [Prototype design frame](prototype-design-frame.md)
 
 - `GameFlowEditorProvider` is a `CustomEditorProvider`: its `WorkbenchDocument` owns the authoritative prototype snapshot, version, saved baseline and attached PSD sessions. The on-disk prototype remains `*.gameflow.json` and never embeds PSD metadata. Unopened dependencies may remain authoritative VS Code TextDocuments through `CanvasDocumentAccess`.
@@ -120,7 +121,7 @@ Schema v4 introduced `page.componentRootId` and `node.prefab: { source, document
 
 新协议 prefabExport / prefabExportResult 带有有界且逐项校验的相对输出路径，Host 仅向本机配置根目录写入，拒绝目录穿越、大小写冲突、损坏 PNG、来源冲突和未保存的目标文档。原生 PSD 与 Prefab 图片导出共用根目录锁。psdOutput / psdOutputResult 通过保存对话框输出生成 PSD，并检查打开的目标 PSD 草稿。源项目 xq-client 只作只读契约依据。
 
-画板 PNG 快照沿用 `psdOutput` 的文件名校验、请求标识和保存结果。Webview 按画板尺寸生成 PNG，宿主使用系统保存对话框选择目标，写入成功后替换目标图片。[画板 PNG 快照](page-png-snapshot.md)
+画板 PNG 快照沿用 `psdOutput` 的文件名校验、请求标识和保存结果。Webview 栅格化页面并叠加默认前景图，宿主使用系统保存对话框选择目标，写入成功后替换目标图片。[画板 PNG 快照](page-png-snapshot.md)
 
 ## PSD 工作区导航（2026-11-19）
 

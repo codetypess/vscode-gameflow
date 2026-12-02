@@ -1,3 +1,14 @@
+import type { Frame } from "../../shared/model";
+
+export interface PageForeground { frame: Frame; src: string }
+
+export function snapshotBounds(frame: { width: number; height: number }, foreground?: Frame): Frame {
+  if (!foreground) return { x: 0, y: 0, width: frame.width, height: frame.height };
+  const x = Math.min(0, foreground.x), y = Math.min(0, foreground.y);
+  return { x, y, width: Math.max(frame.width, foreground.x + foreground.width) - x,
+    height: Math.max(frame.height, foreground.y + foreground.height) - y };
+}
+
 // Class rules and inherited values used by the page surface must travel with the
 // detached image. Node transforms, clipping and PSD filter references are inline.
 const surfaceStyles = [
@@ -78,16 +89,18 @@ export function bitmapSize(frame: { width: number; height: number }, previewPixe
   return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)) };
 }
 
-export async function rasterizePage(surface: HTMLElement, frame: { width: number; height: number }, previewPixels?: number) {
+export async function rasterizePage(surface: HTMLElement, frame: { width: number; height: number }, previewPixels?: number, foreground?: PageForeground) {
   if (surface.parentElement?.hasAttribute("data-preview-blocked")) throw new Error("当前画板的资源预览尚不可用，可切换到原型资源后保存快照。");
   if (surface.querySelector('[data-resource-status="loading"]')) throw new Error("画板图片正在加载，请稍后再保存快照。");
 
-  const width = Math.max(1, Math.round(frame.width)), height = Math.max(1, Math.round(frame.height));
+  const page = foreground ? frame : bitmapSize(frame);
   const content = previewPixels === undefined ? copyContent(surface, false) as HTMLElement : clonePreview(surface);
   if (surface.classList.contains("checkerboard")) content.style.background = "transparent";
   const markup = new XMLSerializer().serializeToString(content);
-  const { width: bitmapWidth, height: bitmapHeight } = bitmapSize(frame, previewPixels);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${bitmapWidth}" height="${bitmapHeight}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none"><foreignObject width="${width}" height="${height}">${markup}</foreignObject></svg>`;
+  const bounds = snapshotBounds(page, foreground?.frame);
+  const { width: bitmapWidth, height: bitmapHeight } = bitmapSize(bounds, previewPixels);
+  const viewBox = `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${bitmapWidth}" height="${bitmapHeight}" viewBox="${viewBox}" preserveAspectRatio="none"><foreignObject width="${page.width}" height="${page.height}">${markup}</foreignObject></svg>`;
   const image = new Image();
   // A self-contained data image keeps the output canvas readable in the Webview.
   image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
@@ -98,11 +111,20 @@ export async function rasterizePage(surface: HTMLElement, frame: { width: number
   const context = canvas.getContext("2d");
   if (!context) throw new Error("无法创建此尺寸的画板快照。");
   context.drawImage(image, 0, 0);
+  if (foreground) {
+    const overlay = new Image();
+    overlay.src = foreground.src;
+    try { await overlay.decode(); }
+    catch { throw new Error("无法读取默认前景图，请重新选择图片。"); }
+    const sx = bitmapWidth / bounds.width, sy = bitmapHeight / bounds.height;
+    const { x, y, width, height } = foreground.frame;
+    context.drawImage(overlay, (x - bounds.x) * sx, (y - bounds.y) * sy, width * sx, height * sy);
+  }
   return canvas;
 }
 
-export async function renderPageSnapshot(surface: HTMLElement, frame: { width: number; height: number }): Promise<Uint8Array> {
-  const canvas = await rasterizePage(surface, frame);
+export async function renderPageSnapshot(surface: HTMLElement, frame: { width: number; height: number }, foreground?: PageForeground): Promise<Uint8Array> {
+  const canvas = await rasterizePage(surface, frame, undefined, foreground);
   const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
     blob => blob ? resolve(blob) : reject(new Error("画板快照编码失败。")), "image/png"));
   return new Uint8Array(await png.arrayBuffer());
