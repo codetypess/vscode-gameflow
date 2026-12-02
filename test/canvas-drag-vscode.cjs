@@ -30,6 +30,17 @@ async function main() {
   }));
   const file = path.join(temp, path.basename(source));
   fs.copyFileSync(source, file);
+  const psdCacheTest = !!process.env.GAMEFLOW_PSD_PREVIEW_CACHE;
+  const fixedTime = new Date("2026-01-01T00:00:00Z");
+  const bindings = psdCacheTest ? JSON.parse(fs.readFileSync(file, "utf8")).pages.map(p => p.artPsd.source) : [];
+  for (const name of bindings) {
+    assert.equal(path.basename(name), name);
+    for (const sibling of [name, name.replace(/\.psd$/i, ".meta.json")]) {
+      const original = path.join(path.dirname(source), sibling);
+      if (fs.existsSync(original)) fs.copyFileSync(original, path.join(temp, sibling));
+    }
+    fs.utimesSync(path.join(temp, name), fixedTime, fixedTime);
+  }
   const opener = path.join(temp, "open-canvas.cjs");
   fs.writeFileSync(opener, `const vscode = require("vscode");
     exports.run = async () => {
@@ -37,7 +48,16 @@ async function main() {
       const file = ${JSON.stringify(file)};
       const open = (target = file) => vscode.commands.executeCommand("vscode.openWith", vscode.Uri.file(target), "gameflow.canvasEditor");
       await open();
-      if (${!!process.env.GAMEFLOW_RESTORE_CAMERA}) {
+      if (${psdCacheTest}) {
+        for (let i = 1; i <= 3; i++) {
+          while (!fs.existsSync(file + ".switch" + i)) await new Promise(resolve => setTimeout(resolve, 10));
+          await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+          fs.writeFileSync(file + ".closed" + i, "");
+          while (!fs.existsSync(file + ".resume" + i)) await new Promise(resolve => setTimeout(resolve, 10));
+          await open();
+          fs.writeFileSync(file + ".opened" + i, "");
+        }
+      } else if (${!!process.env.GAMEFLOW_RESTORE_CAMERA}) {
         const path = require("node:path");
         const other = path.join(path.dirname(file), "other", path.basename(file));
         fs.mkdirSync(path.dirname(other));
@@ -84,6 +104,91 @@ async function main() {
     });
     let frame = await findFrame();
     const page = frame.page();
+    if (psdCacheTest) {
+      const count = bindings.length;
+      const waitMode = async mode => {
+        const pictures = frame.locator(`[data-preview-mode="${mode}"][data-preview-ready="true"] > :is(canvas,img)`);
+        await until(async () => (await pictures.count()) === count, mode + " whole page previews");
+        return pictures.evaluateAll(nodes => nodes.map(n => n.dataset.previewSource));
+      };
+      const art = async () => {
+        await waitMode("prototype");
+        await frame.getByRole("button", {name:"美术 PSD资源", exact:true}).click();
+        return waitMode("art");
+      };
+      const original = path.join(path.dirname(source), bindings[0]), copy = path.join(temp, bindings[0]);
+      const reopen = async (i, update) => {
+        fs.writeFileSync(file + ".switch" + i, "");
+        await until(() => fs.existsSync(file + ".closed" + i), "close editor");
+        update();
+        fs.writeFileSync(file + ".resume" + i, "");
+        await until(() => fs.existsSync(file + ".opened" + i), "reopen editor");
+        frame = await findFrame();
+      };
+      const cold = await art();
+      assert.ok(cold.every(s => s === "render"));
+      const dir = path.join(user, "globalStorage/codetypess.vscode-gameflow/page-previews");
+      await until(() => fs.existsSync(dir) && fs.readdirSync(dir).filter(n => n.endsWith(".png")).length >= count * 2, "disk cache populated");
+      await reopen(1, () => {
+        // An invalid PSD proves a hit needs neither the file contents nor a layer tree.
+        fs.writeFileSync(copy, Buffer.alloc(fs.statSync(copy).size));
+        fs.utimesSync(copy, fixedTime, fixedTime);
+      });
+      const warm = await art();
+      assert.ok(warm.every(s => s === "disk"));
+      await reopen(2, () => fs.copyFileSync(original, copy));
+      const psdChanged = await art();
+      assert.equal(psdChanged[0], "render");
+      await reopen(3, () => fs.appendFileSync(copy.replace(/\.psd$/i, ".meta.json"), "\n"));
+      const configChanged = await art();
+      assert.equal(configChanged[0], "render");
+      // A same-size external save while the editor stays open must invalidate the live picture.
+      const board = frame.locator(".page-group").first();
+      fs.writeFileSync(copy, Buffer.alloc(fs.statSync(copy).size));
+      await board.locator('[data-art-state="error"]').waitFor();
+      assert.equal(await board.locator('[data-preview-mode="art"]').count(), 0);
+      const restored = fs.readFileSync(original);
+      const expectedHash = require("node:crypto").createHash("sha256").update(restored).digest("hex");
+      await frame.evaluate(hash => {
+        window.addEventListener("message", function observe({data}) {
+          if (data?.type !== "pagePsdResult" || data.draft?.sourceHash !== hash || !data.base64) return;
+          window.removeEventListener("message", observe);
+          window.loadedUpdatedPsd = true;
+        });
+      }, expectedHash);
+      // Write a fresh version; Windows file copies can preserve an older cached mtime.
+      fs.writeFileSync(copy, restored);
+      await until(() => frame.evaluate(() => window.loadedUpdatedPsd), "reparse externally saved PSD");
+      const liveUpdate = await waitMode("art");
+      await frame.getByRole("button", {name:"工作台设置", exact:true}).click();
+      const sentinel = path.join(dir, "e".repeat(64) + ".png");
+      fs.writeFileSync(sentinel, Buffer.from([1]));
+      await frame.evaluate(() => {
+        const first = window.firstAfterClear = new Map();
+        window.addEventListener("message", function cleared({data}) {
+          if (data?.type !== "previewCacheCleared") return;
+          window.removeEventListener("message", cleared);
+          const old = new Set(document.querySelectorAll(".page-group"));
+          const observer = new MutationObserver(() => {
+            for (const board of document.querySelectorAll(".page-group")) {
+              if (old.has(board) || first.has(board.dataset.pageId)) continue;
+              const pic = board.querySelector('[data-preview-ready="true"] > [data-preview-source]');
+              if (pic) first.set(board.dataset.pageId, pic.dataset.previewSource);
+            }
+            if (first.size === old.size) observer.disconnect();
+          });
+          observer.observe(document.querySelector(".canvas-world"), {childList: true, subtree: true});
+        });
+      });
+      await frame.getByRole("button", {name:"清除所有预览缓存", exact:true}).click();
+      await frame.getByText("已清除，打开的画板将重新生成预览。", {exact:true}).waitFor();
+      await until(async () => await frame.evaluate(() => window.firstAfterClear.size) === count, "new pictures after clearing");
+      assert.ok(!fs.existsSync(sentinel), "clear also removes previews of closed documents");
+      const cleared = await frame.evaluate(() => Array.from(window.firstAfterClear.values()));
+      assert.ok(cleared.every(s => s === "render"));
+      console.log(JSON.stringify({cold, warm, psdChanged, configChanged, liveUpdate, cleared}));
+      return;
+    }
     if (process.env.GAMEFLOW_RESTORE_CAMERA) {
       const readCamera = () => frame.locator(".canvas-world").evaluate(el => {
         const {a, e, f} = new DOMMatrix(el.style.transform);

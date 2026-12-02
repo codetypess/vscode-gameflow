@@ -14,7 +14,7 @@ import { prepareComponentPsdGeneration } from "./component-psd";
 import { splitPsdBindingSource } from "../../shared/psd-binding-source";
 import { embeddedPsdAsset, generatedComponentObjects, readEmbeddedPsd, regeneratedComponentObjects } from "../../shared/psd-smart-object-binding";
 import { psdContentHash } from "./psd-smart-object";
-export type PagePsdState = { key: string; status: "loading" | "ready" | "error"; error?: string };
+export type PagePsdState = { key: string; status: "loading" | "deferred" | "ready" | "error"; fileStamp?: string; error?: string };
 export interface PagePsdActions {
   states: Record<string, PagePsdState>;
   assets: Record<string, PsdAsset>;
@@ -189,13 +189,20 @@ export async function requestPsd(request: Omit<PagePsdRequest, "type" | "request
 export function usePagePsds(document: GameFlowDocument | null, read: () => GameFlowDocument | null,
   update: (transform: (document: GameFlowDocument) => GameFlowDocument) => void, observe: (asset: PsdAsset) => void,
   notice: (message: string) => void, project: (document: GameFlowDocument, page: GameFlowPage) => CanvasComposition,
-  sources: CanvasSources, scope: string | null): PagePsdActions {
+  sources: CanvasSources, scope: string | null, defer: boolean) {
   const [assets, setAssets] = useState<Record<string, PsdAsset>>({});
   const [states, setStates] = useState<Record<string, PagePsdState>>({}), [busy, setBusy] = useState<Set<string>>(new Set()), [revision, bump] = useState(0);
   const [bindingChoice, setBindingChoice] = useState<PagePsdActions["bindingChoice"]>(null);
   const cancelBindingChoice = useRef<(() => void) | undefined>(undefined);
   const latest = useRef({ read, observe, notice, project, sources }); latest.current = { read, observe, notice, project, sources };
-  const loads = useRef(new Map<string, { key: string; token: object }>()), actions = useRef(new Map<string, object>());
+  const demanded = useRef(new Set<string>());
+  const requireArtwork = (ids: string[]) => {
+    if (ids.some(id => !demanded.current.has(id))) {
+      for (const id of ids) demanded.current.add(id);
+      bump(n => n + 1);
+    }
+  };
+  const loads = useRef(new Map<string, { key: string; token: object; deferred?: boolean; fileStamp?: string }>()), actions = useRef(new Map<string, object>());
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; cancelBindingChoice.current?.(); loads.current.clear(); actions.current.clear(); }; }, []);
   const chooseBinding: ChooseBinding = (name, bytes) => new Promise(resolve => {
@@ -215,11 +222,26 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
     for (const page of document.pages) {
       const key = document.documentId + pagePsdKey(page.artPsd);
       if (!page.artPsd) { loads.current.delete(page.id); continue; }
-      if (loads.current.get(page.id)?.key === key) continue;
+      const previous = loads.current.get(page.id);
+      const needed = !defer || demanded.current.has(page.id);
+      if (previous?.key === key && !(previous.deferred && needed)) continue;
       const token = {}, expected = page.artPsd;
-      loads.current.set(page.id, { key, token });
+      const job = { key, token, fileStamp: previous?.key === key ? previous.fileStamp : undefined, deferred: false };
+      loads.current.set(page.id, job);
       setStates(previous => ({ ...previous, [page.id]: { key: pagePsdKey(expected), status: "loading" } }));
-      void requestPsd({ pageId: page.id, action: "load", expected }).then(result => {
+      void (async () => {
+        if (defer && previous?.key !== key) {
+          const probe = await hostPagePsd({ action: "stat", pageId: page.id, expected }).catch(() => undefined);
+          if (!alive.current || loads.current.get(page.id) !== job) return;
+          job.fileStamp = probe?.fileStamp;
+          if (job.fileStamp && !needed) {
+            job.deferred = true;
+            setStates(previous => ({ ...previous, [page.id]: { key: pagePsdKey(expected), status: "deferred", fileStamp: job.fileStamp } }));
+            bump(n => n + 1);
+            return;
+          }
+        }
+        const result = await requestPsd({ pageId: page.id, action: "load", expected });
         if (!alive.current || loads.current.get(page.id)?.token !== token) return;
         const current = latest.current.read();
         if (current?.documentId !== document.documentId || pagePsdKey(current.pages.find(p => p.id === page.id)?.artPsd) !== pagePsdKey(expected)) return;
@@ -227,18 +249,24 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
         if (result.asset.documentId !== expected.documentId) throw new Error("PSD 身份与页面关联不一致，请重新绑定。");
         latest.current.observe(result.asset);
         setAssets(previous => ({ ...previous, [page.id]: result.asset }));
-        setStates(previous => ({ ...previous, [page.id]: { key: pagePsdKey(expected), status: "ready" } }));
-      }).catch(error => { if (alive.current && loads.current.get(page.id)?.token === token) setStates(previous => ({ ...previous, [page.id]: { key: pagePsdKey(expected), status: "error", error: String(error).replace(/^Error: /, "") } })); });
+        setStates(previous => ({ ...previous, [page.id]: { key: pagePsdKey(expected), status: "ready", fileStamp: job.fileStamp } }));
+      })().catch(error => { if (alive.current && loads.current.get(page.id)?.token === token) setStates(previous => ({ ...previous, [page.id]: { key: pagePsdKey(expected), status: "error", error: String(error).replace(/^Error: /, "") } })); });
     }
-  }, [bindingStamp, revision]);
+  }, [bindingStamp, revision, defer]);
   const retry = (pageId: string) => { loads.current.delete(pageId); bump(n => n + 1); };
   useEffect(() => {
     const changed = ({ data }: MessageEvent<import("../../shared/protocol").HostToWebviewMessage>) => {
+      if (data?.type === "previewCacheCleared") {
+        loads.current.clear(); demanded.current.clear(); setAssets({}); setStates({}); bump(n => n + 1);
+        return;
+      }
       if (data?.type !== "pagePsdChanged") return;
       for (const page of latest.current.read()?.pages ?? []) {
         const binding = page.artPsd;
-        if (binding && ("sources" in data ? data.sources.includes(binding.source) : binding.documentId === data.documentId))
+        if (binding && ("sources" in data ? data.sources.includes(binding.source) : binding.documentId === data.documentId)) {
           loads.current.delete(page.id);
+          demanded.current.delete(page.id);
+        }
       }
       bump(n => n + 1);
     };
@@ -297,5 +325,5 @@ export function usePagePsds(document: GameFlowDocument | null, read: () => GameF
     finally { actions.current.delete(pageId); if (alive.current) setBusy(previous => { const next = new Set(previous); next.delete(pageId); return next; }); }
   };
   const readyAssets = useMemo(() => Object.fromEntries((document?.pages ?? []).filter(page => page.artPsd && states[page.id]?.key === pagePsdKey(page.artPsd) && states[page.id]?.status === "ready" && assets[page.id]?.documentId === page.artPsd.documentId).map(page => [page.id, assets[page.id]])), [bindingStamp, states, assets]);
-  return { states, assets: readyAssets, busy, bindingChoice, run, retry };
+  return { states, assets: readyAssets, busy, bindingChoice, run, retry, requireArtwork };
 }

@@ -38,7 +38,7 @@ import { LayerMenu, type LayerMenuTarget } from "./editor/layer-menu";
 import { CanvasOverviewMenu, CanvasViewItems } from "./editor/canvas-menu";
 import { renderPageSnapshot, waitForPageArtwork } from "./editor/page-snapshot";
 import { PagePreviewQueue, pagePreviewVersions, previewIdentity } from "./editor/page-preview-queue";
-import { previewDigest } from "./editor/page-preview-cache";
+import { previewDigest, previewPageInputs, statPreviewDigest } from "./editor/page-preview-cache";
 import { flushSync } from "react-dom";
 import { excludedPrefabNodeIds } from "../shared/prefab-node-export";
 import { RenameDialog } from "./editor/rename-dialog";
@@ -70,7 +70,7 @@ import { applyColorPreview, type ColorPreview } from "./lib/color-edit";
 import { unbindCanvasInstance, composeCanvasPage, editCanvasPage, canvasStructureIssue, findOwnedCanvasNode, revertCanvasProperties, revertCanvasSelections, planCanvasApply, changeCanvasAddition, canvasFingerprint, type CanvasApplyRequest, type CanvasOrphan, copyCanvasSelection, copyCanvasOrphan, extractCanvasSelection } from "../shared/canvas-instances";
 import { readProperty, sameTarget, type CanvasTarget, type CanvasPropertySelection } from "../shared/canvas-instance-data";
 import type { PsdAsset } from "../shared/psd-meta";
-import { sliceGenerationStamp } from "./psd/slice-render";
+import { clearSliceProducts, sliceGenerationStamp } from "./psd/slice-render";
 import { useRuntimeResources } from "./runtime/resources";
 import { SliceResourcesProvider } from "./runtime/resource-context";
 import { bindPrototypePsd } from "../shared/psd-prototype";
@@ -200,7 +200,20 @@ export function App() {
     const next = transform(previewPage(authored, designSize));
     return next.frame === authored.frame ? next : { ...next, frame: authored.frame };
   });
-  const loadedPsds = usePagePsds(canvasDocument, read, edit, observePsd, setNotice, (document, page) => composeCanvasPage(document, page, sources), sources, editingId);
+  const [previewGeneration, setPreviewGeneration] = useState("0");
+  const supportsStat = !isBrowserPreview && !!document.querySelector('meta[name="gameflow-psd-preview-stat"]');
+  const deferPsd = supportsStat && mode === "prototype" && resourceMode !== "prefab" && !editingId && !snapshotPage && !syncSession;
+  const fileInputs = useMemo(() => {
+    const result = new Map<string, ReturnType<typeof previewPageInputs>>();
+    if (supportsStat && contentDocument) for (const { page } of compositions.values()) {
+      result.set(page.id, previewPageInputs(page, ref => {
+        if ("uuid" in ref) throw new Error("列表项模板不可用");
+        return resolveCellPage(contentDocument, sources, ref).page;
+      }));
+    }
+    return result;
+  }, [contentDocument, compositions, sources, supportsStat]);
+  const loadedPsds = usePagePsds(canvasDocument, read, edit, observePsd, setNotice, (document, page) => composeCanvasPage(document, page, sources), sources, editingId, deferPsd);
   const editedPsd = psdEditor.binding?.loaded.asset;
   const livePageAssets = useMemo(() => Object.fromEntries(Object.entries(loadedPsds.assets).map(([pageId, bound]) => {
     const draft = isBrowserPreview ? psdAssets.find(asset => asset.sourceUri === bound.sourceUri) : editedPsd;
@@ -388,6 +401,12 @@ export function App() {
   useEffect(() => {
     const listener = (event: MessageEvent<HostToWebviewMessage>) => {
       const message = event.data;
+      if (message?.type === "previewCacheCleared") {
+        setPreviewGeneration(message.generation);
+        clearSliceProducts();
+        setPsdAssets([]);
+      }
+      if (message?.type === "init") setPreviewGeneration(message.previewGeneration ?? "0");
       if (message?.type === "revealPrototype") setRequestedReveal(message);
       if (message?.type === "prototypeNavigationError" || message?.type === "historyError") setNotice(message.reason);
       if (message?.type === "commandCompleted" && message.action === "applyCanvas") setNotice(isBrowserPreview ? "已应用到源组件。" : "已应用到源组件，源文件待保存。");
@@ -1072,12 +1091,22 @@ export function App() {
             const frame = outer && inner ? { ...inner, x: outer.x + inner.x, y: outer.y + inner.y } : authored.frame;
             const item = editing && renderPage ? renderPage : applyColorPreview(previewPage(content, designSize), colorPreview);
             const artBlocked = pagePreviewBlocked(item, pagePsds, resourceMode);
-            const status = artBlocked ? <PageArtState page={item} actions={pagePsds} zoom={camera.zoom} /> : null;
-            const version = [previewVersions.get(item.id), frame.width, frame.height, resourceMode, resourceMode === "prototype" ? 0 : previewIdentity(runtimeResources),
+            const plan = fileInputs.get(item.id);
+            const bindings = plan?.bindings ?? [];
+            const states = bindings.map(([id, key]) => loadedPsds.states[id]?.key === key ? loadedPsds.states[id] : undefined);
+            const waiting = states.some(state => !state || state.status === "loading");
+            const deferred = bindings.filter((_, i) => states[i]?.status === "deferred").map(([id]) => id);
+            const stamps = states.flatMap(state => state?.fileStamp ? [state.fileStamp] : []);
+            const fastKey = deferPsd && !!plan?.complete && !!bindings.length && stamps.length === bindings.length;
+            const probe = deferPsd && (waiting || deferred.length > 0);
+            const showArtStatus = artBlocked && (!probe || !item.artPsd || !!mappingErrors[item.id] || loadedPsds.states[item.id]?.status === "error");
+            const status = showArtStatus ? <PageArtState page={item} actions={pagePsds} zoom={camera.zoom} /> : null;
+            const version = [previewVersions.get(item.id), previewIdentity(plan), ...stamps, frame.width, frame.height, resourceMode, resourceMode === "prototype" ? 0 : previewIdentity(runtimeResources),
               previewIdentity(colorPreview), showContainerOutlines, themeRevision, previewPixels].join("|");
-            return <CanvasBoard key={item.id} id={item.id} frame={frame} prototype={outer && inner ? { ...outer, x: -inner.x, y: -inner.y } : undefined} editing={editing} queue={previewQueue} mode={resourceMode}
+            return <CanvasBoard key={previewGeneration + ":" + item.id} generation={previewGeneration} waiting={waiting || !deferPsd && deferred.length > 0}
+              requestArtwork={deferred.length ? () => loadedPsds.requireArtwork(deferred) : undefined} id={item.id} frame={frame} prototype={outer && inner ? { ...outer, x: -inner.x, y: -inner.y } : undefined} editing={editing} queue={previewQueue} mode={resourceMode}
               version={version} pixels={previewPixels} zoom={camera.zoom} live={snapshotPage === item.id}
-              digest={() => previewDigest(item, resourceMode, showContainerOutlines, runtimeResources, livePageAssets, listCells.resolve)}
+              digest={() => fastKey ? statPreviewDigest(plan!.inputs, stamps, [resourceMode, designSize, frame.width, frame.height, showContainerOutlines, colorPreview]) : deferred.length ? Promise.resolve(undefined) : previewDigest(item, resourceMode, showContainerOutlines, runtimeResources, livePageAssets, listCells.resolve)}
               checkerboard={!!(item.psdImportPreview || loadedPsds.assets[item.id]?.importSignature) && (!item.background || item.background === "transparent") && resourceMode !== "prefab"}
               inactive={inactive || mode !== "prototype"} selected={!editingId && selectedPageId === item.id} status={status} caption={
               <div className="page-caption">

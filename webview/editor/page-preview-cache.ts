@@ -1,5 +1,6 @@
 import type { GameFlowPage } from "../../shared/model";
 import { imageSlotRequest, nodeImageSlot, type ResourceMode } from "../../shared/image-slots";
+import { pagePsdKey } from "../../shared/page-psd";
 import { cellKey, type CellReference } from "../../shared/list-cell";
 import type { PsdAsset } from "../../shared/psd-meta";
 import type { HostToWebviewMessage } from "../../shared/protocol";
@@ -7,6 +8,43 @@ import { sliceGenerationStamp } from "../psd/slice-render";
 import type { Resources } from "../runtime/resource-context";
 import { isBrowserPreview, postHostMessage } from "../vscode-api";
 import { bitmapSize, maxPreviewEdge } from "./page-snapshot";
+
+export function previewPageInputs(page: GameFlowPage, resolveCell: (ref: CellReference) => GameFlowPage) {
+  const bound = new Map<string, string>();
+  const inputs: unknown[] = [];
+  const visited = new Set<string>();
+  let complete = true;
+  function visit(item: GameFlowPage, local: boolean) {
+    if (local && item.artPsd) bound.set(item.id, pagePsdKey(item.artPsd));
+    const { frame, nodes, ...fields } = item;
+    inputs.push([fields, frame.width, frame.height, nodes]);
+    for (const node of nodes) {
+      const ref = node.cellPrefab;
+      if (!ref || visited.has(cellKey(ref))) continue;
+      visited.add(cellKey(ref));
+      try { visit(resolveCell(ref), "source" in ref && !ref.source); }
+      catch { complete = false; }
+    }
+  }
+  visit(page, true);
+  return { bindings: Array.from(bound), inputs, complete };
+}
+
+function renderingEnvironment() {
+  const body = getComputedStyle(document.body);
+  return [document.querySelector<HTMLMetaElement>('meta[name="gameflow-extension-version"]')?.content,
+    document.body.dataset.vscodeThemeId, navigator.language, ...["font-family", "font-size", "font-weight", "color",
+      "--selection", "--vscode-inputValidation-errorForeground", "--vscode-editor-background", "--vscode-descriptionForeground"].map(name => body.getPropertyValue(name))];
+}
+
+async function hashInputs(parts: unknown[]) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(parts)));
+  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function statPreviewDigest(inputs: unknown[], stamps: string[], options: unknown[]) {
+  return hashInputs(["psd-stat-v1", renderingEnvironment(), inputs, stamps, options]);
+}
 
 export async function previewDigest(page: GameFlowPage, mode: ResourceMode, outlines: boolean,
   resources: Resources, assets: Record<string, PsdAsset>, resolveCell: (ref: CellReference) => GameFlowPage) {
@@ -45,28 +83,28 @@ export async function previewDigest(page: GameFlowPage, mode: ResourceMode, outl
   return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function request(digest: string, png?: string) {
+function request(digest: string, generation: string, png?: string, checkerboard?: boolean) {
   const requestId = crypto.randomUUID();
-  return new Promise<string | undefined>(resolve => {
-    const finish = (value?: string) => { clearTimeout(timer); window.removeEventListener("message", listener); resolve(value); };
+  return new Promise<Extract<HostToWebviewMessage, {type: "pagePreviewCacheResult"}> | undefined>(resolve => {
+    const finish = (value?: Extract<HostToWebviewMessage, {type: "pagePreviewCacheResult"}>) => { clearTimeout(timer); window.removeEventListener("message", listener); resolve(value); };
     const listener = ({ data }: MessageEvent<HostToWebviewMessage>) => {
-      if (data?.type === "pagePreviewCacheResult" && data.requestId === requestId) finish(data.png);
+      if (data?.type === "pagePreviewCacheResult" && data.requestId === requestId) finish(data);
     };
     const timer = window.setTimeout(finish, 2500);
     window.addEventListener("message", listener);
-    postHostMessage({ type: "pagePreviewCache", digest, requestId, png });
+    postHostMessage({ type: "pagePreviewCache", digest, requestId, png, generation, checkerboard });
   });
 }
 
-export async function readPreview(digest: string, size: { width: number; height: number }) {
+export async function readPreview(digest: string, size: { width: number; height: number }, generation: string) {
   if (isBrowserPreview) return;
-  const png = await request(digest);
-  if (!png) return;
+  const cached = await request(digest, generation);
+  if (!cached?.png) return;
   try {
     const image = new Image();
-    image.src = "data:image/png;base64," + png;
+    image.src = "data:image/png;base64," + cached.png;
     await image.decode();
-    if (image.naturalWidth === size.width && image.naturalHeight === size.height) return image;
+    if (image.naturalWidth === size.width && image.naturalHeight === size.height) return { image, checkerboard: cached.checkerboard };
   } catch { return; }
 }
 
@@ -81,6 +119,6 @@ export async function encodePreview(canvas: HTMLCanvasElement) {
   });
 }
 
-export async function writePreview(digest: string, src: string) {
-  if (!isBrowserPreview) await request(digest, src.slice("data:image/png;base64,".length));
+export async function writePreview(digest: string, src: string, generation: string, checkerboard: boolean) {
+  if (!isBrowserPreview) await request(digest, generation, src.slice("data:image/png;base64,".length), checkerboard);
 }

@@ -32,7 +32,7 @@ export const MAX_OUTPUT_BASE64_LENGTH = 48 * 1024 * 1024;
 export type WebviewToHostMessage =
   | { type: "rememberOverviewCamera"; camera: PrototypeCamera }
   | { type: "pageVersionChanges"; requestId: string; pageId: string; repository: CanvasVersionControl }
-  | { type: "pagePreviewCache"; requestId: string; digest: string; png?: string }
+  | { type: "pagePreviewCache"; requestId: string; digest: string; png?: string; generation?: string; checkerboard?: boolean }
   | PanelWidthMessage
   | ExtensionUpdateRequest
   | { type: "psdRenderSlice" | "psdRenderVisibility"; requestId: string; sourceHash: string; keys: number[]; base64?: string }
@@ -67,10 +67,11 @@ export type WebviewToHostMessage =
     };
 
 export type HostToWebviewMessage =
+  | { type: "previewCacheCleared"; generation: string }
   | { type: "historyError"; reason: string }
   | { type: "canvasVersionControls"; repositories: CanvasVersionControl[] }
   | ({ type: "pageVersionChangesResult"; requestId: string } & (CanvasVersionPages | { error: string }))
-  | { type: "pagePreviewCacheResult"; requestId: string; png?: string }
+  | { type: "pagePreviewCacheResult"; requestId: string; png?: string; checkerboard?: boolean }
   | PrototypeReveal
   | { type: "prototypeNavigationError"; reason: string }
   | ExtensionUpdateMessage
@@ -94,6 +95,7 @@ export type HostToWebviewMessage =
   | { type: "commandCompleted"; action: "save" | "undo" | "redo" | "applyCanvas"; requestId?: string }
   | {
       type: "init";
+      previewGeneration?: string;
       overviewCamera?: PrototypeCamera;
       history?: HistoryAvailability;
       document: GameFlowDocument;
@@ -143,7 +145,7 @@ export function isWebviewToHostMessage(
   if (["history", "replaceDocument", "prefabCommit", "pagePsd"].includes(value.type) && value.scope !== undefined && value.scope !== null &&
       !(typeof value.scope === "string" && value.scope.length > 0 && value.scope.length <= 128)) return false;
   if (value.type === "extensionUpdateReady" || value.type === "installExtensionUpdate") return isExtensionUpdateRequest(value);
-  if (value.type === "pagePreviewCache") return typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 &&
+  if (value.type === "pagePreviewCache") return (value.checkerboard === undefined || typeof value.checkerboard === "boolean") && (value.generation === undefined || typeof value.generation === "string" && value.generation.length <= 80) && typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 &&
     typeof value.digest === "string" && /^[a-f0-9]{64}$/.test(value.digest) &&
     (value.png === undefined || typeof value.png === "string" && value.png.length <= 16 * 1024 * 1024 && value.png.startsWith("iVBORw0KGgo"));
   if (value.type === "psdImportSource") return typeof value.requestId === "string" && value.requestId.length <= 80 &&
@@ -158,7 +160,7 @@ export function isWebviewToHostMessage(
     (value.base64 === undefined || value.type === "psdRenderSlice" && validPsdBase64(value.base64)) &&
     Array.isArray(value.keys) && value.keys.length > 0 && value.keys.length <= (value.type === "psdRenderSlice" ? 1 : 128) &&
     value.keys.every(key => Number.isInteger(key) && key >= 0 && key < 256) && new Set(value.keys).size === value.keys.length;
-  if (value.type === "pagePsd") return typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 && typeof value.pageId === "string" && value.pageId.length > 0 && value.pageId.length <= 128 && (value.expected === undefined || isPagePsdBinding(value.expected)) && (value.action === "choose" || value.action === "chooseLayer" || (value.action === "load" || value.action === "slice" || value.action === "review") && isPagePsdBinding(value.expected) || (value.action === "generate" || value.action === "syncCopy" && isPagePsdBinding(value.expected) && typeof value.reviewStamp === "string" && /^[a-f0-9]{64}$/.test(value.reviewStamp) && typeof value.sourceHash === "string" && /^[a-f0-9]{64}$/.test(value.sourceHash)) && validPsdFilename(value.name) && validPsdBase64(value.base64)) && validPagePsdSelection(value) && validComponentPsdFields(value);
+  if (value.type === "pagePsd") return typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 && typeof value.pageId === "string" && value.pageId.length > 0 && value.pageId.length <= 128 && (value.expected === undefined || isPagePsdBinding(value.expected)) && (value.action === "choose" || value.action === "chooseLayer" || (value.action === "stat" || value.action === "load" || value.action === "slice" || value.action === "review") && isPagePsdBinding(value.expected) || (value.action === "generate" || value.action === "syncCopy" && isPagePsdBinding(value.expected) && typeof value.reviewStamp === "string" && /^[a-f0-9]{64}$/.test(value.reviewStamp) && typeof value.sourceHash === "string" && /^[a-f0-9]{64}$/.test(value.sourceHash)) && validPsdFilename(value.name) && validPsdBase64(value.base64)) && validPagePsdSelection(value) && validComponentPsdFields(value);
   if (value.type === "workbenchSettings") return isWorkbenchSettingsRequest(value);
   if (value.type === "revealPageBinding") return (value.kind === "psd" || value.kind === "prefab") &&
     typeof value.pageId === "string" && value.pageId.length > 0 && value.pageId.length <= 128 &&

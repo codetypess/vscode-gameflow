@@ -18,11 +18,14 @@ function legacyRoot(value?: string) {
   return uri;
 }
 
+import { clearPagePreviews } from "./page-preview-cache";
+
 export class WorkbenchSettingsController implements vscode.Disposable {
+  private readonly cleared = new vscode.EventEmitter<string>();
   private readonly changes = new vscode.EventEmitter<WorkbenchSettings>();
   private operations: Promise<unknown> = Promise.resolve();
   constructor(
-    private readonly context: Pick<vscode.ExtensionContext, "workspaceState" | "globalState">,
+    private readonly context: Pick<vscode.ExtensionContext, "workspaceState" | "globalState"> & Partial<Pick<vscode.ExtensionContext, "globalStorageUri">>,
     private readonly pickDirectory: typeof vscode.window.showOpenDialog = options => vscode.window.showOpenDialog(options),
     private readonly revealInFileManager: (uri: vscode.Uri) => Thenable<unknown> = uri => vscode.commands.executeCommand("revealFileInOS", uri)
   ) {}
@@ -204,7 +207,10 @@ export class WorkbenchSettingsController implements vscode.Disposable {
         }
         let cancelled = false;
         let images: string[] | undefined, image: WorkbenchSettingsResult["image"];
-        if (raw.action === "choose") cancelled = !await this.choose(raw.directory);
+        if (raw.action === "clearPreviews") {
+          if (!this.context.globalStorageUri) throw new Error("预览缓存目录不可用。");
+          this.cleared.fire(await clearPagePreviews(this.context.globalStorageUri.fsPath));
+        } else if (raw.action === "choose") cancelled = !await this.choose(raw.directory);
         else if (raw.action === "openProject") cancelled = !await this.openProject();
         else if (raw.action === "createProject") cancelled = !await this.createProject(source);
         else if (raw.action === "setDesignSize") await this.setDesignSize(raw.designSize, raw.projectFile);
@@ -218,7 +224,8 @@ export class WorkbenchSettingsController implements vscode.Disposable {
         await panel.webview.postMessage({ type: "workbenchSettingsResult", requestId: raw.type === "workbenchSettings" ? raw.requestId : undefined, settings, error: error instanceof Error ? error.message : String(error) } satisfies WorkbenchSettingsResult);
       }
     });
-    return vscode.Disposable.from(changes, requests);
+    const cleared = this.cleared.event(generation => { void panel.webview.postMessage({ type: "previewCacheCleared", generation }); });
+    return vscode.Disposable.from(changes, requests, cleared);
   }
-  dispose() { this.changes.dispose(); }
+  dispose() { this.cleared.dispose(); this.changes.dispose(); }
 }

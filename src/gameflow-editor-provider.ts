@@ -5,7 +5,7 @@ import { copyFile, rename } from "node:fs/promises";
 import { GAMEFLOW_SCHEMA_VERSION, parseGameFlowDocument, serializeGameFlowDocument, validateGameFlowDocument } from "../shared/model";
 import { posix } from "node:path";
 import { isPrototypeCamera, isWebviewToHostMessage, type HostToWebviewMessage } from "../shared/protocol";
-import { pagePreviewCache } from "./page-preview-cache";
+import { pagePreviewCache, previewCacheGeneration } from "./page-preview-cache";
 import { isPsdEditorRequest, type PsdEditorMessage } from "../shared/psd-editor-protocol";
 import { configureGameFlowWebview } from "./webview-html";
 import { CanvasReferenceController, type CanvasDocumentAccess, type CanvasText } from "./canvas-reference-controller";
@@ -303,7 +303,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
         const document = parseGameFlowDocument(doc.getText());
         boundPsds.update(document.pages);
         const savedCamera = kind === "init" ? this.context.globalState.get(cameraKey) : undefined;
-        await panel.webview.postMessage({ type: kind, document, documentVersion: doc.version, dirty: doc.dirty, history: doc.history.availability(), ...(kind === "init" ? { resourceName: doc.uri.path.split("/").pop()!, overviewCamera: isPrototypeCamera(savedCamera) ? savedCamera : undefined } : {}) } as HostToWebviewMessage);
+        await panel.webview.postMessage({ type: kind, document, documentVersion: doc.version, dirty: doc.dirty, history: doc.history.availability(), ...(kind === "init" ? { resourceName: doc.uri.path.split("/").pop()!, previewGeneration: previewCacheGeneration(), overviewCamera: isPrototypeCamera(savedCamera) ? savedCamera : undefined } : {}) } as HostToWebviewMessage);
         void references.refresh(document);
       } catch (error) { await panel.webview.postMessage({ type: "documentError", message: "当前文档不是有效的 GameFlow 文档。", details: [explain(error)] } satisfies HostToWebviewMessage); }
     };
@@ -440,8 +440,8 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
           }
           catch (error) { await panel.webview.postMessage({ type: "prefabExportResult", requestId: raw.requestId, error: explain(error) } satisfies HostToWebviewMessage); }
         } else if (raw.type === "pagePreviewCache") {
-          const png = await pagePreviewCache(this.context.globalStorageUri.fsPath, doc.uri.toString(), raw.digest, raw.png);
-          await panel.webview.postMessage({ type: "pagePreviewCacheResult", requestId: raw.requestId, png } satisfies HostToWebviewMessage);
+          const cached = await pagePreviewCache(this.context.globalStorageUri.fsPath, doc.uri.toString(), raw.digest, raw.png, raw.generation, raw.checkerboard);
+          await panel.webview.postMessage({ type: "pagePreviewCacheResult", requestId: raw.requestId, ...cached } satisfies HostToWebviewMessage);
         } else if (raw.type === "sliceResources") {
           await panel.webview.postMessage({ type: "sliceResourcesResult", requestId: raw.requestId, resources: await readWorkbenchSlices(this.psd.settings, raw.paths) } satisfies HostToWebviewMessage);
         } else if (raw.type === "workbenchFlushed") doc.flushes.get(raw.requestId)?.();

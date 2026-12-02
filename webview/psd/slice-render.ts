@@ -10,6 +10,7 @@ import type { SliceResourceDescription, SliceResourceState } from "../../shared/
 
 export type SliceProduct = SliceResourceState<HTMLCanvasElement>;
 const products = new Map<string, { stamp: string; result: Promise<Map<number, SliceProduct>> }>();
+export function clearSliceProducts() { products.clear(); }
 export function sliceGenerationStamp(asset: PsdAsset): string {
   return JSON.stringify([asset.documentId, asset.sourceHash, asset.name, asset.atlasName, asset.independentDirectory, asset.layers.map(l => [l.key, l.parentKey, l.name, l.metadata.layerId, l.config, l.limitation])]);
 }

@@ -75,6 +75,12 @@ export class PsdEditorProvider implements vscode.CustomEditorProvider<PsdDocumen
     if (!/\.psd$/i.test(uri.path)) throw new Error("请选择 PSD 文件。");
     await vscode.commands.executeCommand("vscode.openWith", uri, PSD_EDITOR_VIEW_TYPE, { preview: false });
   }
+  async hasPreviewDraft(uri: vscode.Uri) {
+    if (this.documents.get(uri.toString())?.model.dirty) return true;
+    const draft = vscode.Uri.joinPath(this.context.globalStorageUri, "psd-drafts", bytesHash(new TextEncoder().encode(uri.toString())), "draft.json");
+    try { await vscode.workspace.fs.stat(draft); return true; }
+    catch (error) { if ((error as {code?: string}).code === "FileNotFound") return false; throw error; }
+  }
   async openCustomDocument(uri: vscode.Uri, context: vscode.CustomDocumentOpenContext, token: vscode.CancellationToken, options?: { preview?: boolean; acceptChangedSource?: boolean; pageSlice?: boolean; previewId?: string }): Promise<PsdDocument> {
     if (this.documents.has(uri.toString())) throw new Error("此 PSD 已在工作台或配置编辑器中打开，请先关闭原会话。");
     const cache = vscode.Uri.joinPath(this.context.globalStorageUri, "psd-drafts", bytesHash(new TextEncoder().encode(uri.toString())));

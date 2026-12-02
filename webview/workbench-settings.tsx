@@ -44,6 +44,7 @@ export function useWorkbenchSettings() {
     choose: (directory: SettingsDirectoryKind) => perform({ action: "choose", directory }),
     clear: (directory: SettingsDirectoryKind) => perform({ action: "clear", directory }),
     setDesignSize: (designSize: DesignSize) => perform({ action: "setDesignSize", designSize, projectFile: settings.projectFile }),
+    clearPreviews: () => perform({ action: "clearPreviews" }),
     project: (action: "createProject" | "openProject") => perform({ action })
   };
 }
@@ -55,6 +56,7 @@ export function WorkbenchSettingsPanel({ settings, file }: { settings: Workbench
   return settings.open ? <SettingsDialog settings={settings} file={file} /> : null;
 }
 function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; file?: FileExportSettings }) {
+  const [cleared, setCleared] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const resources = useRef<HTMLButtonElement>(null);
   const customImages = useRef<HTMLButtonElement>(null);
@@ -147,6 +149,14 @@ function SettingsDialog({ settings, file }: { settings: WorkbenchSettingsUI; fil
         <small id="workbench-export-directory-hint">导出预制体前必须填写此目录，随 GameFlow 文件保存。PSD 图片按图集目录单独分类。</small>
         {directoryError ? <p className="psd-warning" role="alert">{directoryError}</p> : null}
       </div> : null}
+      <div className="workbench-setting workbench-file-setting">
+        <Button variant="secondary" size="sm" disabled={settings.busy} onClick={async () => {
+          setCleared(false);
+          const result = await settings.clearPreviews();
+          if (result && !result.error) setCleared(true);
+        }}>清除所有预览缓存</Button>
+        <small role="status">{cleared ? "已清除，打开的画板将重新生成预览。" : "清除所有原型文件的整页预览图片。"}</small>
+      </div>
       {settings.error ? <p className="psd-warning" role="alert">{settings.error}</p> : null}
     </div>
     <footer><Button variant="secondary" disabled={settings.busy} onClick={() => void finish()}>完成</Button></footer>

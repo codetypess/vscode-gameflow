@@ -70,9 +70,11 @@ export class PagePsdWatcher implements vscode.Disposable {
       const uri = vscode.Uri.joinPath(this.owner, "..", splitPsdBindingSource(artPsd.source).file);
       const folder = vscode.Uri.joinPath(uri, "..");
       folders.set(fileKey(folder), folder);
-      const key = fileKey(uri), sources = this.sources.get(key) ?? new Set<string>();
-      sources.add(artPsd.source);
-      this.sources.set(key, sources);
+      for (const input of [uri, vscode.Uri.joinPath(folder, sidecarName(posix.basename(uri.path)))]) {
+        const key = fileKey(input), sources = this.sources.get(key) ?? new Set<string>();
+        sources.add(artPsd.source);
+        this.sources.set(key, sources);
+      }
     }
     for (const [key, watcher] of this.folders) if (!folders.has(key)) {
       watcher.dispose();
@@ -384,6 +386,16 @@ export class PagePsdController {
       };
       const page = currentPage();
       const boundSource = page.artPsd && splitPsdBindingSource(page.artPsd.source);
+      if (request.action === "stat" && boundSource) {
+        const uri = vscode.Uri.joinPath(owner.uri, "..", boundSource.file);
+        if (await this.psd.hasPreviewDraft(uri)) return result;
+        const stat = await vscode.workspace.fs.stat(uri);
+        const sidecar = vscode.Uri.joinPath(uri, "..", sidecarName(posix.basename(uri.path)));
+        let config: vscode.FileStat | undefined;
+        try { config = await vscode.workspace.fs.stat(sidecar); }
+        catch (error) { if ((error as {code?: string}).code !== "FileNotFound") throw error; }
+        return { ...result, fileStamp: JSON.stringify([stat.size, stat.mtime, config?.size, config?.mtime]) };
+      }
       if (request.action==="review") {
         const binding = page.artPsd!;
         const input = vscode.Uri.joinPath(owner.uri, "..", boundSource!.file);

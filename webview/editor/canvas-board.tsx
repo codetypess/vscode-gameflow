@@ -19,6 +19,9 @@ interface BoardProps {
   version: string;
   pixels: number;
   zoom: number;
+  generation: string;
+  waiting?: boolean;
+  requestArtwork?: () => void;
   digest: () => Promise<string | undefined>;
   checkerboard: boolean;
   caption: ReactNode;
@@ -38,7 +41,7 @@ function makeThumbnail(source: HTMLImageElement | HTMLCanvasElement, size: { wid
   return canvas;
 }
 
-export function CanvasBoard({ id, frame, prototype, editing, selected, inactive, live, queue, mode, version, pixels, zoom, digest, checkerboard, caption, status, children }: BoardProps) {
+export function CanvasBoard({ id, frame, prototype, editing, selected, inactive, live, queue, mode, version, pixels, zoom, generation, waiting, requestArtwork, digest, checkerboard, caption, status, children }: BoardProps) {
   const board = useRef<HTMLElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   const cache = useRef(new Map<ResourceMode, Bitmap>());
@@ -58,7 +61,7 @@ export function CanvasBoard({ id, frame, prototype, editing, selected, inactive,
   }, [pixels]);
 
   useLayoutEffect(() => {
-    if (!enabled || ready || fallback || !board.current) return;
+    if (!enabled || waiting || ready || fallback || !board.current) return;
     return queue.enqueue(board.current, async signal => {
       try {
         const key = await digest();
@@ -66,15 +69,16 @@ export function CanvasBoard({ id, frame, prototype, editing, selected, inactive,
         const fullSize = bitmapSize({ width, height }, maxPreviewEdge ** 2);
         const smallSize = bitmapSize({ width, height }, pixels);
         const needsFullImage = smallSize.width < fullSize.width || smallSize.height < fullSize.height;
-        const cached = key ? await readPreview(key, fullSize) : undefined;
+        const cached = key ? await readPreview(key, fullSize, generation) : undefined;
         signal.throwIfAborted();
         if (cached) {
-          const canvas = makeThumbnail(cached, smallSize);
+          const canvas = makeThumbnail(cached.image, smallSize);
           canvas.dataset.previewSource = "disk";
-          cache.current.set(mode, { canvas, fullImage: needsFullImage ? cached.src : undefined, version, checkerboard });
+          cache.current.set(mode, { canvas, fullImage: needsFullImage ? cached.image.src : undefined, version, checkerboard: cached.checkerboard ?? checkerboard });
           flushSync(() => showCached(n => n + 1));
           return;
         }
+        if (requestArtwork) { requestArtwork(); return; }
         flushSync(() => setRendering(signal));
         const surface = board.current!.querySelector<HTMLElement>(".preview-stage > .page-surface")!;
         await waitForPageArtwork(surface, signal);
@@ -85,8 +89,9 @@ export function CanvasBoard({ id, frame, prototype, editing, selected, inactive,
         if (!signal.aborted) {
           const canvas = makeThumbnail(original, smallSize);
           canvas.dataset.previewSource = "render";
-          cache.current.set(mode, { version, canvas, fullImage: needsFullImage ? src : undefined, checkerboard: surface.classList.contains("checkerboard") });
-          if (key && persist && src) void writePreview(key, src).catch(() => {});
+          const grid = surface.classList.contains("checkerboard");
+          cache.current.set(mode, { version, canvas, fullImage: needsFullImage ? src : undefined, checkerboard: grid });
+          if (key && persist && src) void writePreview(key, src, generation, grid).catch(() => {});
         }
       } catch {
         if (!signal.aborted) setFailed(version);
@@ -94,7 +99,7 @@ export function CanvasBoard({ id, frame, prototype, editing, selected, inactive,
         if (!signal.aborted) flushSync(() => setRendering(null));
       }
     });
-  }, [queue, enabled, ready, fallback, version, width, height, mode, pixels]);
+  }, [queue, enabled, waiting, ready, fallback, version, width, height, mode, pixels, generation, !!requestArtwork]);
 
   const displayScale = zoom * window.devicePixelRatio;
   const showFullImage = picture?.fullImage && (width * displayScale > picture.canvas.width + 1 || height * displayScale > picture.canvas.height + 1);
@@ -123,7 +128,7 @@ export function CanvasBoard({ id, frame, prototype, editing, selected, inactive,
     return () => { image = undefined; observer.disconnect(); };
   }, [picture, enabled, fallback, showFullImage]);
   const drawing = rendering && !rendering.aborted;
-  return <article ref={board} data-page-id={id} hidden={inactive} data-preview-blocked={status ? true : undefined}
+  return <article ref={board} data-page-id={id} hidden={inactive} data-preview-assets-loading={waiting || undefined} data-preview-blocked={status ? true : undefined}
     className={`page-group${prototype ? " has-prototype-frame" : ""}${editing ? " page-editing" : ""}${selected ? " page-selected" : ""}`}
     style={{ left: editing ? 0 : frame.x, top: editing ? 0 : frame.y, width, height }}>
     {prototype ? <div className="prototype-frame" style={{ left: prototype.x, top: prototype.y, width: prototype.width, height: prototype.height }}>

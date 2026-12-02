@@ -7,8 +7,8 @@ export type ComponentPsdOutput = ComponentPage & (
   { embedded: true } | { embedded?: false; name: string; base64: string; missingBinding?: PagePsdBinding }
 );
 export type ComponentPsdBinding = ComponentPage & { binding: PagePsdBinding };
-export type PagePsdRequest = { type: "pagePsd"; requestId: string; pageId: string; scope?: string | null; action: "choose" | "chooseLayer" | "load" | "slice" | "review" | "generate" | "syncCopy"; reviewStamp?: string; sourceHash?: string; expected?: PagePsdBinding; name?: string; base64?: string; wholeFile?: true; selectionId?: string; layerPath?: string; component?: ComponentPage; componentChecks?: ComponentPsdCheck[]; componentOutputs?: ComponentPsdOutput[] };
-export type PagePsdResult = { type: "pagePsdResult"; requestId: string; sourceUri?: string; source?: string; name?: string; base64?: string; selectionId?: string; draft?: PsdDraft; linkedId?: string; cancelled?: boolean; error?: string; missingComponent?: true; componentBindings?: ComponentPsdBinding[] };
+export type PagePsdRequest = { type: "pagePsd"; requestId: string; pageId: string; scope?: string | null; action: "choose" | "chooseLayer" | "stat" | "load" | "slice" | "review" | "generate" | "syncCopy"; reviewStamp?: string; sourceHash?: string; expected?: PagePsdBinding; name?: string; base64?: string; wholeFile?: true; selectionId?: string; layerPath?: string; component?: ComponentPage; componentChecks?: ComponentPsdCheck[]; componentOutputs?: ComponentPsdOutput[] };
+export type PagePsdResult = { type: "pagePsdResult"; requestId: string; fileStamp?: string; sourceUri?: string; source?: string; name?: string; base64?: string; selectionId?: string; draft?: PsdDraft; linkedId?: string; cancelled?: boolean; error?: string; missingComponent?: true; componentBindings?: ComponentPsdBinding[] };
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const id = (value: unknown) => typeof value === "string" && value.length > 0 && value.length <= 128;

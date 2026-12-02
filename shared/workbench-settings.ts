@@ -27,7 +27,7 @@ export function readExportSettings(value: unknown, legacy?: string): StoredExpor
   return { ...settings } as unknown as StoredExportSettings;
 }
 export type WorkbenchSettingsAction =
-  | { action: "read" | "createProject" | "openProject" }
+  | { action: "clearPreviews" | "read" | "createProject" | "openProject" }
   | { action: "setDesignSize"; designSize: DesignSize; projectFile?: string }
   | { action: "choose" | "clear" | "reveal"; directory: SettingsDirectoryKind }
   | { action: "listCustomImages" }
@@ -47,5 +47,5 @@ export function isWorkbenchSettingsRequest(raw: unknown): raw is WorkbenchSettin
   }
   return !Object.keys(message).some(key => !["type", "requestId", "action", "directory", "path"].includes(key)) &&
     (message.action === "readCustomImage" ? message.directory === undefined && isCustomImagePath(message.path) : message.path === undefined &&
-    (["read", "createProject", "openProject", "listCustomImages"].includes(message.action as string) ? message.directory === undefined : (message.action === "choose" || message.action === "clear" || message.action === "reveal") && ["resources", "prefabs", "customImages"].includes(message.directory as string)));
+    (["clearPreviews", "read", "createProject", "openProject", "listCustomImages"].includes(message.action as string) ? message.directory === undefined : (message.action === "choose" || message.action === "clear" || message.action === "reveal") && ["resources", "prefabs", "customImages"].includes(message.directory as string)));
 }

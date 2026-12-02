@@ -51,6 +51,7 @@ export async function browserSettings(request: WorkbenchSettingsRequest): Promis
   try {
     let images: string[] | undefined, image: WorkbenchSettingsResult["image"];
     if (request.action === "reveal") throw new Error("浏览器预览不支持打开系统文件管理器，请在 VS Code 中使用此功能。");
+    if (request.action === "clearPreviews") window.dispatchEvent(new MessageEvent("message", {data: {type: "previewCacheCleared", generation: crypto.randomUUID()}}));
     if (request.action === "clear") delete directories[request.directory];
     else if (request.action === "setDesignSize") localStorage.setItem(DESIGN_SIZE_KEY, JSON.stringify(request.designSize));
     else if (request.action === "choose") {

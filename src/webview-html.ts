@@ -50,6 +50,7 @@ export function configureGameFlowWebview(
       `<head>
     <meta name="gameflow-editor" content="${editor}">
     ${version ? `<meta name="gameflow-extension-version" content="${escapeHtml(version)}">` : ""}
+    <meta name="gameflow-psd-preview-stat" content="1">
     <meta name="gameflow-page-psd-slice" content="1">
     <meta name="gameflow-page-psd-sync" content="1">
     <meta name="gameflow-component-psd" content="1">
