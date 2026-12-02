@@ -56,6 +56,7 @@ import { PsdWorkspace, type OpenBoundSlice, type WorkspaceMode } from "./psd/wor
 import { usePsdEditor } from "./psd/use-psd-editor";
 import { importedNodes } from "./psd/import-signature";
 import { importPsdPrototype, saveOutput } from "./psd/io";
+import { choosePsdImport, commitPsdImport } from "./psd/import-source";
 import { useWorkbenchSettings, WorkbenchSettingsButton, WorkbenchSettingsPanel } from "./workbench-settings";
 import { DEFAULT_DESIGN_SIZE } from "../shared/workbench-settings";
 import { movePageOnCanvas, pageCanvasBounds, pageInPrototype, previewPage, prototypeFrame } from "../shared/prototype-frame";
@@ -876,43 +877,40 @@ export function App() {
 
   const importPrototype = async (file?: File) => {
     const documentId = read()?.documentId;
-    if (!file || !documentId || importingPsd) return;
+    if (isBrowserPreview && !file || !documentId || importingPsd) return;
     setImportingPsd(true);
     setNotice("");
-    const failed = (error: unknown) => setNotice("导入 PSD 失败。" + (error instanceof Error ? error.message : String(error)));
     try {
-      const { width, height, layers, omitted, approximate, signature, composite } = await importPsdPrototype(file);
-      if (!read()) throw new Error("当前画布不可用，请重新导入。");
-      edit(current => {
-        try {
-          if (current.documentId !== documentId) throw new Error("画布已切换，请重新导入。");
-          const makeId = newIds(current);
-          const id = makeId();
-          const ids = layers.map(() => makeId());
-          const nodes = importedNodes(layers, ids);
-          const x = current.pages.reduce((right, item) => {
-            const bounds = pageCanvasBounds(item, designSize);
-            return Math.max(right, bounds.x + bounds.width + 80);
-          }, 0);
-          const imported: GameFlowPage = { id, name: file.name.slice(0, -4).trim() || "PSD 原型", kind: "screen", rootType: "UIStack",
-            prototype: { x: Math.ceil(x), y: 0 }, frame: { x: Math.round((designSize.width - width) / 2), y: Math.round((designSize.height - height) / 2), width, height },
-            nodes, ...(signature && composite && { psdImportPreview: { signature, image: composite, filename: file.name } }) };
-          const candidate = { ...current, schemaVersion: GAMEFLOW_SCHEMA_VERSION, pages: [...current.pages, imported] };
-          const valid = validateGameFlowDocument(candidate);
-          if (!valid.ok) throw new Error(valid.errors.join("；"));
-          switchMode("prototype");
-          switchResourceMode("prototype");
-          enter(imported);
-          setNotice([`已导入 ${nodes.length} 个图层`, omitted ? `跳过 ${omitted} 个无可用像素的图层` : "",
-            approximate ? "部分图层使用近似显示" : ""].filter(Boolean).join("，") + "。");
-          return candidate;
-        } catch (error) {
-          failed(error);
-          return current;
-        }
-      }, null);
+      const selection = isBrowserPreview ? undefined : await choosePsdImport();
+      const input = selection?.file ?? file;
+      if (!input) return;
+      const { width, height, layers, omitted, approximate } = await importPsdPrototype(input);
+      const current = read();
+      if (current?.documentId !== documentId) throw new Error("画布已切换，请重新导入。");
+      const makeId = newIds(current);
+      const id = makeId();
+      const nodes = importedNodes(layers, layers.map(makeId));
+      const x = current.pages.reduce((right, item) => {
+        const bounds = pageCanvasBounds(item, designSize);
+        return Math.max(right, bounds.x + bounds.width + 80);
+      }, 0);
+      let imported: GameFlowPage = { id, name: input.name.slice(0, -4).trim() || "PSD 原型", kind: "screen", rootType: "UIStack",
+        prototype: { x: Math.ceil(x), y: 0 }, frame: { x: Math.round((designSize.width - width) / 2), y: Math.round((designSize.height - height) / 2), width, height },
+        nodes };
+      if (selection) imported = await commitPsdImport(selection.selectionId, imported);
+      else {
+        const candidate = { ...current, schemaVersion: GAMEFLOW_SCHEMA_VERSION, pages: [...current.pages, imported] };
+        const valid = validateGameFlowDocument(candidate);
+        if (!valid.ok) throw new Error(valid.errors.join("；"));
+        edit(() => candidate, null);
+      }
+      switchMode("prototype");
+      switchResourceMode("prototype");
+      enter(imported);
+      setNotice([`已导入 ${nodes.length} 个图层`, imported.artPsd ? `已绑定 ${imported.artPsd.source}` : "",
+        omitted ? `跳过 ${omitted} 个无可用像素的图层` : "", approximate ? "部分图层使用近似显示" : ""].filter(Boolean).join("，") + "。");
     } catch (error) {
-      failed(error);
+      setNotice("导入 PSD 失败。" + (error instanceof Error ? error.message : String(error)));
     } finally {
       setImportingPsd(false);
     }
@@ -968,7 +966,9 @@ export function App() {
       setNotice("无法保存画板快照。" + (error instanceof Error ? error.message : String(error)));
     } finally { setSavingSnapshot(false); setSnapshotPage(null); }
   }
-  const importPsdItem = <DropdownMenu.Item disabled={pageActionBusy} onSelect={() => psdImportInput.current?.click()}>
+  const importPsdItem = <DropdownMenu.Item disabled={pageActionBusy} onSelect={() => {
+    if (isBrowserPreview) psdImportInput.current?.click(); else void importPrototype();
+  }}>
     <FileInput size={15} /><span>{importingPsd ? "正在导入 PSD…" : "从 PSD 导入原型…"}</span>
   </DropdownMenu.Item>;
   const psdActionDisabled = !page || pageActionBusy || !!composition?.errors.size;

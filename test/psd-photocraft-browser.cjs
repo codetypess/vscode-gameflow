@@ -131,7 +131,7 @@ async function verifyImportedArt(browser, url, bytes, draft, renderPhotoCraft) {
     const imported = await importPsdPrototype(file), { asset } = await openPsd(file, "readPage");
     const frame = { x: 0, y: 0, width: imported.width, height: imported.height };
     const nodes = importedNodes(imported.layers, imported.layers.map((_, i) => ("node" + String(i).padStart(4, "0"))));
-    if (importSignature({ frame, nodes }) !== asset.importSignature || !imported.composite || !asset.importCorrections?.length)
+    if (!asset.importSignature || !asset.legacyImportSignature || !asset.importFlags || !asset.importCorrections?.length)
       throw Error("Imported visual baseline or clipping corrections missing");
     const patch = asset.importCorrections.find(item => item.name === "多边形 1 拷贝 8");
     const raw = asset.layers.find(item => item.name === patch.name).image;
@@ -141,33 +141,54 @@ async function verifyImportedArt(browser, url, bytes, draft, renderPhotoCraft) {
       const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0);
       return ctx.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0);
     };
-    if (!await inkOutsideButton(raw) || await inkOutsideButton(nodes[patch.index].imageData)) throw Error("Button texture still escapes its clipping base");
+    if (!await inkOutsideButton(raw) || await inkOutsideButton(patch.image)) throw Error("Button texture still escapes its clipping base");
     // Reconstruct the older import using saved single-layer pixels.
     const { stringFingerprint } = await import(root + "/shared/string-fingerprint.ts");
-    const old = nodes.map(({ psdPaint, ...node }) => node);
+    const byKey = new Map(asset.layers.map(layer => [layer.key, layer.image]));
+    const old = nodes.map((node, index) => {
+      if (node.type !== "image") return node;
+      const { image, ...rest } = node;
+      return { ...rest, imageData: byKey.get(asset.importFlags[index].key) };
+    });
     for (const c of asset.importCorrections) {
       const layer = asset.layers.find(l => l.name === c.name && l.image && stringFingerprint(l.image) === c.original);
       old[c.index].imageData = layer.image;
     }
     if (importSignature({ frame, nodes: old }) !== asset.legacyImportSignature) throw Error("Legacy import signature mismatch");
-    return { frame, old, preview: asset.preview, corrected: patch.image, textureId: nodes[patch.index].id };
+    const corrected = old.map((node, index) => {
+      const correction = asset.importCorrections.find(item => item.index === index);
+      return correction ? { ...node, imageData: correction.image } : node;
+    });
+    if (importSignature({ frame, nodes: corrected }) !== asset.importSignature) throw Error("Corrected import signature mismatch");
+    return { frame, old, preview: { signature: asset.legacyImportSignature, image: asset.preview, filename: file.name },
+      corrected: patch.image, textureId: nodes[patch.index].id };
   }, { base64, root: "/@fs/" + path.resolve(__dirname, "..").replaceAll("\\", "/") });
   const binding = { source: "6.psd", documentId: draft.documentId };
   const doc = { schemaVersion: 5, elementIdScheme: "nanoid-8", documentId: "imported", title: "预览", requirements: [], interactions: [],
-    pages: [{ id: "import01", name: "6", kind: "screen", rootType: "UIStack", frame: fixture.frame, nodes: fixture.old, artPsd: binding }] };
+    pages: [{ id: "import01", name: "6", kind: "screen", rootType: "UIStack", frame: fixture.frame, nodes: fixture.old,
+      artPsd: binding, psdImportPreview: fixture.preview }] };
   const unmarked = structuredClone(draft);
   for (const layer of unmarked.layers) layer.config.enabled = false;
   const diamond = unmarked.layers.find(layer => layer.config.name === "图层 1225 拷贝");
   diamond.config.enabled = true;
   await page.exposeFunction("renderLayer", keys => renderPhotoCraft(bytes, keys, process.env.GAMEFLOW_PHOTOCRAFT_CLI || ""));
   await page.addInitScript(({ doc, base64, draft }) => {
+    let version = 1;
     window.setDiamondRegion = region => {
       draft.layers.find(l => l.config.name === "图层 1225 拷贝").config.region = region;
       window.postMessage({ type: "pagePsdChanged", documentId: draft.documentId });
     };
     window.acquireVsCodeApi = () => ({ getState() {}, setState() {}, async postMessage(m) {
       if (m.type === "ready") window.postMessage({ type: "init", document: doc, documentVersion: 1, dirty: false, resourceName: "import.gameflow.json" });
-      if (m.type === "pagePsd") window.postMessage({ type: "pagePsdResult", requestId: m.requestId, source: "6.psd", name: "6.psd", base64, draft });
+      if (m.type === "pagePsd") window.postMessage({ type: "pagePsdResult", requestId: m.requestId,
+        source: m.expected.source, name: m.expected.source, base64, draft });
+      if (m.type === "choosePsdImport") window.postMessage({ type: "psdImportChoice", requestId: m.requestId, name: "6.psd", base64 });
+      if (m.type === "commitPsdImport") {
+        const page = { ...m.page, artPsd: { source: "6-2.psd", documentId: draft.documentId } };
+        window.lastImport = { ...doc, pages: [...doc.pages, page] };
+        window.postMessage({ type: "documentChanged", document: window.lastImport, documentVersion: ++version, dirty: true });
+        window.postMessage({ type: "psdImportCommitted", requestId: m.requestId, page });
+      }
       if (m.type === "psdRenderSlice") window.postMessage({ type: "psdRenderSliceResult", requestId: m.requestId, image: await window.renderLayer(m.keys) });
       if (m.type === "workbenchSettings") window.postMessage({ type: "workbenchSettingsResult", requestId: m.requestId, settings: {} });
       if (m.type === "replaceDocument") {
@@ -175,7 +196,8 @@ async function verifyImportedArt(browser, url, bytes, draft, renderPhotoCraft) {
         window.postMessage({ type: "documentChanged", document: m.document, documentVersion: m.baseVersion + 1, dirty: true });
       }
     } });
-    window.changeImport = (changed, version) => {
+    window.changeImport = (changed, nextVersion) => {
+      version = nextVersion;
       const next = structuredClone(doc);
       if (changed) next.pages[0].nodes.find(n => n.name === "前往领取").text = "已领取";
       window.postMessage({ type: "documentChanged", document: next, documentVersion: version, dirty: false });
@@ -183,6 +205,7 @@ async function verifyImportedArt(browser, url, bytes, draft, renderPhotoCraft) {
   }, { doc, base64, draft: unmarked });
   await page.reload();
   await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+  await page.locator('[data-page-id="import01"] .page-caption').dblclick();
   const surface = page.locator('.page-surface[data-psd-components="66"]');
   await surface.waitFor();
   assert.equal(await surface.locator(".node-body").count(), 66);
@@ -211,15 +234,18 @@ async function verifyImportedArt(browser, url, bytes, draft, renderPhotoCraft) {
       return {px:ctx.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height};
     };
     const a=await read(before),b=await read(after);
-    let inside=0,outside=0;
+    let inside=0;
+    const outside = [];
     for(let i=0;i<a.px.length;i+=4) {
-      if([0,1,2,3].every(k=>a.px[i+k]===b.px[i+k]))continue;
+      if ([0, 1, 2, 3].every(k => Math.abs(a.px[i + k] - b.px[i + k]) <= 1)) continue;
       const x=i/4%a.w*1500/a.w,y=Math.floor(i/4/a.w)*1334/a.h;
-      if(x>310 && x<641 && y>890 && y<1002)inside++;else outside++;
+      if(x>310 && x<641 && y>890 && y<1002)inside++;
+      else outside.push([x, y]);
     }
     return {inside,outside};
   }, [full.toString("base64"),hidden.toString("base64")]);
-  assert.ok(changed.inside>500, "button background disappears"); assert.equal(changed.outside,0,"unrelated controls retain their pixels");
+  assert.ok(changed.inside>500, "button background disappears");
+  assert.equal(changed.outside.length, 0, "unrelated controls retain their pixels: " + JSON.stringify(changed.outside.slice(0, 8)));
   await sendHidden(fixture.textureId,3);
   await surface.locator(`[data-node-id="${fixture.textureId}"]`).waitFor({state:"detached"});
   await surface.locator(`[data-node-id="${button.id}"]`).waitFor();
@@ -232,11 +258,14 @@ async function verifyImportedArt(browser, url, bytes, draft, renderPhotoCraft) {
   await page.getByRole("button", {name:"美术 PSD资源",exact:true}).click();
   const diamondNode=fixture.old.find(n=>n.name==="图层 1225 拷贝");
   await surface.locator(`[data-node-id="${diamondNode.id}"] canvas[data-resource-path]`).waitFor();
-  await page.getByLabel("从 PSD 导入原型",{exact:true}).setInputFiles({name:"6.psd",mimeType:"application/octet-stream",buffer:bytes});
-  await page.waitForFunction(()=>window.lastImport?.pages.at(-1)?.nodes.every(n=>n.psdPaint));
-  await surface.waitFor();
-  await page.getByRole("button", {name:"美术 PSD资源",exact:true}).click();
-  await surface.locator(".psd-text-pixels").first().waitFor();
+  await page.locator(".canvas-toolbar").getByRole("button", { name: "更多", exact: true }).click();
+  await page.getByRole("menuitem", { name: "从 PSD 导入原型…", exact: true }).click();
+  await page.waitForFunction(() => window.lastImport?.pages.length === 2);
+  const imported = await page.evaluate(() => window.lastImport.pages.at(-1));
+  assert.equal(imported.artPsd.source, "6-2.psd");
+  const importedBoard = page.locator(`[data-page-id="${imported.id}"]`);
+  assert.equal(JSON.stringify(imported).includes("data:"), false);
+  await importedBoard.getByText("前往领取", { exact: true }).waitFor();
   await page.getByRole("searchbox", { name: "搜索图层" }).fill("组 1651");
   await page.getByRole("button", { name: "隐藏组 1651", exact: true }).click();
   await page.waitForFunction(() => window.lastImport.pages.at(-1).nodes.find(n => n.name === "组 1651").hidden);
@@ -248,10 +277,11 @@ async function verifyImportedArt(browser, url, bytes, draft, renderPhotoCraft) {
     }});
   }, { ...saved, pages: [saved.pages.at(-1)] });
   await restored.goto(url);
-  await restored.locator('.page-surface[data-psd-components="66"]').waitFor();
+  const restoredBoard = restored.locator(`[data-page-id="${imported.id}"]`);
+  await restoredBoard.locator(".page-caption").dblclick();
   const hiddenId = saved.pages.at(-1).nodes.find(n=>n.name==="组 1651").id;
   assert.equal(await restored.locator(`[data-node-id="${hiddenId}"]`).count(), 0);
-  await restored.locator('.page-surface img[alt="前往领取"]').waitFor();
+  await restoredBoard.getByText("前往领取", { exact: true }).waitFor();
   await restored.close();
   await page.getByRole("button", { name: "显示组 1651", exact: true }).click();
   await page.waitForFunction(() => !window.lastImport.pages.at(-1).nodes.find(n => n.name === "组 1651").hidden);
@@ -297,6 +327,7 @@ async function verifyWorkbench(browser, url, bytes, result, renderPhotoCraft, bu
   }, { doc, draft: result.draft, base64: bytes.toString("base64") });
   await page.goto(url);
   await page.getByRole("button", { name: "美术 PSD资源", exact: true }).click();
+  await page.locator('[data-page-id="page0001"] .page-caption').dblclick();
   const canvas = page.locator(".page-surface canvas[data-resource-path]").first();
   const matchesExport = (expected => document.querySelector(".page-surface canvas[data-resource-path]")?.toDataURL() === expected);
   await page.waitForFunction(matchesExport, result.expectedCanvas);

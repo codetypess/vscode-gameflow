@@ -4,13 +4,17 @@ import { stringFingerprint } from "../../shared/string-fingerprint";
 import { PSD_BLEND_MODES, type PsdPaintEffect, type PsdPaint } from "../../shared/psd-paint";
 import { paintContent } from "./import-signature";
 import type { Color } from "ag-psd";
-import type { ImportedPixelCorrection, ImportLayerFlag } from "../../shared/psd-meta";
+import { verifyBuiltinOrigin } from "../../shared/psd-builtin";
+import type { PsdRecord } from "../../shared/psd-binary";
+import type { ImportedPixelCorrection, ImportLayerFlag, PsdAsset, PsdLayerMeta } from "../../shared/psd-meta";
 import type { Layer, LayerTextData, PixelData, Psd } from "ag-psd";
 import { isImageData, type Frame, type GameFlowNode, type NodeStyle } from "../../shared/model";
 
 type ImportedNode = Omit<GameFlowNode, "id" | "parentId">;
-export type ImportedLayer = { node: ImportedNode; parent: number | null; rasterEffect?: boolean };
-export type PsdPrototype = { width: number; height: number; layers: ImportedLayer[]; omitted: number; approximate: boolean; signature?: string; legacySignature?: string; flags: ImportLayerFlag[]; corrections?: ImportedPixelCorrection[]; composite?: string };
+type ImportedLayer = { node: ImportedNode; parent: number | null };
+export type PsdPrototype = { width: number; height: number; layers: ImportedLayer[]; omitted: number; approximate: boolean };
+type ImportRecord = Pick<PsdRecord, "key" | "name" | "nativeId" | "metadata">;
+type LegacyPreview = Pick<PsdAsset, "importSignature" | "legacyImportSignature" | "importCorrections" | "importFlags">;
 
 export function needsImportComposite(layer: Layer): boolean {
   const text = layer.text;
@@ -88,16 +92,25 @@ async function encodeImage(pixels: PixelData): Promise<{ imageData: string; appr
   }
 }
 
-export async function readPrototypeLayers(psd: Psd, records: readonly { key: number; name: string; nativeId: number | null }[], includeComposite = true): Promise<PsdPrototype> {
+export function readPrototypeLayers(psd: Psd, records: readonly ImportRecord[]): Promise<PsdPrototype> {
+  return readLayers(psd, records, false);
+}
+
+export async function readLegacyImportPreview(psd: Psd, records: readonly ImportRecord[]): Promise<LegacyPreview> {
+  const { importSignature, legacyImportSignature, importFlags, importCorrections } = await readLayers(psd, records, true);
+  return { importSignature, legacyImportSignature, importFlags, importCorrections };
+}
+
+async function readLayers(psd: Psd, records: readonly ImportRecord[], legacyPreview: boolean): Promise<PsdPrototype & LegacyPreview> {
   const layers: ImportedLayer[] = [];
   const originals = new Map<number, string>();
   const corrections: ImportedPixelCorrection[] = [];
-  const keys = new Map<Layer, number>();
+  const sources = new Map<Layer, ImportRecord>();
   const indexSource = (siblings: Layer[]) => {
     for (const layer of [...siblings].reverse()) {
-      const record = records[keys.size];
+      const record = records[sources.size];
       if (!record || record.name !== layer.name || record.nativeId !== (layer.id ?? null)) throw new Error("无法确认 PSD 图层顺序。");
-      keys.set(layer, record.key);
+      sources.set(layer, record);
       if (layer.children) indexSource(layer.children);
     }
   };
@@ -140,32 +153,35 @@ export async function readPrototypeLayers(psd: Psd, records: readonly { key: num
       layers.push({ node: { ...base, type: "text", text, style: { ...style, ...appearance },
         widget: paragraph ? { wordWrap: true } : { wordWrap: false, overflow: "visible", ...(layoutFrame && { valign: "middle" }) } }, parent });
     } else if (layer.imageData?.width && layer.imageData.height && !layer.adjustment) {
-      const pixels = importPixels(layer, clipBase);
-      const image = await encodeImage(pixels);
-      if (!includeComposite && pixels !== layer.imageData) {
-        const original = (await encodeImage(layer.imageData)).imageData;
-        originals.set(layers.length, original);
-        corrections.push({ index: layers.length, name, original: stringFingerprint(original), image: image.imageData });
+      if (legacyPreview) {
+        const pixels = importPixels(layer, clipBase);
+        const image = await encodeImage(pixels);
+        if (pixels !== layer.imageData) {
+          const original = (await encodeImage(layer.imageData)).imageData;
+          originals.set(index, original);
+          corrections.push({ index, name, original: stringFingerprint(original), image: image.imageData });
+        }
+        approximate ||= image.approximate;
+        layers.push({ node: { ...base, type: "image", imageData: image.imageData }, parent });
+      } else {
+        const meta = sources.get(layer)!.metadata as Partial<PsdLayerMeta> | undefined;
+        const builtin = await verifyBuiltinOrigin(meta?.builtinOrigin, layer.imageData);
+        approximate ||= !builtin;
+        layers.push({ node: { ...base, type: "image", image: { builtin: builtin?.id ?? "image/default" } }, parent });
       }
-      approximate ||= image.approximate;
-      layers.push({ node: { ...base, type: "image", imageData: image.imageData }, parent });
     } else {
       omitted++;
       return;
     }
     frame.width = Math.max(1, frame.width);
     frame.height = Math.max(1, frame.height);
-    const paint: PsdPaint = { key: keys.get(layer)! };
+    if (!legacyPreview) return frame;
+    const paint: PsdPaint = { key: sources.get(layer)!.key };
     const blend = layer.blendMode?.replaceAll(" ", "-");
     if (blend && PSD_BLEND_MODES.includes(blend)) paint.blend = blend;
-    if (layer.clipping && clipBase) paint.clipBase = keys.get(clipBase);
+    if (layer.clipping && clipBase) paint.clipBase = sources.get(clipBase)!.key;
     const effects = paintEffects(layer, psd.imageResources?.globalAngle ?? 120);
     if (effects.length) paint.effects = effects;
-    if (!layer.children && !layer.clipping && layer.effects && !layer.effects.disabled) {
-      layers[index].rasterEffect = Object.entries(layer.effects).some(([kind, value]) =>
-        !["stroke", "innerShadow", "dropShadow"].includes(kind) && [value].flat().some(fx => fx?.enabled) ||
-        kind === "stroke" && [value].flat().some(fx => fx?.enabled && fx.fillType !== "color"));
-    }
     if (layer.text && layer.imageData?.width && layer.imageData.height && originalFrame.width > 0 && originalFrame.height > 0) {
       const image = await encodeImage(importPixels(layer, clipBase));
       paint.bitmap = { image: image.imageData, content: paintContent(layers[index].node),
@@ -188,6 +204,7 @@ export async function readPrototypeLayers(psd: Psd, records: readonly { key: num
   await visitSiblings(psd.children ?? [], null);
   if (!layers.length) throw new Error("PSD 中没有可导入的图层。");
   const { width, height } = psd;
+  if (!legacyPreview) return { width, height, layers, omitted, approximate };
   const nodes = importedNodes(layers, layers.map((_, i) => String(i)));
   const frame = { x: 0, y: 0, width, height };
   const merged = psd.imageData;
@@ -196,9 +213,8 @@ export async function readPrototypeLayers(psd: Psd, records: readonly { key: num
   const signature = hasComposite ? importSignature({ frame, nodes }) : undefined;
   const legacySignature = hasComposite && originals.size ? importSignature({ frame, nodes: nodes.map((node, i) =>
     originals.has(i) ? { ...node, imageData: originals.get(i) } : node) }) : undefined;
-  const composite = includeComposite && hasComposite ? (await encodeImage(merged)).imageData : undefined;
-  if (!hasComposite && !approximate) for (const entry of layers) delete entry.node.psdPaint;
-  return { width, height, layers, flags, omitted, approximate, signature, legacySignature, corrections, composite };
+  return { width, height, layers, omitted, approximate, importSignature: signature, legacyImportSignature: legacySignature,
+    importFlags: flags, importCorrections: corrections };
 }
 
 function paintEffects(layer: Layer, globalAngle: number): PsdPaintEffect[] {

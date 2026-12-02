@@ -2,7 +2,8 @@ import * as vscode from "vscode";
 import { attachExtensionUpdates } from "./extension-updates";
 import { constants } from "node:fs";
 import { copyFile, rename } from "node:fs/promises";
-import { parseGameFlowDocument, serializeGameFlowDocument, validateGameFlowDocument } from "../shared/model";
+import { GAMEFLOW_SCHEMA_VERSION, parseGameFlowDocument, serializeGameFlowDocument, validateGameFlowDocument } from "../shared/model";
+import { posix } from "node:path";
 import { isPrototypeCamera, isWebviewToHostMessage, type HostToWebviewMessage } from "../shared/protocol";
 import { pagePreviewCache } from "./page-preview-cache";
 import { isPsdEditorRequest, type PsdEditorMessage } from "../shared/psd-editor-protocol";
@@ -15,6 +16,7 @@ import { opposite, replayCanvasChange, type HistoryAction, type HistoryEntry, ty
 import { PrototypeEditorNavigation } from "./prototype-editor-navigation";
 import { readWorkbenchSlices } from "./slice-resource-controller";
 import { saveWorkbenchOutput } from "./psd-file-io";
+import { persistPsdImport, readPsdForImport } from "./psd-import";
 
 import { PagePsdController, PagePsdWatcher, rebasePagePsds } from "./page-psd-controller";
 import { exportPrefab, inspectPrefabFile } from "./prefab-export-controller";
@@ -307,6 +309,7 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
     };
     doc.refreshers.add(snapshot);
     if (doc.currentPsd) doc.attachment = this.psd.attach(doc.currentPsd, panel, () => this.openPsd(doc));
+    let psdImport: { id: string; uri: vscode.Uri; hash: string; version: number } | undefined;
     const subscription = panel.webview.onDidReceiveMessage(async (raw: unknown) => {
       if (isPsdEditorRequest(raw) || !isWebviewToHostMessage(raw)) return;
       if (raw.type === "rememberOverviewCamera") {
@@ -358,6 +361,48 @@ export class GameFlowEditorProvider implements vscode.CustomEditorProvider<Workb
         } else if (raw.type === "psdImportSource") {
           const source = await this.pagePsds.importSource(doc, raw.pageId);
           await panel.webview.postMessage({ type: "psdImportSourceResult", requestId: raw.requestId, ...source } satisfies HostToWebviewMessage);
+        } else if (raw.type === "choosePsdImport") {
+          const response = { type: "psdImportChoice", requestId: raw.requestId } as const;
+          psdImport = undefined;
+          try {
+            if (doc.uri.scheme === "untitled") throw new Error("请先保存画布，PSD 将复制到画布目录。");
+            const version = doc.version;
+            const uri = (await vscode.window.showOpenDialog({ canSelectMany: false, filters: { Photoshop: ["psd"] },
+              openLabel: "从 PSD 导入原型", defaultUri: vscode.Uri.joinPath(doc.uri, "..") }))?.[0];
+            if (!uri) { await panel.webview.postMessage(response); return; }
+            const bytes = await readPsdForImport(uri);
+            psdImport = { id: raw.requestId, uri, hash: bytesHash(bytes), version };
+            await panel.webview.postMessage({ ...response, name: posix.basename(uri.path), base64: Buffer.from(bytes).toString("base64") } satisfies HostToWebviewMessage);
+          } catch (error) {
+            await panel.webview.postMessage({ ...response, error: explain(error) } satisfies HostToWebviewMessage);
+          }
+        } else if (raw.type === "commitPsdImport") {
+          const response = { type: "psdImportCommitted", requestId: raw.requestId } as const;
+          const selected = psdImport?.id === raw.selectionId ? psdImport : undefined;
+          if (selected) psdImport = undefined;
+          try {
+            if (!selected) throw new Error("PSD 导入选择已失效，请重新选择文件。");
+            const page = await doc.enqueue(async () => {
+              const check = () => {
+                if (doc.disposed || !doc.panels.has(panel) || doc.version !== selected.version)
+                  throw new Error("画布在导入期间已变化，请重新导入。");
+              };
+              check();
+              const current = parseGameFlowDocument(doc.getText());
+              const candidate = { ...current, schemaVersion: GAMEFLOW_SCHEMA_VERSION, pages: [...current.pages, raw.page] };
+              const validation = validateGameFlowDocument(candidate);
+              if (!validation.ok) throw new Error(validation.errors.join("；"));
+              const binding = await persistPsdImport(doc.uri, selected.uri, selected.hash, async artPsd => {
+                check();
+                const text = serializeGameFlowDocument({ ...candidate, pages: [...current.pages, { ...raw.page, artPsd }] });
+                await this.apply(doc, [{ document: doc, version: selected.version, text }], null);
+              });
+              return { ...raw.page, artPsd: binding };
+            });
+            await panel.webview.postMessage({ ...response, page } satisfies HostToWebviewMessage);
+          } catch (error) {
+            await panel.webview.postMessage({ ...response, error: explain(error) } satisfies HostToWebviewMessage);
+          }
         } else if (raw.type === "pagePsd") {
           const result = await this.pagePsds.handle(doc, raw, references.componentPsdAccess(), panel);
           if (raw.action === "syncCopy" && result.draft && result.source === raw.expected?.source) {

@@ -26,7 +26,7 @@ export function ImportedPageSurface({ page, source, mode, children }: {
   const art = useMemo(() => {
     const parts = new Map<string, PsdPaint>(), corrections = new Map<string, string>();
     if (mode === "prefab") return { parts, corrections };
-    const flags = asset?.importFlags;
+    const flags = mode === "prototype" && !embedded ? undefined : asset?.importFlags;
     // Legacy files have no per-node PSD keys. Require the original tree, including sibling order.
     const aligned = flags?.length === page.nodes.length && flags.every((f,i) => f.name === page.nodes[i].name);
     for (const [i, node] of page.nodes.entries()) {
@@ -38,7 +38,7 @@ export function ImportedPageSurface({ page, source, mode, children }: {
       if (n?.name === c.name && n.imageData && stringFingerprint(n.imageData) === c.original) corrections.set(n.id, c.image);
     }
     return { parts, corrections };
-  }, [page.nodes, asset, mode]);
+  }, [page.nodes, asset, mode, embedded]);
   const checkerboard = (!!embedded || !!asset?.importSignature) && (!page.background || page.background === "transparent") && mode !== "prefab";
   return <div className={`page-surface${checkerboard ? " checkerboard" : ""}`}
     data-preview-loading={!source && legacy && !isBrowserPreview && mode !== "prefab" && sibling?.key !== key || undefined}

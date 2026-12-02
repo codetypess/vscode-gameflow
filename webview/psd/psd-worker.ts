@@ -5,7 +5,7 @@ import { parsePsdBinary, patchPsdMetadata } from "../../shared/psd-binary";
 import { type PsdAsset, type PsdEmbeddedLayer, type PsdLayer, type PsdLayerMeta } from "../../shared/psd-meta";
 import { embeddedPsdFiles, psdContentHash } from "../runtime/psd-smart-object";
 import { maskedCellPixels, readableCellMask } from "./list-cell-mask";
-import { needsImportComposite, psdTextFontSize, readPrototypeLayers } from "./prototype-import";
+import { needsImportComposite, psdTextFontSize, readLegacyImportPreview, readPrototypeLayers } from "./prototype-import";
 
 initializeCanvas(() => { throw new Error("图层需要当前不支持的 Canvas 解码。"); }, (width, height) => new ImageData(width, height));
 const scope = globalThis as unknown as { onmessage: (event: MessageEvent) => void; postMessage: (data: unknown, transfer?: Transferable[]) => void };
@@ -47,7 +47,7 @@ scope.onmessage = async ({ data }: MessageEvent<{ id: number; type: "read" | "re
     const raw = parsePsdBinary(bytes);
     if (data.type === "importPrototype") {
       const decoded = readPsd(bytes, { useImageData: true, skipThumbnail: true, useRawThumbnail: true,
-        skipLinkedFilesData: true, totalMemoryLimit: 384 * 1024 * 1024 });
+        skipCompositeImageData: true, skipLinkedFilesData: true, totalMemoryLimit: 384 * 1024 * 1024 });
       scope.postMessage({ id: data.id, result: await readPrototypeLayers(decoded, raw.layers) });
       return;
     }
@@ -81,15 +81,11 @@ scope.onmessage = async ({ data }: MessageEvent<{ id: number; type: "read" | "re
     } };
     walk(decoded.children ?? []);
     if (ordered.length !== raw.layers.length) throw new Error("PSD 图层结构解析不一致，已停止读取。");
-    const importPreview: Pick<PsdAsset, "importSignature" | "legacyImportSignature" | "importCorrections" | "importFlags"> = {};
+    let importPreview: Pick<PsdAsset, "importSignature" | "legacyImportSignature" | "importCorrections" | "importFlags"> = {};
     if (data.type === "readPage" && ordered.some(({ layer }) => needsImportComposite(layer))) {
-      // Use the same unmodified layer planes as the standalone import.
+      // Match the original layer planes of legacy imports before applying slice masks.
       try {
-        const imported = await readPrototypeLayers(decoded, raw.layers, false);
-        importPreview.importSignature = imported.signature;
-        importPreview.legacyImportSignature = imported.legacySignature;
-        importPreview.importCorrections = imported.corrections;
-        importPreview.importFlags = imported.flags;
+        importPreview = await readLegacyImportPreview(decoded, raw.layers);
       }
       catch { /* An otherwise readable PSD may contain no importable controls. */ }
     }

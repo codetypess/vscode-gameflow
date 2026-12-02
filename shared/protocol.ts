@@ -37,6 +37,8 @@ export type WebviewToHostMessage =
   | ExtensionUpdateRequest
   | { type: "psdRenderSlice" | "psdRenderVisibility"; requestId: string; sourceHash: string; keys: number[]; base64?: string }
   | { type: "psdImportSource"; requestId: string; pageId: string }
+  | { type: "choosePsdImport"; requestId: string }
+  | { type: "commitPsdImport"; requestId: string; selectionId: string; page: GameFlowPage }
   | PagePsdRequest
   | RevealPageBindingRequest
   | { type:"prefabInspect";requestId:string;target:PrefabTarget;images?:ImageMetaTarget[] }
@@ -73,6 +75,8 @@ export type HostToWebviewMessage =
   | { type: "prototypeNavigationError"; reason: string }
   | ExtensionUpdateMessage
   | { type: "psdImportSourceResult"; requestId: string; base64?: string; name?: string }
+  | { type: "psdImportChoice"; requestId: string; name?: string; base64?: string; error?: string }
+  | { type: "psdImportCommitted"; requestId: string; page?: GameFlowPage; error?: string }
   | { type: "psdRenderSliceResult" | "psdRenderVisibilityResult"; requestId: string; image?: string; error?: string }
   | PagePsdResult
   | {type:"prefabInspectResult";requestId:string;snapshot?:PrefabSnapshot;error?:string}
@@ -144,6 +148,11 @@ export function isWebviewToHostMessage(
     (value.png === undefined || typeof value.png === "string" && value.png.length <= 16 * 1024 * 1024 && value.png.startsWith("iVBORw0KGgo"));
   if (value.type === "psdImportSource") return typeof value.requestId === "string" && value.requestId.length <= 80 &&
     typeof value.pageId === "string" && value.pageId.length > 0 && value.pageId.length <= 128;
+  if (value.type === "choosePsdImport" || value.type === "commitPsdImport") {
+    if (typeof value.requestId !== "string" || !value.requestId || value.requestId.length > 80) return false;
+    return value.type === "choosePsdImport" || typeof value.selectionId === "string" && !!value.selectionId &&
+      value.selectionId.length <= 80 && isRecord(value.page) && typeof value.page.id === "string";
+  }
   if (value.type === "psdRenderSlice" || value.type === "psdRenderVisibility") return typeof value.requestId === "string" && value.requestId.length > 0 && value.requestId.length <= 80 &&
     typeof value.sourceHash === "string" && /^[a-f0-9]{64}$/.test(value.sourceHash) &&
     (value.base64 === undefined || value.type === "psdRenderSlice" && validPsdBase64(value.base64)) &&

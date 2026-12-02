@@ -4,6 +4,7 @@ import { applyBoundPsdSidecar, applySidecar, identityProblems, makeSidecar, newL
 import { createPsdStructure } from "../../shared/psd-structure";
 import { exportSlicesToDirectory } from "../../shared/psd-export-directory";
 import { pagePsdFileName } from "../../shared/page-psd";
+import { availablePsdImportName, psdImportSidecar } from "../../shared/psd-import-copy";
 import { composeCanvasPage } from "../../shared/canvas-instances";
 import { loadCanvasSources, type CanvasSources } from "../../shared/canvas-references";
 import { componentPsdTargets } from "../../shared/page-psd-components";
@@ -109,7 +110,14 @@ export async function pagePsd(files: ArtifactFiles,args: Args,canvas: Canvas) {
   if (args.command==="psd-import") {
     const input = await open(files,args.get("psd"));
     const {page,omitted,approximate} = await render({action:"import",document:doc,psd:payload(input)});
-    await canvas.save({...doc,pages:[...doc.pages,page!]}); return {pageId:page!.id,omitted,approximate};
+    const folder = path.dirname(file);
+    const source = availablePsdImportName(input.asset.name, await files.directory(folder).list(""));
+    const destination = path.join(folder, source);
+    const binding = { source, documentId: input.asset.documentId };
+    await files.put(destination, input.bytes, false);
+    await files.put(sidecarName(destination), psdImportSidecar(input.asset, source), false);
+    await canvas.save({...doc,pages:[...doc.pages,{...page!,artPsd:binding}]});
+    return {pageId:page!.id,omitted,approximate,binding};
   }
   const page = canvas.select(), folder = path.dirname(file);
   if (args.command==="psd-bind") {

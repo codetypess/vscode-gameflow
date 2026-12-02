@@ -52,11 +52,10 @@ async function run(job: ArtifactJob): Promise<ArtifactResult> {
   reserveDocumentElementIds(doc,reserved);
   const makeId = () => allocateElementId(reserved);
   if (job.action === "import") {
-    const { width,height,layers,omitted,approximate,signature,composite } = await importPsdPrototype(file!);
+    const { width,height,layers,omitted,approximate } = await importPsdPrototype(file!);
     const x = doc.pages.reduce((right,p) => Math.max(right,p.frame.x+p.frame.width+80),0);
     return {omitted,approximate,page:{id:makeId(),name:file!.name.slice(0,-4).trim() || "PSD 原型",kind:"screen",rootType:"UIStack",
-      frame:{x:Math.ceil(x),y:0,width,height},nodes:importedNodes(layers,layers.map(makeId)),
-      ...(signature && composite && {psdImportPreview:{signature,image:composite,filename:file!.name}})}};
+      frame:{x:Math.ceil(x),y:0,width,height},nodes:importedNodes(layers,layers.map(makeId))}};
   }
   const canonical = doc.pages.find(p=>p.id===job.pageId)!;
   const composition = composeCanvasPage(doc,canonical,sources);

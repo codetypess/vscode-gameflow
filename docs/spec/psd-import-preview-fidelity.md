@@ -1,6 +1,8 @@
-# PSD 导入页的组件绘制
+# 旧版 PSD 导入页的组件绘制
 
 Status: Done
+
+以下记录适用于已保存的旧版导入画板。当前导入规则见 [从 PSD 导入原型](psd-prototype-import.md)。
 
 ### 原型图层显隐
 

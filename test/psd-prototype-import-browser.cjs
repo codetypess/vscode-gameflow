@@ -7,14 +7,15 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
 const pixels = { width: 30, height: 20, data: new Uint8ClampedArray(30 * 20 * 4).fill(255) };
 const pixelLayer = (name, left, top) => ({ name, left, top, imageData: pixels });
 const points = value => ({ value, units: "Points" });
-const layeredPsd = writePsdBuffer({ width: 320, height: 240, children: [
+const layeredPsd = writePsdBuffer({ width: 320, height: 240,
+  imageData: { width: 320, height: 240, data: new Uint8ClampedArray(320 * 240 * 4).fill(255) }, children: [
   pixelLayer("背景", 0, 0),
   { name: "容器", hidden: true, children: [
     pixelLayer("图标", 20, 30),
     { name: "文字", left: 60, top: 45, imageData: pixels,
       text: { text: "确认\n购买", style: { fontSize: 18, fillColor: { r: 18, g: 52, b: 86 } } } },
   ] },
-  pixelLayer("前景", 90, 100),
+  { ...pixelLayer("前景", 90, 100), blendMode: "multiply" },
   { name: "点文本", left: 33, top: 99, imageData: { width: 95, height: 24, data: new Uint8ClampedArray(95 * 24 * 4).fill(255) },
     text: { text: "测试标题", shapeType: "point", transform: [1, 0, 0, 1, 80, 120],
     bounds: { left: points(-48), top: points(-21.12), right: points(48), bottom: points(2.88) },
@@ -33,7 +34,7 @@ async function run() {
       if (!localStorage.getItem("gameflow.prototype.v1")) localStorage.setItem("gameflow.prototype.v1", JSON.stringify({
         schemaVersion: 5, elementIdScheme: "nanoid-8", documentId: "psd-import-browser", title: "测试画布",
         requirements: [], interactions: [], pages: [
-          { id: "existing", name: "已有页面", kind: "screen", frame: { x: 20, y: 10, width: 200, height: 100 }, nodes: [] },
+          { id: "existing", name: "已有页面", kind: "screen", rootType: "UIBox", frame: { x: 20, y: 10, width: 200, height: 100 }, nodes: [] },
         ],
       }));
     });
@@ -75,7 +76,10 @@ async function run() {
     assert.equal(await page.getByRole("button", { name: "原型资源", exact: true }).getAttribute("aria-pressed"), "true");
     const imported = (await snapshot()).pages.at(-1);
     assert.equal(imported.name, "购买");
-    assert.deepEqual(imported.frame, { x: 300, y: 0, width: 320, height: 240 });
+    assert.deepEqual(imported.prototype, { x: 300, y: 0 });
+    assert.deepEqual(imported.frame, { x: 215, y: 547, width: 320, height: 240 });
+    assert.equal(imported.psdImportPreview, undefined);
+    assert.equal(JSON.stringify(imported).includes("data:"), false);
     assert.deepEqual(imported.nodes.map(node => [node.name, node.type]), [
       ["背景", "image"], ["容器", "container"], ["图标", "image"], ["文字", "text"], ["前景", "image"],
       ["点文本", "text"], ["段落文本", "text"],
@@ -111,14 +115,15 @@ async function run() {
     assert.deepEqual(paragraph.frame, { x: 20, y: 150, width: 60, height: 60 });
     assert.equal(label.style.fontSize, 18);
     assert.equal(label.style.color, "#123456");
-    const image = page.locator(`[data-node-id="${foreground.id}"] img`);
+    for (const node of imported.nodes.filter(node => node.type === "image")) {
+      assert.deepEqual(node.image, { builtin: "image/default" });
+    }
+    const image = page.locator(`[data-node-id="${foreground.id}"] [data-resource-path="builtin/image/_builtin_default.png"]`);
     await image.waitFor();
-    assert.equal(await image.evaluate(node => node.decode().then(() => node.naturalWidth)), 30);
-    assert.equal(await page.locator(`[data-node-id="${icon.id}"] img`).count(), 0);
-    await page.locator(`[data-layer-id="${foreground.id}"]`).click();
-    await page.getByText("内嵌图片", { exact: true }).waitFor();
+    assert.equal(await page.locator(`[data-node-id="${icon.id}"] [role="img"]`).count(), 0);
+    await page.getByRole("button", { name: "总览", exact: true }).click();
     await page.getByRole("button", { name: "撤销 (Ctrl+Z)", exact: true }).click();
-    await page.getByRole("button", { name: "总览", exact: true }).waitFor({ state: "hidden" });
+    await page.locator(`[data-page-id="${imported.id}"]`).waitFor({ state: "detached" });
     assert.deepEqual(await snapshot(), initial);
     await page.getByRole("button", { name: "重做 (Ctrl+Shift+Z)", exact: true }).click();
     await page.locator(`[data-page-id="${imported.id}"]`).waitFor();
@@ -135,7 +140,11 @@ async function run() {
     assert.equal(real.name, "星海远征 · 登录");
     assert.ok(real.nodes.some(node => node.type === "container"));
     assert.ok(real.nodes.some(node => node.type === "text"));
-    assert.ok(real.nodes.some(node => node.imageData));
+    const images = real.nodes.filter(node => node.type === "image");
+    assert.ok(images.length > 0);
+    const builtinIds = new Set(require("../shared/builtin-images.json").map(image => image.id));
+    assert.ok(images.every(node => builtinIds.has(node.image?.builtin)));
+    assert.equal(JSON.stringify(real).includes("data:"), false);
     assert.deepEqual(fs.readFileSync(sample), original);
     assert.deepEqual(pageErrors, []);
     console.log(`PSD import passed with synthetic and real files (${real.nodes.length} sample layers).`);

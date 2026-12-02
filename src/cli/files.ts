@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { constants } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type { ResourceDirectory } from "../../shared/psd-export-directory";
@@ -14,12 +15,13 @@ async function readDisk(file: string) {
 }
 function same(a: Buffer | null, b: Buffer | null) { return a === b || !!a && !!b && a.equals(b); }
 
-async function replace(file: string, data: Buffer | null) {
+async function replace(file: string, data: Buffer | null, create = false) {
   if (data === null) { await fs.unlink(file); return; }
   const temp = path.join(path.dirname(file), ".gameflow-" + randomUUID() + ".tmp");
   try {
     await fs.writeFile(temp, data, { flag: "wx" });
-    await fs.rename(temp, file);
+    if (create) await fs.copyFile(temp, file, constants.COPYFILE_EXCL);
+    else await fs.rename(temp, file);
   } finally { await fs.rm(temp, { force: true }); }
 }
 
@@ -84,7 +86,7 @@ export class ArtifactFiles {
       for (const file of this.originals.keys()) await check(file);
       for (const file of changed) {
         await check(file);
-        await replace(file, this.writes.get(file)!);
+        await replace(file, this.writes.get(file)!, this.originals.get(file) === null);
         applied.push(file);
       }
       return changed;
