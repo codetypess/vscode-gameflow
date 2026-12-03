@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Component } from "lucide-react";
 import type { GameFlowPage } from "../../shared/model";
 import type { Change, SyncNode } from "../../shared/page-sync";
@@ -20,13 +20,25 @@ interface SyncTreeProps {
   loading?: boolean;
   expanded: ReadonlySet<string>;
   selected: string;
+  reveal?: number;
   selectedComponent?: number | null;
   components?: ReadonlyMap<string, readonly { name: string }[]>;
   onToggle: (id: string) => void;
   onSelect: (id: string, component?: number) => void;
 }
 
-export function SyncTree({ page, nodes, changes, loading, expanded, selected, selectedComponent, components, onToggle, onSelect }: SyncTreeProps) {
+export function SyncTree({ page, nodes, changes, loading, expanded, selected, reveal, selectedComponent, components, onToggle, onSelect }: SyncTreeProps) {
+  const viewport=useRef<HTMLElement>(null), revealed=useRef(reveal);
+  useLayoutEffect(()=>{
+    if(reveal===undefined || revealed.current===reveal)return;
+    const nav=viewport.current, row=nav?.querySelector<HTMLElement>('.layer-row[aria-selected="true"], .tree-root.is-selected');
+    if(!nav || !row)return;
+    const top=nav.getBoundingClientRect().top+nav.clientTop, bottom=top+nav.clientHeight;
+    const bounds=row.getBoundingClientRect();
+    if(bounds.top<top)nav.scrollTop+=bounds.top-top;
+    else if(bounds.bottom>bottom)nav.scrollTop+=bounds.bottom-bottom;
+    revealed.current=reveal;
+  },[reveal,selected,expanded]);
   const allNodes=[...nodes],root=allNodes.find(node=>node.root);
   const children = new Map<string, SyncNode[]>();
   for (const node of allNodes) {
@@ -71,7 +83,7 @@ export function SyncTree({ page, nodes, changes, loading, expanded, selected, se
     </>;
   }
 
-  return <nav aria-label="完整节点树">
+  return <nav ref={viewport} aria-label="完整节点树">
     <div className="sync-tree-heading"><strong>节点树　{loading ? "…" : changes.length} 项差异</strong>
       <div className="sync-legend"><b data-kind="add">+ 新增</b><b data-kind="delete">− 删除</b><b data-kind="edit">~ 修改</b></div>
     </div>

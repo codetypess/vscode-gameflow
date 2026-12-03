@@ -22,6 +22,7 @@ import type { ResourceMode } from "../../shared/image-slots";
 import { bindPrototypePsd } from "../../shared/psd-prototype";
 import { useRuntimeResources } from "../runtime/resources";
 import { CanvasPageSurface } from "./canvas-page-surface";
+import { useSyncTreeWidth } from "./use-sync-tree-width";
 import "./page-sync.css";
 
 async function reviewStamp(asset:PsdAsset) {
@@ -102,11 +103,13 @@ export function PageSyncDialog({session,loadedAsset,close,apply}:Props) {
   const {page,document:doc,components}=session, dialog=useRef<HTMLDialogElement>(null);
   const fixedSource=session.source;
   const {size,resizeEdgeProps}=useSyncDialogSize({storageKey:"gameflow.pagePsdSync.size.v2",defaultWidth:1280,defaultHeight:760,minWidth:360,minHeight:300});
+  const treeWidth=useSyncTreeWidth();
   const canReview = isBrowserPreview || !!document.querySelector('meta[name="gameflow-page-psd-sync"][content="1"]');
   const [reviewedAsset,setAsset]=useState<PsdAsset>(), [error,setError]=useState(""), [busy,setBusy]=useState(false);
   const asset = canReview ? reviewedAsset : loadedAsset;
   const [pairs,setPairs]=useState(new Map<string,string>());
   const [selected,select]=useState(""), [expanded,setExpanded]=useState(new Set<string>([""]));
+  const [reveal,setReveal]=useState(0);
   const [choices,setChoices]=useState<Record<string,Decision>>({}), [review,setReview]=useState(false);
   const [reload,setReload]=useState(0);
   const [componentPsds, setComponentPsds] = useState<Awaited<ReturnType<typeof loadComponentPsds>>>();
@@ -202,6 +205,13 @@ export function PageSyncDialog({session,loadedAsset,close,apply}:Props) {
     } catch(e){setError(String(e));} finally{setBusy(false);}
   }
   function toggle(id:string){setExpanded(prev=>{const s=new Set(prev);if(s.has(id))s.delete(id);else s.add(id);return s;});}
+  function selectPreview(id:string) {
+    const parents=new Set<string>([""]);
+    for(let parent=nodeList.find(node=>node.id===id)?.parent;parent && !parents.has(parent);parent=nodeList.find(node=>node.id===parent)?.parent) parents.add(parent);
+    setExpanded(previous=>new Set([...previous,...parents]));
+    select(id);
+    setReveal(value=>value+1);
+  }
   function pairLayer(layerId: string) {
     setPairs(current => new Map(current).set(layerId, selected));
     setChoices({});
@@ -219,11 +229,11 @@ export function PageSyncDialog({session,loadedAsset,close,apply}:Props) {
     <DialogHeading heading={fixedSource==="proto"?"原型 → PSD":fixedSource==="psd"?"PSD → 原型":"PSD 同步"} headingId="page-sync-title" closeLabel="关闭同步窗" onClose={close} closeDisabled={busy}>
       <span title={page.artPsd?.source}>{page.name} / {page.artPsd?.source}</span>
     </DialogHeading>
-    <div className="sync-layout"><SyncTree page={page} nodes={nodeList} changes={changes} loading={!c}
-      selected={selected} expanded={expanded} onToggle={toggle} onSelect={select} />
+    <div ref={treeWidth.layoutRef} className="sync-layout psd-sync-layout" style={treeWidth.style}><SyncTree page={page} nodes={nodeList} changes={changes} loading={!c}
+      selected={selected} expanded={expanded} reveal={reveal} onToggle={toggle} onSelect={select} />
       <section className="sync-main psd-sync-main">
-        {asset && shown && <div className="sync-boards"><figure><figcaption>原型</figcaption><PsdSyncPrototypePreview documentId={doc.documentId} source={asset} page={canReview && plan.proto?plan.proto:page} nodes={shown.proto} selected={selected} changes={changes} old={c?.base?.nodes??[]} onSelect={select}/></figure>
-        <figure><figcaption>美术 PSD</figcaption>{previewPush && !copy ? <div className="sync-preview checkerboard">{copyIssue?"此项暂无法写出":"正在生成同步预览…"}</div>:<SyncPreview page={page} asset={previewPush?copy?.asset:asset} nodes={shown.psd} selected={selected} changes={changes} old={c?.base?.nodes??[]} onSelect={select}/>}</figure></div>}</section>
+        {asset && shown && <div className="sync-boards"><figure><figcaption>原型</figcaption><PsdSyncPrototypePreview documentId={doc.documentId} source={asset} page={canReview && plan.proto?plan.proto:page} nodes={shown.proto} selected={selected} changes={changes} old={c?.base?.nodes??[]} onSelect={selectPreview}/></figure>
+        <figure><figcaption>美术 PSD</figcaption>{previewPush && !copy ? <div className="sync-preview checkerboard">{copyIssue?"此项暂无法写出":"正在生成同步预览…"}</div>:<SyncPreview page={page} asset={previewPush?copy?.asset:asset} nodes={shown.psd} selected={selected} changes={changes} old={c?.base?.nodes??[]} onSelect={selectPreview}/>}</figure></div>}</section>
       <aside className="sync-detail" aria-label="同步属性详情">
         {!canReview && <p role="alert">当前扩展宿主版本较旧，仅可查看已加载的页面。请按 F1 执行「开发人员: 重新加载窗口」，再打开同步。</p>}
         {canReview && !asset && !error && <p>正在读取绑定的 PSD…</p>}
@@ -242,7 +252,7 @@ export function PageSyncDialog({session,loadedAsset,close,apply}:Props) {
           {nodeList.find(n => n.id === ch.id)?.name} · {changeTitle(ch)}　{describeDecision(c, ch, decisions[ch.key], "PSD", page.name)}
         </p>)}</fieldset>}
         {message && <p role="alert">{message} {canReview && <button disabled={busy} onClick={()=>setReload(n=>n+1)}>重新比较</button>}</p>}
-      </aside></div>
+      </aside><div className="sync-tree-divider" {...treeWidth.dividerProps}/></div>
     <footer><span>待决定 {pending} 项　·　已选 {count} 项</span><Button size="sm" disabled={!canReview || busy || !c || pending>0 || (!count && !plan.baselineChanged) || !!plan.issue || !!(review && plan.push && !copy)}
       onClick={()=>{if(review)void commit();else {setError("");setReview(true);}}}>{busy?"正在应用…":review?"确认应用":!count && !pending && plan.baselineChanged?(needBase?"建立基线":"记录一致变更"):"预演应用"}</Button></footer>
     {syncDialogResizeEdges.map(edge=><span key={edge} className="sync-resize-edge" data-edge={edge} aria-hidden="true" {...resizeEdgeProps(edge)}/>)}

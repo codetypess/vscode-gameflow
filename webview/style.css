@@ -230,7 +230,7 @@ button svg { flex-shrink: 0; }
   border-color: var(--vscode-contrastBorder, var(--border));
 }
 .sync-layout nav {
-  background: var(--vscode-sideBar-background, var(--muted));
+  background: var(--background);
   color: var(--vscode-sideBar-foreground, var(--vscode-foreground, var(--foreground)));
   border-color: var(--vscode-sideBar-border, var(--vscode-contrastBorder, var(--border)));
 }

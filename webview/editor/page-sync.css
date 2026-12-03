@@ -8,6 +8,9 @@
 }
 .page-sync-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .sync-layout { display: grid; min-height: 0; grid-template-columns: clamp(190px, 21%, 270px) minmax(480px, 1fr) clamp(220px, 23%, 300px); }
+.psd-sync-layout { position: relative; grid-template-columns: var(--sync-tree-width) minmax(480px, 1fr) clamp(220px, 23%, 300px); }
+.sync-tree-divider { position: absolute; z-index: 2; top: 0; bottom: 0; left: calc(var(--sync-tree-width) - 3px); width: 6px; cursor: col-resize; touch-action: none; user-select: none; }
+.sync-tree-divider:is(:hover, :focus-visible, :active) { background: var(--vscode-sash-hoverBorder, var(--selection)); outline: none; }
 .sync-layout nav, .sync-main, .sync-detail { min-width: 0; min-height: 0; overscroll-behavior: contain; }
 .sync-layout nav { padding: 0; overflow: auto; border-right: 1px solid var(--border); }
 .sync-main { display: flex; flex-direction: column; padding: 12px; overflow: hidden; }
@@ -67,6 +70,7 @@
   .sync-layout nav { border-right: 0; border-bottom: 1px solid var(--border); }
   .sync-main { border-bottom: 1px solid var(--border); }
   .sync-preview { min-height: 180px; }
+  .sync-tree-divider { display: none; }
 }
 .prefab-sync-dialog { min-width:min(360px,92vw); min-height:min(300px,80dvh); }
 .prefab-sync-dialog pre { white-space:pre-wrap; overflow-wrap:anywhere; font-family:var(--vscode-editor-font-family, monospace); line-height:1.5; }
