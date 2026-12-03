@@ -85,9 +85,10 @@ const { chromium } = require(process.env.GAMEFLOW_PLAYWRIGHT_MODULE || "playwrig
     assert.equal(await button("切图：gallery_padded").getAttribute("aria-pressed"), "true");
     const selectedArea = await button("切图：gallery_padded").locator("canvas").evaluate(element => {
       const style = getComputedStyle(element), actual = element.getBoundingClientRect(), preview = element.parentElement.getBoundingClientRect();
-      return { outline: style.outlineStyle, width: style.outlineWidth, pixels: [element.width, element.height], actual: actual.width, preview: preview.width };
+      return { outline: style.outlineStyle, color: style.outlineColor, width: style.outlineWidth, pixels: [element.width, element.height], actual: actual.width, preview: preview.width };
     });
-    assert.equal(selectedArea.outline, "solid");
+    assert.equal(selectedArea.outline, "dashed");
+    assert.equal(selectedArea.color, "rgb(204, 167, 0)");
     assert.equal(selectedArea.width, "1px");
     assert.deepEqual(selectedArea.pixels, [8, 6], "selection bounds include the transparent export padding");
     assert.ok(selectedArea.actual < selectedArea.preview, "the outline follows the exported canvas, not the thumbnail area");
